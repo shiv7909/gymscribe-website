@@ -32,8 +32,10 @@
   /* Tighten hero stats */
   .hero-stats { gap: 24px; flex-wrap: wrap; }
 
-  /* Hide nav links — space too tight */
+  /* Hide nav links — space too tight; keep legal links visible */
   nav .nav-links { display: none; }
+  nav .nav-legal { gap: 12px; margin-left: 0; }
+  nav .nav-legal a { font-size: 12px; }
 
   /* Reduce section padding */
   section            { padding: 70px 5vw; }
@@ -117,14 +119,8 @@
   .cf-row { grid-template-columns: 1fr; margin-bottom: 0; }
 
   /* Footer — stack */
-  footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    padding: 32px 5vw;
-  }
-  .footer-links { flex-wrap: wrap; gap: 14px; }
-  .footer-text  { font-size: 12px; line-height: 1.7; }
+  footer { padding: 32px 5vw; }
+  .footer-details { font-size: 12px; }
 
   /* Hide marketer login button in nav CTA (saves space) */
   nav .btn-ghost { display: none; }
