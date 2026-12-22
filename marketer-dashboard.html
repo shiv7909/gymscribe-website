@@ -4,930 +4,132 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>GymScribe — Marketer</title>
+  <title>Marketer login: GymScribe</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap"
-    rel="stylesheet">
   <style>
-    :root {
-      --bg: #0c0c0c;
-      --s1: #161616;
-      --s2: #1e1e1e;
-      --s3: #262626;
-      --b1: #2a2a2a;
-      --b2: #363636;
-      --tx: #efefef;
-      --muted: #777;
-      --dim: #444;
-      --acc: #c8f135;
-      --acc-bg: rgba(200, 241, 53, .07);
-      --acc-br: rgba(200, 241, 53, .18);
-      --ok: #4caf7d;
-      --warn: #f5a623;
-      --info: #5b9cf6;
-      --danger: #ff5c5c;
-      --r: 12px;
-      --rs: 8px;
-    }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0
-    }
-
-    body {
-      font-family: 'DM Sans', sans-serif;
-      background: var(--bg);
-      color: var(--tx);
-      min-height: 100vh;
-      font-size: 14px;
-      line-height: 1.5
-    }
-
-    /* LOGIN */
-    #login-screen {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 20px
-    }
-
-    .login-box {
-      background: var(--s1);
-      border: 1px solid var(--b1);
-      border-radius: var(--r);
-      padding: 36px;
-      width: 100%;
-      max-width: 380px
-    }
-
-    .login-logo {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 28px
-    }
-
-    .lm {
-      width: 32px;
-      height: 32px;
-      background: var(--acc);
-      border-radius: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 13px;
-      color: #0c0c0c;
-      letter-spacing: -.5px
-    }
-
-    .login-title {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -.4px;
-      margin-bottom: 6px
-    }
-
-    .login-sub {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-bottom: 24px
-    }
-
-    .field {
-      margin-bottom: 14px
-    }
-
-    .fl {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      margin-bottom: 5px
-    }
-
-    input,
-    select {
-      width: 100%;
-      padding: 9px 11px;
-      background: var(--s2);
-      border: 1px solid var(--b1);
-      border-radius: var(--rs);
-      color: var(--tx);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 13.5px;
-      outline: none;
-      transition: border-color .12s
-    }
-
-    input:focus,
-    select:focus {
-      border-color: var(--acc-br)
-    }
-
-    input::placeholder {
-      color: var(--dim)
-    }
-
-    .pbtn {
-      width: 100%;
-      padding: 11px;
-      background: var(--acc);
-      color: #0c0c0c;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      border: none;
-      border-radius: var(--rs);
-      cursor: pointer;
-      transition: background .12s;
-      margin-top: 4px
-    }
-
-    .pbtn:hover {
-      background: #b5d92e
-    }
-
-    .pbtn:disabled {
-      opacity: .5;
-      cursor: not-allowed
-    }
-
-    .err {
-      font-size: 12.5px;
-      color: var(--danger);
-      margin-top: 10px;
-      text-align: center;
-      min-height: 18px
-    }
-
-    /* APP */
-    #app {
-      display: none
-    }
-
-    .shell {
-      display: flex;
-      min-height: 100vh
-    }
-
-    .sidebar {
-      width: 216px;
-      position: fixed;
-      inset: 0 auto 0 0;
-      background: var(--s1);
-      border-right: 1px solid var(--b1);
-      display: flex;
-      flex-direction: column;
-      padding: 20px 10px 18px;
-      z-index: 10
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 0 8px;
-      margin-bottom: 28px
-    }
-
-    .ln {
-      font-size: 14.5px;
-      font-weight: 600;
-      letter-spacing: -.3px
-    }
-
-    .ls {
-      font-size: 9.5px;
-      color: var(--muted);
-      letter-spacing: .5px;
-      text-transform: uppercase
-    }
-
-    nav {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      flex: 1
-    }
-
-    .ni {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 10px;
-      border-radius: var(--rs);
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 13px;
-      transition: all .12s;
-      border: 1px solid transparent;
-      user-select: none
-    }
-
-    .ni:hover {
-      color: var(--tx);
-      background: var(--s2)
-    }
-
-    .ni.active {
-      color: var(--acc);
-      background: var(--acc-bg);
-      border-color: var(--acc-br);
-      font-weight: 500
-    }
-
-    .ni svg {
-      width: 14px;
-      height: 14px;
-      opacity: .7;
-      flex-shrink: 0
-    }
-
-    .ndiv {
-      height: 1px;
-      background: var(--b1);
-      margin: 6px 0
-    }
-
-    .sfooter {
-      padding: 0 2px
-    }
-
-    .pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px;
-      background: var(--s2);
-      border-radius: var(--rs);
-      border: 1px solid var(--b1)
-    }
-
-    .av {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--acc-bg);
-      border: 1px solid var(--acc-br);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--acc);
-      flex-shrink: 0
-    }
-
-    .pn {
-      font-size: 12px;
-      font-weight: 500
-    }
-
-    .pr {
-      font-size: 10px;
-      color: var(--muted)
-    }
-
-    .logout-btn {
-      width: 100%;
-      margin-top: 8px;
-      padding: 8px;
-      background: none;
-      border: 1px solid var(--b1);
-      border-radius: var(--rs);
-      color: var(--muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all .12s
-    }
-
-    .logout-btn:hover {
-      color: var(--danger);
-      border-color: var(--danger)
-    }
-
-    .main {
-      margin-left: 216px;
-      padding: 36px 40px;
-      min-height: 100vh
-    }
-
-    .pg {
-      display: none
-    }
-
-    .pg.on {
-      display: block
-    }
-
-    .ph {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 26px
-    }
-
-    .pt {
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -.4px
-    }
-
-    .ps {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 3px
-    }
-
-    /* stats */
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-      margin-bottom: 26px
-    }
-
-    .sc {
-      background: var(--s1);
-      border: 1px solid var(--b1);
-      border-radius: var(--r);
-      padding: 15px 14px;
-      transition: border-color .12s;
-      cursor: pointer
-    }
-
-    .sc:hover {
-      border-color: var(--b2)
-    }
-
-    .sc.active-filter {
-      border-color: var(--acc);
-      background: var(--acc-bg)
-    }
-
-    .sl {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .7px;
-      margin-bottom: 8px
-    }
-
-    .sv {
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: -.7px
-    }
-
-    /* filter tabs */
-    .ftabs {
-      display: flex;
-      gap: 2px;
-      margin-bottom: 16px;
-      background: var(--s1);
-      border-radius: var(--rs);
-      padding: 4px;
-      width: fit-content;
-      border: 1px solid var(--b1)
-    }
-
-    .ftab {
-      padding: 6px 16px;
-      border-radius: 6px;
-      border: none;
-      cursor: pointer;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--muted);
-      background: transparent;
-      transition: all .12s
-    }
-
-    .ftab:hover {
-      color: var(--tx)
-    }
-
-    .ftab.active {
-      background: var(--s2);
-      color: var(--tx)
-    }
-
-    /* table */
-    .tw {
-      background: var(--s1);
-      border: 1px solid var(--b1);
-      border-radius: var(--r);
-      overflow: hidden
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse
-    }
-
-    thead tr {
-      background: var(--s2);
-      border-bottom: 1px solid var(--b1)
-    }
-
-    th {
-      padding: 10px 16px;
-      text-align: left;
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .6px;
-      white-space: nowrap
-    }
-
-    td {
-      padding: 12px 16px;
-      font-size: 13px;
-      border-bottom: 1px solid var(--b1);
-      vertical-align: middle
-    }
-
-    tr:last-child td {
-      border-bottom: none
-    }
-
-    tbody tr:hover td {
-      background: rgba(255, 255, 255, .012)
-    }
-
-    .et {
-      text-align: center;
-      color: var(--muted);
-      padding: 48px !important;
-      font-size: 13px
-    }
-
-    .chip {
-      font-family: 'DM Mono', monospace;
-      font-size: 11px;
-      font-weight: 500;
-      background: var(--acc-bg);
-      color: var(--acc);
-      border: 1px solid var(--acc-br);
-      padding: 3px 8px;
-      border-radius: 4px;
-      letter-spacing: .5px;
-      white-space: nowrap
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10.5px;
-      font-weight: 500;
-      padding: 3px 8px;
-      border-radius: 20px;
-      white-space: nowrap
-    }
-
-    .badge::before {
-      content: '';
-      width: 4px;
-      height: 4px;
-      border-radius: 50%
-    }
-
-    .bi {
-      background: rgba(91, 156, 246, .1);
-      color: var(--info)
-    }
-
-    .bi::before {
-      background: var(--info)
-    }
-
-    .bo {
-      background: rgba(245, 166, 35, .1);
-      color: var(--warn)
-    }
-
-    .bo::before {
-      background: var(--warn)
-    }
-
-    .bs {
-      background: rgba(76, 175, 125, .1);
-      color: var(--ok)
-    }
-
-    .bs::before {
-      background: var(--ok)
-    }
-
-    .bd {
-      background: rgba(120, 120, 120, .1);
-      color: var(--muted)
-    }
-
-    .bd::before {
-      background: var(--muted)
-    }
-
-    /* pagination */
-    .pagination {
-      display: flex;
-      align-items: center;
-      justify-content: between;
-      gap: 8px;
-      padding: 14px 16px;
-      border-top: 1px solid var(--b1)
-    }
-
-    .pg-info {
-      font-size: 12px;
-      color: var(--muted);
-      flex: 1
-    }
-
-    .pg-btns {
-      display: flex;
-      gap: 4px
-    }
-
-    .pg-btn {
-      padding: 5px 12px;
-      background: var(--s2);
-      border: 1px solid var(--b1);
-      border-radius: 6px;
-      color: var(--muted);
-      font-family: 'DM Sans', sans-serif;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all .12s
-    }
-
-    .pg-btn:hover:not(:disabled) {
-      color: var(--tx);
-      border-color: var(--b2)
-    }
-
-    .pg-btn:disabled {
-      opacity: .4;
-      cursor: not-allowed
-    }
-
-    .pg-btn.active {
-      background: var(--acc-bg);
-      border-color: var(--acc-br);
-      color: var(--acc)
-    }
-
-    /* invite form */
-    .fc {
-      background: var(--s1);
-      border: 1px solid var(--b1);
-      border-radius: var(--r);
-      padding: 26px;
-      max-width: 480px
-    }
-
-    .ft {
-      font-size: 14.5px;
-      font-weight: 600;
-      margin-bottom: 20px
-    }
-
-    .frow {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px
-    }
-
-    .tnote {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      background: var(--acc-bg);
-      border: 1px solid var(--acc-br);
-      border-radius: var(--rs);
-      padding: 9px 12px;
-      margin-bottom: 16px;
-      font-size: 12px;
-      color: var(--acc)
-    }
-
-    /* success */
-    .sk {
-      display: none;
-      background: var(--s1);
-      border: 1px solid rgba(76, 175, 125, .2);
-      border-radius: var(--r);
-      padding: 22px;
-      margin-bottom: 18px;
-      max-width: 480px
-    }
-
-    .sk.on {
-      display: block
-    }
-
-    .skh {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      margin-bottom: 16px
-    }
-
-    .skd {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--ok)
-    }
-
-    .skt {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--ok)
-    }
-
-    .cb {
-      font-family: 'DM Mono', monospace;
-      font-size: 24px;
-      font-weight: 600;
-      color: var(--acc);
-      letter-spacing: 3px;
-      background: var(--acc-bg);
-      border: 1px dashed var(--acc-br);
-      border-radius: var(--rs);
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between
-    }
-
-    .cpb {
-      font-size: 11px;
-      padding: 5px 12px;
-      cursor: pointer;
-      background: var(--s2);
-      border: 1px solid var(--b2);
-      border-radius: 5px;
-      color: var(--muted);
-      font-family: 'DM Sans', sans-serif;
-      transition: all .12s
-    }
-
-    .cpb:hover {
-      color: var(--tx)
-    }
-
-    .ir {
-      display: flex;
-      gap: 12px;
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-bottom: 12px;
-      flex-wrap: wrap
-    }
-
-    .eok {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 12px;
-      background: rgba(76, 175, 125, .07);
-      border: 1px solid rgba(76, 175, 125, .15);
-      border-radius: var(--rs);
-      font-size: 12.5px;
-      color: var(--ok)
-    }
-
-    .efail {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 9px 12px;
-      background: rgba(255, 92, 92, .07);
-      border: 1px solid rgba(255, 92, 92, .15);
-      border-radius: var(--rs);
-      font-size: 12.5px;
-      color: var(--danger)
-    }
-
-    /* earnings */
-    .estrip {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px
-    }
-
-    .ec {
-      background: var(--s1);
-      border: 1px solid var(--b1);
-      border-radius: var(--r);
-      padding: 14px
-    }
-
-    .el {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .7px;
-      margin-bottom: 6px
-    }
-
-    .ev {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -.5px
-    }
-
-    .ei {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--b1)
-    }
-
-    .ei:last-child {
-      border-bottom: none
-    }
-
-    .eg {
-      font-size: 13.5px;
-      font-weight: 500
-    }
-
-    .er {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px
-    }
-
-    .ea {
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--ok);
-      letter-spacing: -.5px
-    }
-
-    .epd {
-      font-size: 10.5px;
-      color: var(--ok);
-      margin-top: 2px;
-      text-align: right
-    }
-
-    .ep {
-      font-size: 10.5px;
-      color: var(--warn);
-      margin-top: 2px;
-      text-align: right
-    }
-
-    .ee {
-      text-align: center;
-      padding: 48px;
-      color: var(--muted);
-      font-size: 13px
-    }
-
-    .spin {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border: 2px solid var(--b2);
-      border-top-color: var(--acc);
-      border-radius: 50%;
-      animation: spin .6s linear infinite;
-      margin-right: 6px;
-      vertical-align: middle
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg)
-      }
+    /* Colours, fonts and buttons come from styles.css. */
+    body { background: var(--surface); font-size: 1rem; }
+    #login-screen { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+    .login-box { width: 100%; max-width: 26rem; padding: 2rem; background: #fff; border: 1px solid #e6e6e6; }
+    .login-box h1 { margin: 2rem 0 .5rem; font-size: 1.875rem; }
+    .login-sub { margin-bottom: 1.5rem; }
+    .field { margin-bottom: 1.25rem; }
+    .fl { font-weight: 700; color: var(--ink); }
+    input { width: 100%; min-height: 3rem; padding: .5rem .875rem; border: 1px solid #8a8a8a; border-radius: 0; background: #fff; color: var(--ink); }
+    .pbtn { width: 100%; }
+    .btn:disabled { background: #d6d6d6; color: var(--ink); cursor: not-allowed; }
+    .err { min-height: 1.5rem; margin-top: .75rem; color: var(--bad); }
+
+    #app { display: none; }
+    .shell { min-height: 100vh; }
+    .sidebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .75rem 1rem 0; background: var(--navy); color: var(--navy-text); }
+    .sidebar .logo { color: #fff; }
+    .sidebar nav { display: flex; order: 3; width: calc(100% + 2rem); margin: .5rem -1rem 0; padding: 0 .5rem; overflow-x: auto; }
+    .ni { display: flex; align-items: center; min-height: 3rem; padding: .5rem .75rem; border: 0; border-bottom: 4px solid transparent; background: none; color: inherit; white-space: nowrap; cursor: pointer; }
+    .ni:hover { color: #fff; }
+    .ni.active { border-color: var(--yellow); color: #fff; font-weight: 700; }
+    .sfooter { display: flex; align-items: center; gap: 1rem; margin-left: auto; min-width: 0; }
+    .pn { overflow: hidden; max-width: 9rem; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+    .logout-btn { min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--steel); background: none; color: #fff; cursor: pointer; }
+    .logout-btn:hover { background: var(--navy-raised); }
+    .main { max-width: 74rem; padding: 2rem 1rem 4rem; }
+    .pg { display: none; }
+    .pg.on { display: block; }
+    .ph { margin-bottom: 1.5rem; }
+    .pt { font-size: 1.875rem; }
+    .ps { margin-top: .25rem; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.5rem; background: var(--navy); }
+    .sc { padding: 1rem 1.25rem; border: 0; background: none; color: var(--navy-text); text-align: left; }
+    button.sc { cursor: pointer; }
+    button.sc:hover, .sc.active-filter { background: var(--navy-raised); }
+    .sv { display: block; font: 800 1.625rem/1.3 Archivo, sans-serif; color: #fff; }
+    .ftabs { display: flex; gap: .5rem; margin: 0 -1rem 1rem; padding: .25rem 1rem; overflow-x: auto; }
+    .ftab, .pg-btn, .cpb { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+    .ftab:hover, .pg-btn:hover:not(:disabled), .cpb:hover { border-color: var(--ink); }
+    .ftab.active, .pg-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 700; }
+    .pg-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .tw { background: #fff; border: 1px solid #e6e6e6; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .75rem 1rem; border-bottom: 1px solid #e6e6e6; text-align: left; white-space: nowrap; }
+    th { font-size: .9375rem; color: var(--ink); }
+    .et, .ee { padding: 3rem 1rem; text-align: center; color: var(--muted); white-space: normal; }
+    .chip { font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+    .badge { padding: .125rem .5rem; font-size: .875rem; font-weight: 700; background: #eee; color: var(--body); }
+    .bi { background: #e8f0fb; color: var(--blue-dark); }
+    .bo { background: var(--warn-tint); color: var(--warn); }
+    .bs { background: var(--good-tint); color: #166534; }
+    .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem; }
+    .pg-info { flex: 1; }
+    .pg-btns { display: flex; flex-wrap: wrap; gap: .25rem; }
+
+    .fc, .sk { max-width: 34rem; padding: 1.5rem; background: #fff; border: 1px solid #e6e6e6; }
+    .fc .field { margin-top: 1.25rem; }
+    .sk { display: none; margin-bottom: 1.5rem; border-left: .5rem solid var(--good); }
+    .sk.on { display: block; }
+    .cb { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; background: var(--surface); font: 800 1.5rem/1.2 Archivo, sans-serif; color: var(--ink); overflow-wrap: anywhere; }
+    .cpb { font: 400 1rem Inter, sans-serif; }
+    .eok, .efail { margin-top: 1rem; padding: .75rem 1rem; overflow-wrap: anywhere; }
+    .eok { background: var(--good-tint); color: #166534; }
+    .efail { background: var(--bad-tint); color: var(--bad); }
+    .estrip { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.5rem; background: var(--navy); }
+    .ei { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #e6e6e6; }
+    .eg { font-weight: 700; color: var(--ink); }
+    .er { font-size: .9375rem; color: var(--muted); }
+    .ea { font-weight: 700; color: var(--good); text-align: right; }
+    .epd, .ep { font-size: .9375rem; text-align: right; }
+    .ep { color: var(--warn); }
+    .spin { display: inline-block; width: 1rem; height: 1rem; margin-right: .5rem; border: 2px solid var(--steel); border-top-color: transparent; border-radius: 50%; vertical-align: -.125rem; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (min-width: 48rem) { .stats { grid-template-columns: repeat(5, 1fr); } .estrip { max-width: 34rem; } }
+    @media (min-width: 64rem) {
+      .shell { display: grid; grid-template-columns: 15rem 1fr; }
+      .sidebar { position: sticky; top: 0; flex-flow: column; align-items: stretch; height: 100vh; padding: 1.5rem 1rem; }
+      .sidebar nav { order: 0; flex-direction: column; width: auto; margin: 2rem 0 0; padding: 0; }
+      .ni { border-bottom: 0; border-left: 4px solid transparent; }
+      .sfooter { flex-direction: column; align-items: stretch; margin: auto 0 0; }
+      .pn { max-width: none; }
+      .main { min-width: 0; padding: 3rem 2.5rem; }
     }
   </style>
 </head>
 
 <body>
-  <div id="file-notice"
-    style="display:none;position:fixed;inset:0;background:#0c0c0c;z-index:9999;align-items:center;justify-content:center;padding:20px;font-family:DM Sans,sans-serif">
-    <div style="max-width:460px;text-align:center">
-      <div
-        style="width:38px;height:38px;background:#c8f135;border-radius:8px;line-height:38px;font-weight:800;font-size:13px;color:#0c0c0c;margin:0 auto 20px">
-        GS</div>
-      <h2 style="font-size:18px;font-weight:600;color:#efefef;margin-bottom:10px">Serve this file over HTTP</h2>
-      <p style="font-size:13px;color:#777;line-height:1.7;margin-bottom:20px">Browsers block network requests from <code
-          style="background:#1e1e1e;padding:2px 6px;border-radius:4px;color:#c8f135">file://</code>.<br>Run this command
-        in the same folder, then open the URL below.</p>
-      <div
-        style="background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:18px;text-align:left;margin-bottom:14px">
-        <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Python (no
-          install needed)</div>
-        <code
-          style="font-family:DM Mono,monospace;font-size:13px;color:#c8f135;display:block;margin-bottom:14px">python3 -m http.server 8080</code>
-        <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Node</div>
-        <code style="font-family:DM Mono,monospace;font-size:13px;color:#c8f135">npx serve .</code>
-      </div>
-      <p style="font-size:12.5px;color:#555">Then open: <code
-          style="background:#1e1e1e;padding:2px 8px;border-radius:4px;color:#c8f135">http://localhost:8080/marketer-dashboard.html</code>
-      </p>
-    </div>
-  </div>
-  <script>
-    if (location.protocol === "file:") {
-      var n = document.getElementById("file-notice");
-      if (n) { n.style.display = "flex"; }
-    }
-  </script>
 
   <!-- LOGIN -->
-  <div id="login-screen">
-    <div class="login-box">
-      <div class="login-logo">
-        <div class="lm">GS</div>
-        <div>
-          <div style="font-size:15px;font-weight:600">GymScribe</div>
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Marketer portal
-          </div>
-        </div>
-      </div>
-      <div class="login-title">Welcome back</div>
-      <div class="login-sub">Sign in to your marketer account</div>
-      <div class="field"><label class="fl">Email</label><input type="email" id="l-email" placeholder="you@example.com">
-      </div>
-      <div class="field"><label class="fl">Password</label><input type="password" id="l-pass" placeholder="••••••••"
-          onkeydown="if(event.key==='Enter')login()"></div>
-      <button class="pbtn" id="l-btn" onclick="login()">Sign in</button>
-      <div class="err" id="l-err"></div>
-    </div>
-  </div>
+  <main id="login-screen">
+    <form class="login-box" onsubmit="event.preventDefault(); login()">
+      <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="#1a2129" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#1c69d4" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg> GymScribe</a>
+      <h1>Marketer login</h1>
+      <p class="login-sub">See your invites and what you’ve earned.</p>
+      <div class="field"><label class="fl" for="l-email">Email</label><input type="email" id="l-email" autocomplete="username"></div>
+      <div class="field"><label class="fl" for="l-pass">Password</label><input type="password" id="l-pass" autocomplete="current-password"></div>
+      <button class="btn pbtn" id="l-btn">Sign in</button>
+      <div class="err" id="l-err" role="alert"></div>
+    </form>
+  </main>
 
   <!-- APP -->
   <div id="app">
     <div class="shell">
-      <aside class="sidebar">
-        <div class="logo">
-          <div class="lm">GS</div>
-          <div>
-            <div class="ln">GymScribe</div>
-            <div class="ls">Marketer</div>
-          </div>
-        </div>
-        <nav>
-          <div class="ni active" onclick="go('overview')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-              <rect x="1" y="1" width="6" height="6" rx="1" />
-              <rect x="9" y="1" width="6" height="6" rx="1" />
-              <rect x="1" y="9" width="6" height="6" rx="1" />
-              <rect x="9" y="9" width="6" height="6" rx="1" />
-            </svg>
-            Overview
-          </div>
-          <div class="ni" onclick="go('invite')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-              <line x1="8" y1="2" x2="8" y2="14" />
-              <line x1="2" y1="8" x2="14" y2="8" />
-            </svg>
-            Send invite
-          </div>
-          <div class="ndiv"></div>
-          <div class="ni" onclick="go('earnings')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M6 10.5c0 0 .8 1 2 1s2.5-.8 2.5-2c0-2.5-4.5-1.5-4.5-4 0-1.2 1-2 2.5-2s2 1 2 1" />
-              <line x1="8" y1="4" x2="8" y2="12" />
-            </svg>
-            Earnings
-          </div>
+      <header class="sidebar">
+        <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="#fff" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#f2b705" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg> GymScribe</a>
+        <nav aria-label="Marketer">
+          <button class="ni active" onclick="go('overview')">Overview</button>
+          <button class="ni" onclick="go('invite')">Send invite</button>
+          <button class="ni" onclick="go('earnings')">Earnings</button>
         </nav>
         <div class="sfooter">
-          <div class="pill">
-            <div class="av" id="av">MK</div>
-            <div>
-              <div class="pn" id="mk-name">—</div>
-              <div class="pr">Field agent</div>
-            </div>
-          </div>
+          <div class="pn" id="mk-name">—</div>
           <button class="logout-btn" onclick="logout()">Sign out</button>
         </div>
-      </aside>
+      </header>
 
       <main class="main">
 
@@ -935,31 +137,16 @@
         <div id="pg-overview" class="pg on">
           <div class="ph">
             <div>
-              <div class="pt">Overview</div>
+              <h1 class="pt">Overview</h1>
               <div class="ps">Your invites and performance</div>
             </div>
           </div>
           <div class="stats">
-            <div class="sc" onclick="filterTab('all')" id="sc-all">
-              <div class="sl">All invites</div>
-              <div class="sv" id="s-inv">—</div>
-            </div>
-            <div class="sc" onclick="filterTab('invited')" id="sc-invited">
-              <div class="sl">Invited</div>
-              <div class="sv" id="s-invited">—</div>
-            </div>
-            <div class="sc" onclick="filterTab('onboarded')" id="sc-onboarded">
-              <div class="sl">Onboarded</div>
-              <div class="sv" id="s-onb">—</div>
-            </div>
-            <div class="sc" onclick="filterTab('subscribed')" id="sc-subscribed">
-              <div class="sl">Subscribed</div>
-              <div class="sv" style="color:var(--acc)" id="s-sub">—</div>
-            </div>
-            <div class="sc">
-              <div class="sl">Total earned</div>
-              <div class="sv" style="color:var(--acc)" id="s-earn">—</div>
-            </div>
+            <button class="sc" onclick="filterTab('all')" id="sc-all"><span class="sl">All invites</span><span class="sv" id="s-inv">—</span></button>
+            <button class="sc" onclick="filterTab('invited')" id="sc-invited"><span class="sl">Invited</span><span class="sv" id="s-invited">—</span></button>
+            <button class="sc" onclick="filterTab('onboarded')" id="sc-onboarded"><span class="sl">Onboarded</span><span class="sv" id="s-onb">—</span></button>
+            <button class="sc" onclick="filterTab('subscribed')" id="sc-subscribed"><span class="sl">Subscribed</span><span class="sv" id="s-sub">—</span></button>
+            <div class="sc"><span class="sl">Total earned</span><span class="sv" id="s-earn">—</span></div>
           </div>
           <div class="ftabs" id="ftabs">
             <button class="ftab active" onclick="filterTab('all')">All</button>
@@ -969,7 +156,7 @@
             <button class="ftab" onclick="filterTab('dead')">Dead</button>
           </div>
           <div class="tw">
-            <table>
+            <div class="scroll" tabindex="0" role="region" aria-label="Invites"><table>
               <thead>
                 <tr>
                   <th>Gym</th>
@@ -986,7 +173,7 @@
                   <td class="et" colspan="7"><span class="spin"></span>Loading…</td>
                 </tr>
               </tbody>
-            </table>
+            </table></div>
             <div class="pagination" id="ov-pg" style="display:none">
               <div class="pg-info" id="pg-info"></div>
               <div class="pg-btns" id="pg-btns"></div>
@@ -998,53 +185,36 @@
         <div id="pg-invite" class="pg">
           <div class="ph">
             <div>
-              <div class="pt">Send invite</div>
-              <div class="ps">A 40-day coupon is generated &amp; emailed automatically</div>
+              <h1 class="pt">Send invite</h1>
+              <div class="ps">We email the owner a coupon for 40 free days.</div>
             </div>
           </div>
           <div class="sk" id="sk">
-            <div class="skh">
-              <div class="skd"></div>
-              <div class="skt">Invite sent successfully!</div>
-            </div>
+            <h2 style="font-size: 1.25rem">Invite created</h2>
             <div class="cb"><span id="sk-code">—</span><button class="cpb" id="cpb" onclick="copyCode()">Copy</button>
             </div>
-            <div class="ir"><span>🎁 40 days free</span><span>🔒 One-time use</span><span>📧 Locked to their
-                email</span></div>
+            <p>40 days free. It works once, only for the email you entered.</p>
             <div id="sk-email-status"></div>
           </div>
-          <div class="fc">
-            <div class="ft">Gym details</div>
-            <div class="tnote">🎁 Every invite gets a <strong>&nbsp;40-day free trial coupon&nbsp;</strong> — one use,
-              locked to their email</div>
-            <div class="frow">
-              <div><label class="fl">Gym name *</label><input type="text" id="f-gym" placeholder="e.g. Iron Fit Gym">
-              </div>
-              <div><label class="fl">Owner email *</label><input type="email" id="f-email"
-                  placeholder="owner@gmail.com"></div>
-            </div>
-            <button class="pbtn" id="gbtn" onclick="sendInvite()">Generate coupon &amp; send invite email</button>
-            <div class="err" id="inv-err"></div>
-          </div>
+          <form class="fc" onsubmit="event.preventDefault(); sendInvite()">
+            <div class="field"><label class="fl" for="f-gym">Gym name</label><input type="text" id="f-gym"></div>
+            <div class="field"><label class="fl" for="f-email">Owner’s email</label><input type="email" id="f-email" autocomplete="off"></div>
+            <button class="btn pbtn" id="gbtn">Send invite</button>
+            <div class="err" id="inv-err" role="alert"></div>
+          </form>
         </div>
 
         <!-- EARNINGS -->
         <div id="pg-earnings" class="pg">
           <div class="ph">
             <div>
-              <div class="pt">Earnings</div>
-              <div class="ps">10% referral when your gym takes a paid plan</div>
+              <h1 class="pt">Earnings</h1>
+              <div class="ps">You earn 10% when a gym you invited takes a paid plan.</div>
             </div>
           </div>
           <div class="estrip">
-            <div class="ec">
-              <div class="el">Total earned</div>
-              <div class="ev" style="color:var(--acc)" id="et">—</div>
-            </div>
-            <div class="ec">
-              <div class="el">Pending payout</div>
-              <div class="ev" style="color:var(--warn)" id="epend">—</div>
-            </div>
+            <div class="sc"><span class="sl">Total earned</span><span class="sv" id="et">—</span></div>
+            <div class="sc"><span class="sl">Pending payout</span><span class="sv" id="epend">—</span></div>
           </div>
           <div class="tw">
             <div id="earn-body">
@@ -1086,7 +256,9 @@
     async function logout() {
       await sb.auth.signOut();
       document.getElementById('app').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('login-screen').style.display = 'grid';
+      const btn = document.getElementById('l-btn');
+      btn.disabled = false; btn.textContent = 'Sign in';
     }
 
     async function initApp(user) {
@@ -1106,7 +278,6 @@
       document.getElementById('app').style.display = 'block';
       const name = mkData.marketer?.name || user.email;
       document.getElementById('mk-name').textContent = name;
-      document.getElementById('av').textContent = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
       renderAll(mkData);
     }
 
@@ -1167,13 +338,13 @@
 
       tbody.innerHTML = slice.map(i => `
     <tr>
-      <td style="font-weight:500">${i.gym_name}</td>
-      <td style="color:var(--muted);font-size:12px">${i.email}</td>
-      <td><span class="chip">${i.coupon_code || '—'}</span></td>
+      <td>${esc(i.gym_name)}</td>
+      <td>${esc(i.email)}</td>
+      <td><span class="chip">${esc(i.coupon_code || '—')}</span></td>
       <td>${badge(i.status)}</td>
-      <td style="color:var(--muted);font-size:12px">${fmt(i.invited_at)}</td>
-      <td style="color:var(--muted);font-size:12px">${fmt(i.onboarded_at)}</td>
-      <td style="color:var(--muted);font-size:12px">${fmt(i.subscribed_at)}</td>
+      <td>${fmt(i.invited_at)}</td>
+      <td>${fmt(i.onboarded_at)}</td>
+      <td>${fmt(i.subscribed_at)}</td>
     </tr>`).join('');
 
       // Pagination
@@ -1182,7 +353,7 @@
         `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, total)} of ${total}`;
 
       const btns = document.getElementById('pg-btns');
-      let html = `<button class="pg-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>← Prev</button>`;
+      let html = `<button class="pg-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
       for (let p = 1; p <= totalPages; p++) {
         if (totalPages <= 7 || p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
           html += `<button class="pg-btn ${p === currentPage ? 'active' : ''}" onclick="changePage(${p})">${p}</button>`;
@@ -1190,14 +361,14 @@
           html += `<button class="pg-btn" disabled style="border:none;background:none">…</button>`;
         }
       }
-      html += `<button class="pg-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>`;
+      html += `<button class="pg-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
       btns.innerHTML = html;
     }
 
     function changePage(p) {
       if (p < 1 || p > Math.ceil(filteredInvites.length / PAGE_SIZE)) return;
       currentPage = p; renderTable();
-      document.querySelector('.main').scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0 });
     }
 
     // ── SEND INVITE ───────────────────────────────────────────────────────────────
@@ -1212,7 +383,7 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Invalid email address.'; return; }
 
       const btn = document.getElementById('gbtn');
-      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Generating…';
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending…';
 
       // Step 1: Create invite + coupon in DB
       const { data, error } = await sb.rpc('send_gym_invite', { p_gym_name: gym, p_email: email });
@@ -1222,7 +393,7 @@
           : error.message.includes('NOT_A_MARKETER') ? 'Your account is not a marketer.'
             : error.message;
         err.textContent = msg;
-        btn.disabled = false; btn.textContent = 'Generate coupon & send invite email';
+        btn.disabled = false; btn.textContent = 'Send invite';
         return;
       }
 
@@ -1242,12 +413,12 @@
       lastCode = coupon;
       document.getElementById('sk-code').textContent = coupon;
       document.getElementById('sk-email-status').innerHTML = emailSent
-        ? `<div class="eok">✅ Invite email sent to <strong style="margin-left:4px">${email}</strong></div>`
-        : `<div class="efail">⚠️ Coupon created but email failed — share the code manually with ${email}</div>`;
+        ? `<div class="eok">Email sent to <strong>${esc(email)}</strong></div>`
+        : `<div class="efail">The coupon is ready, but the email didn’t go out. Send the code to ${esc(email)} yourself.</div>`;
       document.getElementById('sk').classList.add('on');
       document.getElementById('f-gym').value = '';
       document.getElementById('f-email').value = '';
-      btn.disabled = false; btn.textContent = 'Generate coupon & send invite email';
+      btn.disabled = false; btn.textContent = 'Send invite';
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       // Refresh data
@@ -1269,8 +440,8 @@
       if (!earnings?.length) { el.innerHTML = `<div class="ee">Earnings appear here when your gyms subscribe to a paid plan.</div>`; return; }
       el.innerHTML = earnings.map(e => `
     <div class="ei">
-      <div><div class="eg">${e.gym_name || '—'}</div><div class="er">${e.reason || ''}</div></div>
-      <div><div class="ea">+${inr(e.amount)}</div><div class="${e.paid_out ? 'epd' : 'ep'}">${e.paid_out ? '✓ Paid out' : '⏳ Pending'}</div></div>
+      <div><div class="eg">${esc(e.gym_name || '—')}</div><div class="er">${esc(e.reason || '')}</div></div>
+      <div><div class="ea">+${inr(e.amount)}</div><div class="${e.paid_out ? 'epd' : 'ep'}">${e.paid_out ? 'Paid out' : 'Not paid out yet'}</div></div>
     </div>`).join('');
     }
 
@@ -1285,8 +456,9 @@
     function badge(s) {
       const m = { invited: ['bi', 'Invited'], onboarded: ['bo', 'Onboarded'], subscribed: ['bs', 'Subscribed'], dead: ['bd', 'Dead'] };
       const [c, l] = m[s] || ['bd', s];
-      return `<span class="badge ${c}">${l}</span>`;
+      return `<span class="badge ${c}">${esc(l)}</span>`;
     }
+    function esc(text) { return String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
     function fmt(ts) { return ts ? new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'; }
     function inr(n) { return '₹' + (Number(n) || 0).toLocaleString('en-IN'); }
 
