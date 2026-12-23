@@ -6,8 +6,8 @@ the mobile app, so both always show the same data.
 It also serves the public website (home page, privacy, terms, marketer login), which is plain
 HTML in `public/`. So everything runs on one address, gymscribe.in.
 
-This folder lives in the public `gymscribe-website` repository, so never commit keys or gym data.
-The HTML files outside this folder are what GitHub Pages shows until the domain moves here.
+This repository is public, so never commit keys or gym data. The `old-website` branch is what
+GitHub Pages shows at gymscribe.in until the domain moves to the new host.
 
 ## Run it
 
@@ -35,13 +35,12 @@ the database's behaviour by hand, so change it when the database functions chang
 
 ## Put it online
 
-GitHub Pages can't run this app, because it needs a server. On Vercel, or any host
-that runs Next.js:
+GitHub Pages can't run this app, because it needs a server. On Netlify (`netlify.toml` has the settings):
 
-1. Import the `gymscribe-website` repository and set the root directory to `web-app`.
-2. Add the three variables from `.env.example`. Use Node.js 22 or later.
-3. Set `NEXT_PUBLIC_SITE_URL` to `https://gymscribe.in`. Check the site on the host's own address first.
-4. Add the domain `gymscribe.in` at the host, then change the domain's DNS records to the ones it shows.
+1. Import this repository.
+2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+3. Check the site on Netlify's own address first.
+4. Add the domain `gymscribe.in` there, then change the domain's DNS records to the ones it shows.
 
 Sign-in uses a 6-digit code, so Supabase's email template must contain `{{ .Token }}`.
 The mobile app already depends on this.
