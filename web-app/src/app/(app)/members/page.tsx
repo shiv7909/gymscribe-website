@@ -1,0 +1,130 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { FilterTabs } from "@/components/filter-tabs";
+import { MemberSearch } from "@/components/member-search";
+import { Avatar, Badge, ButtonLink, EmptyState, PageHeader, statusTone } from "@/components/ui";
+import { signUrls } from "@/lib/data/files";
+import { requireGym } from "@/lib/data/gym";
+import { listMembers, PAGE_SIZE } from "@/lib/data/members";
+import { daysLeftLabel, formatDate, formatMoney, plural, statusLabel } from "@/lib/format";
+import { withParams } from "@/lib/params";
+
+export const metadata: Metadata = { title: "Members" };
+
+const STATUSES = ["Active", "Expired", "Inactive"];
+const GENDERS = [["Male", "Men"], ["Female", "Women"], ["Other", "Other"]];
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
+
+export default async function MembersPage({ searchParams }: PageProps<"/members">) {
+  const params = await searchParams;
+  const q = one(params.q).trim();
+  const status = STATUSES.find((s) => s === one(params.status)) ?? "";
+  const gender = GENDERS.find(([g]) => g === one(params.gender))?.[0] ?? "";
+  const page = Math.max(1, Math.floor(Number(one(params.page))) || 1);
+  const current = { q, status, gender };
+  const href = (changes: Record<string, string | number>) => withParams("/members", { ...current, ...changes });
+
+  const { is_expired } = await requireGym();
+  const { members, total } = await listMembers({ search: q, status, gender, offset: (page - 1) * PAGE_SIZE });
+  // The total comes with the rows, so a page past the end has none. Start over.
+  if (page > 1 && members.length === 0) redirect(href({}));
+  const photos = await signUrls(members.map((m) => m.profile_url));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = Boolean(q || status || gender);
+
+  return (
+    <>
+      <PageHeader title="Members" description={filtered ? `${plural(total, "match", "matches")}` : plural(total, "member")}>
+        <ButtonLink href="/members/new" off={is_expired} className="max-md:hidden">Add member</ButtonLink>
+      </PageHeader>
+
+      <div className="mb-6 space-y-3">
+        <MemberSearch />
+        <div className="flex flex-col gap-x-8 gap-y-2 lg:flex-row lg:justify-between">
+          <FilterTabs
+            label="Filter by status"
+            tabs={["", ...STATUSES].map((s) => ({ label: s ? statusLabel(s) : "All members", href: href({ status: s }), current: s === status }))}
+          />
+          <FilterTabs
+            label="Filter by gender"
+            tabs={[["", "Everyone"], ...GENDERS].map(([g, label]) => ({ label, href: href({ gender: g }), current: g === gender }))}
+          />
+        </div>
+        {!status && <p className="text-sm text-muted">All members doesn&apos;t include people who left the gym.</p>}
+      </div>
+
+      {members.length === 0 ? (
+        filtered ? (
+          <EmptyState title="No members match" action={<ButtonLink href="/members" variant="secondary">Clear search and filters</ButtonLink>}>
+            {q && status !== "Inactive" ? "People who left are only listed under Left gym." : "Try different filters."}
+          </EmptyState>
+        ) : (
+          <EmptyState title="No members yet" action={<ButtonLink href="/members/new" off={is_expired}>Add member</ButtonLink>}>
+            Add your first member to track their plan and payments.
+          </EmptyState>
+        )
+      ) : (
+        <>
+          <ul className="space-y-2 md:hidden">
+            {members.map((m) => (
+              <li key={m.member_id} className="relative flex items-center gap-4 border border-line p-4">
+                <Avatar name={m.name} src={photos.get(m.profile_url ?? "")} size={44} />
+                <div className="min-w-0 grow">
+                  <Link href={`/members/${m.member_id}`} className="font-bold break-words text-ink after:absolute after:inset-0">{m.name}</Link>
+                  <p className="text-sm text-muted">{m.plan_name ?? m.phone}</p>
+                  {m.pending_amount > 0 && <p className="num text-sm font-bold text-warn">{formatMoney(m.pending_amount)} due</p>}
+                </div>
+                <Badge tone={rowTone(m.membership_status, m.days_remaining)}>{rowLabel(m.membership_status, m.days_remaining)}</Badge>
+              </li>
+            ))}
+          </ul>
+
+          <table className="w-full border border-line text-left text-sm max-md:hidden">
+            <thead className="bg-surface text-ink">
+              <tr>
+                <th scope="col" className="px-4 py-3">Name</th>
+                <th scope="col" className="px-4 py-3 max-lg:hidden">Phone</th>
+                <th scope="col" className="px-4 py-3">Plan</th>
+                <th scope="col" className="px-4 py-3 max-lg:hidden">Ends</th>
+                <th scope="col" className="px-4 py-3 text-right">Due</th>
+                <th scope="col" className="px-4 py-3">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {members.map((m) => (
+                <tr key={m.member_id} className="relative hover:bg-surface">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar name={m.name} src={photos.get(m.profile_url ?? "")} />
+                      <Link href={`/members/${m.member_id}`} className="font-bold break-words text-ink after:absolute after:inset-0">{m.name}</Link>
+                    </div>
+                  </td>
+                  <td className="num px-4 py-3 max-lg:hidden">{m.phone}</td>
+                  <td className="px-4 py-3">{m.plan_name ?? "None"}</td>
+                  <td className="num px-4 py-3 whitespace-nowrap max-lg:hidden">{m.expiry_date ? formatDate(m.expiry_date) : ""}</td>
+                  <td className={`num px-4 py-3 text-right ${m.pending_amount > 0 ? "font-bold text-warn" : "text-muted"}`}>{formatMoney(m.pending_amount)}</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={rowTone(m.membership_status, m.days_remaining)}>{rowLabel(m.membership_status, m.days_remaining)}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {pages > 1 && (
+            <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-4">
+              {page > 1 ? <ButtonLink href={href({ page: page - 1 })} variant="secondary" small>Previous</ButtonLink> : <span />}
+              <span className="num text-sm">Page {page} of {pages}</span>
+              {page < pages ? <ButtonLink href={href({ page: page + 1 })} variant="secondary" small>Next</ButtonLink> : <span />}
+            </nav>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+const rowLabel = (status: string, days: number | null) => (status === "Inactive" ? statusLabel(status) : daysLeftLabel(days));
+const rowTone = (status: string, days: number | null) =>
+  status === "Active" && days !== null && days <= 3 ? "warn" : statusTone(status);

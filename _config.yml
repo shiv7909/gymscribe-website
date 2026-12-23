@@ -1,0 +1,2 @@
+# GitHub Pages shows only the plain website. The web app needs a real server.
+exclude: [web-app]

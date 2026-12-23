@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { ActionForm } from "@/components/action-form";
+import { Dialog } from "@/components/dialog";
+import { PlanToggle } from "@/components/plan-toggle";
+import { ButtonLink, EmptyState, Field, PageHeader } from "@/components/ui";
+import { savePlan } from "@/lib/actions/gym";
+import { getPlans } from "@/lib/data/gym";
+import { formatMoney, plural } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Plans" };
+
+export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
+  const [{ edit }, plans] = await Promise.all([searchParams, getPlans()]);
+  const editing = plans.find((plan) => plan.id === edit);
+
+  return (
+    <>
+      <PageHeader title="Plans" description="What members can buy. Turn a plan off to stop selling it. Current members keep it.">
+        <ButtonLink href="/plans?edit=new" scroll={false}>Create plan</ButtonLink>
+      </PageHeader>
+
+      {plans.length === 0 ? (
+        <EmptyState title="No plans yet" action={<ButtonLink href="/plans?edit=new" scroll={false}>Create plan</ButtonLink>}>
+          Create a plan so you can add members.
+        </EmptyState>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {plans.map((plan) => (
+            <li key={plan.id} className="flex flex-col border border-line p-5 lg:p-6">
+              <h2 className="text-lg break-words">{plan.plan_name}</h2>
+              <p className="num mt-3 text-3xl font-bold text-ink">{formatMoney(plan.price)}</p>
+              <p className="mt-1 text-sm text-muted">for {plural(plan.duration_months, "month")}</p>
+              {plan.description && <p className="mt-3 text-sm">{plan.description}</p>}
+              <div className="mt-auto flex items-center justify-between gap-4 pt-6">
+                <PlanToggle id={plan.id} name={plan.plan_name} active={plan.is_active ?? false} />
+                <ButtonLink href={`/plans?edit=${plan.id}`} scroll={false} variant="secondary" small aria-label={`Edit ${plan.plan_name}`}>Edit</ButtonLink>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {(edit === "new" || editing) && (
+        <Dialog title={editing ? "Edit plan" : "Create plan"} closeHref="/plans">
+          <ActionForm action={savePlan.bind(null, editing?.id ?? null)} submitLabel={editing ? "Save changes" : "Create plan"}>
+            <Field label="Plan name" name="plan_name" placeholder="Monthly" defaultValue={editing?.plan_name} />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Price (₹)" name="price" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={editing?.price} />
+              <Field label="Length in months" name="duration_months" type="number" inputMode="numeric" min={1} max={120} step={1} defaultValue={editing?.duration_months} />
+            </div>
+            <Field label="Description" name="description" optional defaultValue={editing?.description ?? ""} />
+            {editing && <p className="text-sm text-muted">Changes apply to new memberships only.</p>}
+          </ActionForm>
+        </Dialog>
+      )}
+    </>
+  );
+}

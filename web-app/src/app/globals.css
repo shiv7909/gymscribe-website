@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/* Values from the GymScribe design system (DESIGN.md in the mobile app). */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-primary: #1c69d4;
+  --color-primary-active: #0653b6;
+  --color-primary-tint: #e8f0fb;
+  --color-disabled: #d6d6d6;
+  --color-ink: #262626;
+  --color-body: #3c3c3c;
+  --color-muted: #6b6b6b;
+  --color-line: #e6e6e6;
+  --color-line-strong: #cccccc;
+  --color-control: #8a8a8a;
+  --color-surface: #f7f7f7;
+  --color-hero: #1a2129;
+  --color-hero-raised: #262e38;
+  --color-hero-muted: #b4bcc6;
+  --color-good: #15803d;
+  --color-good-active: #166534;
+  --color-good-tint: #e8f3ec;
+  --color-warn: #b45309;
+  --color-warn-tint: #fdf3e2;
+  --color-bad: #dc2626;
+  --color-bad-active: #b91c1c;
+  --color-bad-tint: #fdecec;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-light text-body antialiased;
+  }
+  h1, h2, h3, strong, b, th, dt, legend, label {
+    @apply font-bold;
+  }
+  h1, h2, h3 {
+    @apply text-ink text-balance;
+  }
+  button, [role="button"], summary, select, label:has(input) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-white);
+  }
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page { margin: 16mm; }
+}

@@ -1,0 +1,39 @@
+/**
+ * Database functions raise codes such as "PHONE_ALREADY_EXISTS: ...".
+ * Order matters where one code contains another.
+ */
+const messages: [code: string, message: string][] = [
+  ["SUBSCRIPTION_EXPIRED", "Your GymScribe plan has ended. Renew it to make changes."],
+  ["NO_GYM_PROFILE", "Set up your gym profile first."],
+  ["PHONE_ALREADY_EXISTS", "Another member already uses this phone number."],
+  ["INVALID_PHONE", "Enter a 10-digit mobile number."],
+  ["NAME_AND_PHONE_REQUIRED", "Enter a name and a phone number."],
+  ["INVALID_GENDER", "Choose Male, Female or Other."],
+  ["INVALID_DOB", "Date of birth can't be in the future."],
+  ["PLAN_NOT_FOUND", "That plan is no longer available. Choose another one."],
+  ["DISCOUNT_EXCEEDS_PRICE", "The discount can't be more than the plan price."],
+  ["PAYMENT_EXCEEDS_AMOUNT", "The amount paid can't be more than the total."],
+  ["PAYMENT_EXCEEDS_BALANCE", "The amount can't be more than the balance due."],
+  ["INVALID_PAYMENT_DATE", "The payment date can't be in the future."],
+  ["INVALID_AMOUNT", "Enter an amount above zero."],
+  ["PENDING_PAYMENT", "Collect the pending balance first."],
+  ["ACTIVE_PLAN_RUNNING", "This member's plan is still running, so they can't be marked as left yet."],
+  ["ALREADY_LEFT", "This member is already marked as left."],
+  ["NOT_LEFT", "This member has already rejoined."],
+  ["INVALID_LAST_DAY", "The last day must be after the plan ended, and not in the future."],
+  ["PLAN_REQUIRED", "Choose a plan to make this member active."],
+  ["MEMBER_NOT_FOUND", "This member no longer exists."],
+  ["SUBSCRIPTION_NOT_FOUND", "This membership no longer exists."],
+  ["gym_membership_plans_gym_profile_id_plan_name_key", "You already have a plan with this name."],
+  ["JWT", "Your session has ended. Sign in again."],
+];
+
+export function friendlyError(error: { message?: string } | null | undefined): string {
+  const raw = error?.message ?? "";
+  const known = messages.find(([code]) => raw.includes(code));
+  if (known) return known[1];
+  if (/fetch failed|network|timeout/i.test(raw)) {
+    return "Couldn't reach the server. Check your connection and try again.";
+  }
+  return "Something went wrong and nothing was saved. Try again.";
+}

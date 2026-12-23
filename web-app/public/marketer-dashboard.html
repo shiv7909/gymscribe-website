@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Marketer login: GymScribe</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/assets/supabase-2.121.0.js"></script>
+  <style>
+    /* Colours, fonts and buttons come from styles.css. */
+    body { background: var(--surface); font-size: 1rem; }
+    #login-screen { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+    .login-box { width: 100%; max-width: 26rem; padding: 2rem; background: #fff; border: 1px solid #e6e6e6; }
+    .login-box h1 { margin: 2rem 0 .5rem; font-size: 1.875rem; }
+    .login-sub { margin-bottom: 1.5rem; }
+    .field { margin-bottom: 1.25rem; }
+    .fl { font-weight: 700; color: var(--ink); }
+    input { width: 100%; min-height: 3rem; padding: .5rem .875rem; border: 1px solid #8a8a8a; border-radius: 0; background: #fff; color: var(--ink); }
+    .pbtn { width: 100%; }
+    .btn:disabled { background: #d6d6d6; color: var(--ink); cursor: not-allowed; }
+    .err { min-height: 1.5rem; margin-top: .75rem; color: var(--bad); }
+
+    #app { display: none; }
+    .shell { min-height: 100vh; }
+    .sidebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .75rem 1rem 0; background: var(--navy); color: var(--navy-text); }
+    .sidebar .logo { color: #fff; }
+    .sidebar nav { display: flex; order: 3; width: calc(100% + 2rem); margin: .5rem -1rem 0; padding: 0 .5rem; overflow-x: auto; }
+    .ni { display: flex; align-items: center; min-height: 3rem; padding: .5rem .75rem; border: 0; border-bottom: 4px solid transparent; background: none; color: inherit; white-space: nowrap; cursor: pointer; }
+    .ni:hover { color: #fff; }
+    .ni.active { border-color: var(--yellow); color: #fff; font-weight: 700; }
+    .sfooter { display: flex; align-items: center; gap: 1rem; margin-left: auto; min-width: 0; }
+    .pn { overflow: hidden; max-width: 9rem; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+    .logout-btn { min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--steel); background: none; color: #fff; cursor: pointer; }
+    .logout-btn:hover { background: var(--navy-raised); }
+    .main { max-width: 74rem; padding: 2rem 1rem 4rem; }
+    .pg { display: none; }
+    .pg.on { display: block; }
+    .ph { margin-bottom: 1.5rem; }
+    .pt { font-size: 1.875rem; }
+    .ps { margin-top: .25rem; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.5rem; background: var(--navy); }
+    .sc { padding: 1rem 1.25rem; border: 0; background: none; color: var(--navy-text); text-align: left; }
+    button.sc { cursor: pointer; }
+    button.sc:hover, .sc.active-filter { background: var(--navy-raised); }
+    .sv { display: block; font: 800 1.625rem/1.3 Archivo, sans-serif; color: #fff; }
+    .ftabs { display: flex; gap: .5rem; margin: 0 -1rem 1rem; padding: .25rem 1rem; overflow-x: auto; }
+    .ftab, .pg-btn, .cpb { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+    .ftab:hover, .pg-btn:hover:not(:disabled), .cpb:hover { border-color: var(--ink); }
+    .ftab.active, .pg-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 700; }
+    .pg-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .tw { background: #fff; border: 1px solid #e6e6e6; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .75rem 1rem; border-bottom: 1px solid #e6e6e6; text-align: left; white-space: nowrap; }
+    th { font-size: .9375rem; color: var(--ink); }
+    .et, .ee { padding: 3rem 1rem; text-align: center; color: var(--muted); white-space: normal; }
+    .chip { font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+    .badge { padding: .125rem .5rem; font-size: .875rem; font-weight: 700; background: #eee; color: var(--body); }
+    .bi { background: #e8f0fb; color: var(--blue-dark); }
+    .bo { background: var(--warn-tint); color: var(--warn); }
+    .bs { background: var(--good-tint); color: #166534; }
+    .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem; }
+    .pg-info { flex: 1; }
+    .pg-btns { display: flex; flex-wrap: wrap; gap: .25rem; }
+
+    .fc, .sk { max-width: 34rem; padding: 1.5rem; background: #fff; border: 1px solid #e6e6e6; }
+    .fc .field { margin-top: 1.25rem; }
+    .sk { display: none; margin-bottom: 1.5rem; border-left: .5rem solid var(--good); }
+    .sk.on { display: block; }
+    .cb { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; background: var(--surface); font: 800 1.5rem/1.2 Archivo, sans-serif; color: var(--ink); overflow-wrap: anywhere; }
+    .cpb { font: 400 1rem Inter, sans-serif; }
+    .eok, .efail { margin-top: 1rem; padding: .75rem 1rem; overflow-wrap: anywhere; }
+    .eok { background: var(--good-tint); color: #166534; }
+    .efail { background: var(--bad-tint); color: var(--bad); }
+    .estrip { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.5rem; background: var(--navy); }
+    .ei { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #e6e6e6; }
+    .eg { font-weight: 700; color: var(--ink); }
+    .er { font-size: .9375rem; color: var(--muted); }
+    .ea { font-weight: 700; color: var(--good); text-align: right; }
+    .epd, .ep { font-size: .9375rem; text-align: right; }
+    .ep { color: var(--warn); }
+    .spin { display: inline-block; width: 1rem; height: 1rem; margin-right: .5rem; border: 2px solid var(--steel); border-top-color: transparent; border-radius: 50%; vertical-align: -.125rem; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (min-width: 48rem) { .stats { grid-template-columns: repeat(5, 1fr); } .estrip { max-width: 34rem; } }
+    @media (min-width: 64rem) {
+      .shell { display: grid; grid-template-columns: 15rem 1fr; }
+      .sidebar { position: sticky; top: 0; flex-flow: column; align-items: stretch; height: 100vh; padding: 1.5rem 1rem; }
+      .sidebar nav { order: 0; flex-direction: column; width: auto; margin: 2rem 0 0; padding: 0; }
+      .ni { border-bottom: 0; border-left: 4px solid transparent; }
+      .sfooter { flex-direction: column; align-items: stretch; margin: auto 0 0; }
+      .pn { max-width: none; }
+      .main { min-width: 0; padding: 3rem 2.5rem; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <main id="login-screen">
+    <form class="login-box" onsubmit="event.preventDefault(); login()">
+      <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="#1a2129" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#1c69d4" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg> GymScribe</a>
+      <h1>Marketer login</h1>
+      <p class="login-sub">See your invites and what you’ve earned.</p>
+      <div class="field"><label class="fl" for="l-email">Email</label><input type="email" id="l-email" autocomplete="username"></div>
+      <div class="field"><label class="fl" for="l-pass">Password</label><input type="password" id="l-pass" autocomplete="current-password"></div>
+      <button class="btn pbtn" id="l-btn">Sign in</button>
+      <div class="err" id="l-err" role="alert"></div>
+    </form>
+  </main>
+
+  <!-- APP -->
+  <div id="app">
+    <div class="shell">
+      <header class="sidebar">
+        <a class="logo" href="/"><svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="#fff" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#f2b705" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg> GymScribe</a>
+        <nav aria-label="Marketer">
+          <button class="ni active" onclick="go('overview')">Overview</button>
+          <button class="ni" onclick="go('invite')">Send invite</button>
+          <button class="ni" onclick="go('earnings')">Earnings</button>
+        </nav>
+        <div class="sfooter">
+          <div class="pn" id="mk-name">—</div>
+          <button class="logout-btn" onclick="logout()">Sign out</button>
+        </div>
+      </header>
+
+      <main class="main">
+
+        <!-- OVERVIEW -->
+        <div id="pg-overview" class="pg on">
+          <div class="ph">
+            <div>
+              <h1 class="pt">Overview</h1>
+              <div class="ps">Your invites and performance</div>
+            </div>
+          </div>
+          <div class="stats">
+            <button class="sc" onclick="filterTab('all')" id="sc-all"><span class="sl">All invites</span><span class="sv" id="s-inv">—</span></button>
+            <button class="sc" onclick="filterTab('invited')" id="sc-invited"><span class="sl">Invited</span><span class="sv" id="s-invited">—</span></button>
+            <button class="sc" onclick="filterTab('onboarded')" id="sc-onboarded"><span class="sl">Onboarded</span><span class="sv" id="s-onb">—</span></button>
+            <button class="sc" onclick="filterTab('subscribed')" id="sc-subscribed"><span class="sl">Subscribed</span><span class="sv" id="s-sub">—</span></button>
+            <div class="sc"><span class="sl">Total earned</span><span class="sv" id="s-earn">—</span></div>
+          </div>
+          <div class="ftabs" id="ftabs">
+            <button class="ftab active" onclick="filterTab('all')">All</button>
+            <button class="ftab" onclick="filterTab('invited')">Invited</button>
+            <button class="ftab" onclick="filterTab('onboarded')">Onboarded</button>
+            <button class="ftab" onclick="filterTab('subscribed')">Subscribed</button>
+            <button class="ftab" onclick="filterTab('dead')">Dead</button>
+          </div>
+          <div class="tw">
+            <div class="scroll" tabindex="0" role="region" aria-label="Invites"><table>
+              <thead>
+                <tr>
+                  <th>Gym</th>
+                  <th>Email</th>
+                  <th>Coupon</th>
+                  <th>Status</th>
+                  <th>Invited on</th>
+                  <th>Onboarded</th>
+                  <th>Subscribed</th>
+                </tr>
+              </thead>
+              <tbody id="ov-body">
+                <tr>
+                  <td class="et" colspan="7"><span class="spin"></span>Loading…</td>
+                </tr>
+              </tbody>
+            </table></div>
+            <div class="pagination" id="ov-pg" style="display:none">
+              <div class="pg-info" id="pg-info"></div>
+              <div class="pg-btns" id="pg-btns"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEND INVITE -->
+        <div id="pg-invite" class="pg">
+          <div class="ph">
+            <div>
+              <h1 class="pt">Send invite</h1>
+              <div class="ps">We email the owner a coupon for 40 free days.</div>
+            </div>
+          </div>
+          <div class="sk" id="sk">
+            <h2 style="font-size: 1.25rem">Invite created</h2>
+            <div class="cb"><span id="sk-code">—</span><button class="cpb" id="cpb" onclick="copyCode()">Copy</button>
+            </div>
+            <p>40 days free. It works once, only for the email you entered.</p>
+            <div id="sk-email-status"></div>
+          </div>
+          <form class="fc" onsubmit="event.preventDefault(); sendInvite()">
+            <div class="field"><label class="fl" for="f-gym">Gym name</label><input type="text" id="f-gym"></div>
+            <div class="field"><label class="fl" for="f-email">Owner’s email</label><input type="email" id="f-email" autocomplete="off"></div>
+            <button class="btn pbtn" id="gbtn">Send invite</button>
+            <div class="err" id="inv-err" role="alert"></div>
+          </form>
+        </div>
+
+        <!-- EARNINGS -->
+        <div id="pg-earnings" class="pg">
+          <div class="ph">
+            <div>
+              <h1 class="pt">Earnings</h1>
+              <div class="ps">You earn 10% when a gym you invited takes a paid plan.</div>
+            </div>
+          </div>
+          <div class="estrip">
+            <div class="sc"><span class="sl">Total earned</span><span class="sv" id="et">—</span></div>
+            <div class="sc"><span class="sl">Pending payout</span><span class="sv" id="epend">—</span></div>
+          </div>
+          <div class="tw">
+            <div id="earn-body">
+              <div class="ee"><span class="spin"></span>Loading…</div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://jmreuppppukydnajtulx.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptcmV1cHBwcHVreWRuYWp0dWx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4ODE4MDksImV4cCI6MjA5MjQ1NzgwOX0.Kl7ryWIeb3GCLTiiFwrEPVIdvMzlvkdBmbOa_LNTU40';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+    const PAGE_SIZE = 10;
+    let allInvites = [];
+    let filteredInvites = [];
+    let currentPage = 1;
+    let currentFilter = 'all';
+    let lastCode = '';
+    let dashData = null;
+
+    // ── AUTH ──────────────────────────────────────────────────────────────────────
+    async function login() {
+      const email = document.getElementById('l-email').value.trim();
+      const pass = document.getElementById('l-pass').value;
+      const btn = document.getElementById('l-btn');
+      const err = document.getElementById('l-err');
+      if (!email || !pass) { err.textContent = 'Enter email and password.'; return; }
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Signing in…'; err.textContent = '';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) { err.textContent = error.message; btn.disabled = false; btn.textContent = 'Sign in'; return; }
+      await initApp(data.user);
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'grid';
+      const btn = document.getElementById('l-btn');
+      btn.disabled = false; btn.textContent = 'Sign in';
+    }
+
+    async function initApp(user) {
+      const { data: mkData, error: mkErr } = await sb.rpc('get_marketer_dashboard');
+      if (mkErr || !mkData) {
+        const msg = (mkErr?.message || '').includes('NOT_A_MARKETER')
+          ? 'This account is not a marketer.'
+          : mkErr?.message || 'Failed to load. Try again.';
+        document.getElementById('l-err').textContent = msg;
+        await sb.auth.signOut();
+        document.getElementById('l-btn').disabled = false;
+        document.getElementById('l-btn').textContent = 'Sign in';
+        return;
+      }
+      dashData = mkData;
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      const name = mkData.marketer?.name || user.email;
+      document.getElementById('mk-name').textContent = name;
+      renderAll(mkData);
+    }
+
+    // ── DATA ──────────────────────────────────────────────────────────────────────
+    async function refreshDash() {
+      const { data } = await sb.rpc('get_marketer_dashboard');
+      if (data) { dashData = data; renderAll(data); }
+    }
+
+    function renderAll(d) {
+      allInvites = d.invites || [];
+      renderStats(d.stats);
+      applyFilter(currentFilter);
+      renderEarnings(d.earnings, d.stats);
+    }
+
+    function renderStats(s) {
+      document.getElementById('s-inv').textContent = s?.total_invited ?? 0;
+      document.getElementById('s-invited').textContent = allInvites.filter(i => i.status === 'invited').length;
+      document.getElementById('s-onb').textContent = s?.total_onboarded ?? 0;
+      document.getElementById('s-sub').textContent = s?.total_subscribed ?? 0;
+      document.getElementById('s-earn').textContent = inr(s?.total_earned ?? 0);
+    }
+
+    // ── FILTER + PAGINATION ───────────────────────────────────────────────────────
+    function filterTab(f) {
+      currentFilter = f; currentPage = 1;
+      // Update tabs
+      document.querySelectorAll('.ftab').forEach((el, i) => {
+        el.classList.toggle('active', ['all', 'invited', 'onboarded', 'subscribed', 'dead'][i] === f);
+      });
+      // Update stat cards
+      ['all', 'invited', 'onboarded', 'subscribed'].forEach(s => {
+        document.getElementById('sc-' + s)?.classList.toggle('active-filter', s === f);
+      });
+      applyFilter(f);
+    }
+
+    function applyFilter(f) {
+      filteredInvites = f === 'all' ? allInvites : allInvites.filter(i => i.status === f);
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('ov-body');
+      const pgDiv = document.getElementById('ov-pg');
+      const total = filteredInvites.length;
+
+      if (!total) {
+        tbody.innerHTML = `<tr><td class="et" colspan="7">No ${currentFilter === 'all' ? 'invites' : currentFilter + ' invites'} yet.</td></tr>`;
+        pgDiv.style.display = 'none'; return;
+      }
+
+      const totalPages = Math.ceil(total / PAGE_SIZE);
+      currentPage = Math.min(currentPage, totalPages);
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filteredInvites.slice(start, start + PAGE_SIZE);
+
+      tbody.innerHTML = slice.map(i => `
+    <tr>
+      <td>${esc(i.gym_name)}</td>
+      <td>${esc(i.email)}</td>
+      <td><span class="chip">${esc(i.coupon_code || '—')}</span></td>
+      <td>${badge(i.status)}</td>
+      <td>${fmt(i.invited_at)}</td>
+      <td>${fmt(i.onboarded_at)}</td>
+      <td>${fmt(i.subscribed_at)}</td>
+    </tr>`).join('');
+
+      // Pagination
+      pgDiv.style.display = 'flex';
+      document.getElementById('pg-info').textContent =
+        `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, total)} of ${total}`;
+
+      const btns = document.getElementById('pg-btns');
+      let html = `<button class="pg-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
+      for (let p = 1; p <= totalPages; p++) {
+        if (totalPages <= 7 || p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
+          html += `<button class="pg-btn ${p === currentPage ? 'active' : ''}" onclick="changePage(${p})">${p}</button>`;
+        } else if (Math.abs(p - currentPage) === 2) {
+          html += `<button class="pg-btn" disabled style="border:none;background:none">…</button>`;
+        }
+      }
+      html += `<button class="pg-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
+      btns.innerHTML = html;
+    }
+
+    function changePage(p) {
+      if (p < 1 || p > Math.ceil(filteredInvites.length / PAGE_SIZE)) return;
+      currentPage = p; renderTable();
+      window.scrollTo({ top: 0 });
+    }
+
+    // ── SEND INVITE ───────────────────────────────────────────────────────────────
+    async function sendInvite() {
+      const gym = document.getElementById('f-gym').value.trim();
+      const email = document.getElementById('f-email').value.trim().toLowerCase();
+      const err = document.getElementById('inv-err');
+      err.textContent = '';
+
+      if (!gym) { err.textContent = 'Enter the gym name.'; return; }
+      if (!email) { err.textContent = 'Enter the owner email.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Invalid email address.'; return; }
+
+      const btn = document.getElementById('gbtn');
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Sending…';
+
+      // Step 1: Create invite + coupon in DB
+      const { data, error } = await sb.rpc('send_gym_invite', { p_gym_name: gym, p_email: email });
+
+      if (error) {
+        const msg = error.message.includes('ALREADY_INVITED') ? 'This gym has already been invited.'
+          : error.message.includes('NOT_A_MARKETER') ? 'Your account is not a marketer.'
+            : error.message;
+        err.textContent = msg;
+        btn.disabled = false; btn.textContent = 'Send invite';
+        return;
+      }
+
+      const coupon = data.coupon_code;
+      const inviteId = data.invite_id;   // needed by updated edge function
+
+      // Step 2: Send email via edge function
+      let emailSent = false;
+      try {
+        const { error: fnErr } = await sb.functions.invoke('send-invite-email', {
+          body: { gym_name: gym, email, coupon_code: coupon, invite_id: inviteId }
+        });
+        emailSent = !fnErr;
+      } catch (e) { emailSent = false; }
+
+      // Show success
+      lastCode = coupon;
+      document.getElementById('sk-code').textContent = coupon;
+      document.getElementById('sk-email-status').innerHTML = emailSent
+        ? `<div class="eok">Email sent to <strong>${esc(email)}</strong></div>`
+        : `<div class="efail">The coupon is ready, but the email didn’t go out. Send the code to ${esc(email)} yourself.</div>`;
+      document.getElementById('sk').classList.add('on');
+      document.getElementById('f-gym').value = '';
+      document.getElementById('f-email').value = '';
+      btn.disabled = false; btn.textContent = 'Send invite';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      // Refresh data
+      await refreshDash();
+    }
+
+    function copyCode() {
+      navigator.clipboard.writeText(lastCode).then(() => {
+        const b = document.getElementById('cpb');
+        b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy', 2000);
+      });
+    }
+
+    // ── EARNINGS ──────────────────────────────────────────────────────────────────
+    function renderEarnings(earnings, stats) {
+      document.getElementById('et').textContent = inr(stats?.total_earned ?? 0);
+      document.getElementById('epend').textContent = inr(stats?.pending_payout ?? 0);
+      const el = document.getElementById('earn-body');
+      if (!earnings?.length) { el.innerHTML = `<div class="ee">Earnings appear here when your gyms subscribe to a paid plan.</div>`; return; }
+      el.innerHTML = earnings.map(e => `
+    <div class="ei">
+      <div><div class="eg">${esc(e.gym_name || '—')}</div><div class="er">${esc(e.reason || '')}</div></div>
+      <div><div class="ea">+${inr(e.amount)}</div><div class="${e.paid_out ? 'epd' : 'ep'}">${e.paid_out ? 'Paid out' : 'Not paid out yet'}</div></div>
+    </div>`).join('');
+    }
+
+    // ── NAVIGATION ────────────────────────────────────────────────────────────────
+    function go(p) {
+      document.querySelectorAll('.pg').forEach(el => el.classList.remove('on'));
+      document.querySelectorAll('.ni').forEach((el, i) => el.classList.toggle('active', ['overview', 'invite', 'earnings'][i] === p));
+      document.getElementById('pg-' + p).classList.add('on');
+    }
+
+    // ── HELPERS ───────────────────────────────────────────────────────────────────
+    function badge(s) {
+      const m = { invited: ['bi', 'Invited'], onboarded: ['bo', 'Onboarded'], subscribed: ['bs', 'Subscribed'], dead: ['bd', 'Dead'] };
+      const [c, l] = m[s] || ['bd', s];
+      return `<span class="badge ${c}">${esc(l)}</span>`;
+    }
+    function esc(text) { return String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
+    function fmt(ts) { return ts ? new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' }) : '—'; }
+    function inr(n) { return '₹' + (Number(n) || 0).toLocaleString('en-IN'); }
+
+    // ── BOOT ──────────────────────────────────────────────────────────────────────
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        await initApp(session.user);
+      }
+    })();
+  </script>
+</body>
+
+</html>
