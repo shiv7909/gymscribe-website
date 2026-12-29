@@ -54,7 +54,7 @@ function addSub(user, member, plan, start, discount, paid, paidOn = start) {
     id: randomUUID(), member_id: member.id, gym_profile_id: user.gym.id, gym_plan_id: plan.id, plan_name: plan.plan_name,
     start_date: start, expiry_date: addMonths(start, plan.duration_months), total_amount: plan.price,
     discount_amount: discount, final_amount: plan.price - discount, is_active: true,
-    kind: "plan", concession_amount: 0, concession_date: null,
+    kind: "plan", concession_amount: 0, concession_date: null, gym_plan_id: plan.id,
   };
   user.subs.push(sub);
   if (paid > 0) addPayment(user, sub, paid, paidOn);
@@ -301,6 +301,8 @@ const rpc = {
     if (pendingRows(u, m.status === "Inactive").some((r) => r.member_id === m.id)) throw fail("PENDING_PAYMENT: member has a balance");
     const plan = checkSale(u, a);
     const last = running(u, m)?.expiry_date;
+    if (a.p_start_date && a.p_start_date < latest(u, m).expiry_date) throw fail("START_BEFORE_PLAN_ENDS: already paid");
+    u.subs.filter((s) => s.member_id === m.id).forEach((s) => (s.is_active = false));
     m.status = "Active";
     addSub(u, m, plan, a.p_start_date ?? last ?? today(), a.p_discount, a.p_amount_paid, today());
     return {};
@@ -312,6 +314,33 @@ const rpc = {
     if (a.p_amount > dueFor(u, sub)) throw fail("PAYMENT_EXCEEDS_BALANCE");
     addPayment(u, sub, a.p_amount, a.p_payment_date ?? today());
     return {};
+  },
+  correct_member_payment: (u, a) => {
+    active(u);
+    const p = u.payments.find((x) => x.id === a.p_payment_id);
+    if (!p) throw fail("PAYMENT_NOT_FOUND");
+    if (a.p_remove) return void u.payments.splice(u.payments.indexOf(p), 1);
+    if (a.p_amount > dueFor(u, u.subs.find((s) => s.id === p.subscription_id)) + p.amount_paid) throw fail("PAYMENT_EXCEEDS_BALANCE");
+    Object.assign(p, { amount_paid: a.p_amount, payment_date: a.p_payment_date ?? p.payment_date });
+  },
+  correct_membership: (u, a) => {
+    active(u);
+    const s = u.subs.find((x) => x.id === a.p_subscription_id && x.is_active);
+    if (!s) throw fail("NOT_CURRENT_MEMBERSHIP");
+    const plan = u.plans.find((p) => p.id === (a.p_gym_plan_id ?? s.gym_plan_id));
+    const price = a.p_gym_plan_id ? plan.price : s.total_amount;
+    if (paidFor(u, s) > price - a.p_discount) throw fail("PAID_MORE_THAN_PLAN");
+    Object.assign(s, {
+      gym_plan_id: plan.id, plan_name: plan.plan_name, total_amount: price, discount_amount: a.p_discount, final_amount: price - a.p_discount,
+      start_date: a.p_start_date, expiry_date: addMonths(a.p_start_date, plan.duration_months),
+    });
+  },
+  undo_renewal: (u, a) => {
+    active(u);
+    const s = u.subs.find((x) => x.id === a.p_subscription_id);
+    u.payments = u.payments.filter((p) => p.subscription_id !== s.id);
+    u.subs.splice(u.subs.indexOf(s), 1);
+    latest(u, { id: s.member_id }).is_active = true;
   },
   toggle_member_status: (u, a) => {
     const m = memberOf(u, a.p_member_id);

@@ -103,6 +103,42 @@ export async function recordPayment(memberId: string, form: FormData): Promise<A
   return { notice: `Payment of ${formatMoney(value)} recorded`, href: `/members/${memberId}` };
 }
 
+/** Changes a wrong payment, or removes one that was never made. */
+export async function correctPayment(memberId: string, paymentId: string, form: FormData): Promise<ActionResult> {
+  const remove = text(form, "fix") === "remove";
+  const value = amount(form, "amount");
+  if (!remove && (value === undefined || !isAmount(value) || value === 0)) return { error: "Enter an amount above zero." };
+
+  const supabase = await getSupabase();
+  const { error } = await supabase.rpc("correct_member_payment", {
+    p_payment_id: paymentId,
+    ...(remove ? { p_remove: true } : { p_amount: value, p_payment_date: text(form, "payment_date") || undefined }),
+  });
+  if (error) return { error: friendlyError(error) };
+  refresh();
+  return { notice: remove ? "Payment removed" : "Payment corrected", href: `/members/${memberId}` };
+}
+
+/** Changes the plan, start date or discount of the current membership, or undoes a renewal. */
+export async function correctMembership(memberId: string, subscriptionId: string, form: FormData): Promise<ActionResult> {
+  const undo = text(form, "fix") === "undo";
+  const discount = amount(form, "discount");
+  if (!undo && !isAmount(discount)) return BAD_AMOUNT;
+
+  const supabase = await getSupabase();
+  const { error } = undo
+    ? await supabase.rpc("undo_renewal", { p_subscription_id: subscriptionId })
+    : await supabase.rpc("correct_membership", {
+        p_subscription_id: subscriptionId,
+        p_gym_plan_id: text(form, "plan_id") || undefined, // left empty for the plan they have
+        p_start_date: text(form, "start_date") || undefined,
+        p_discount: discount ?? 0,
+      });
+  if (error) return { error: friendlyError(error) };
+  refresh();
+  return { notice: undo ? "Renewal undone" : "Membership corrected", href: `/members/${memberId}` };
+}
+
 /** Marks a member as left, after saving any days they trained since the plan ended. */
 export async function markLeft(id: string, form: FormData): Promise<ActionResult> {
   const trained = text(form, "trained") === "yes";

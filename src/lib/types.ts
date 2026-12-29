@@ -58,7 +58,7 @@ export type MemberSubscription = {
   pending_amount: number;
   payment_status: string | null;
   is_active: boolean | null;
-} & Pick<Tables<"member_subscriptions">, "kind" | "concession_amount" | "concession_date">;
+} & Pick<Tables<"member_subscriptions">, "kind" | "concession_amount" | "concession_date" | "gym_plan_id">;
 
 export type MemberPayment = {
   id: string;

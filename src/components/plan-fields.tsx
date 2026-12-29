@@ -14,7 +14,7 @@ type Ended = { on: string; today: string };
 type ExtraDays = { due: number; from: string; to: string };
 
 /** Plan, discount and amount paid, with the total worked out as you type. */
-export function PlanFields({ plans, startHint, ended, extraDays }: { plans: PlanOption[]; startHint: string; ended?: Ended; extraDays?: ExtraDays }) {
+export function PlanFields({ plans, startHint, notBefore, ended, extraDays }: { plans: PlanOption[]; startHint: string; notBefore?: string; ended?: Ended; extraDays?: ExtraDays }) {
   const [planId, setPlanId] = useState(plans[0]?.id ?? "");
   const [discount, setDiscount] = useState("");
   const [paid, setPaid] = useState("");
@@ -55,7 +55,7 @@ export function PlanFields({ plans, startHint, ended, extraDays }: { plans: Plan
       {ended ? (
         <StartChoice ended={ended} months={plan?.duration_months ?? 0} />
       ) : (
-        <Field label="Start date" name="start_date" type="date" optional hint={startHint} />
+        <Field label="Start date" name="start_date" type="date" optional min={notBefore} hint={startHint} />
       )}
       {extraDays && (
         <p aria-live="polite" className="num bg-primary-tint px-4 py-3 text-ink">
@@ -133,7 +133,7 @@ function StartChoice({ ended, months }: { ended: Ended; months: number }) {
       </div>
       {from === "other" ? (
         <div className="mt-4">
-          <Field label="Start date" name="start_date" type="date" value={other} onChange={(e) => setOther(e.target.value)} />
+          <Field label="Start date" name="start_date" type="date" min={ended.on} value={other} onChange={(e) => setOther(e.target.value)} />
         </div>
       ) : (
         // Left empty for today, so the database decides what today is.

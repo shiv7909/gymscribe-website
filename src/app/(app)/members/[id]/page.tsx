@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { CorrectMembershipFields, CorrectPaymentFields } from "@/components/correct-fields";
 import { Dialog } from "@/components/dialog";
 import { LeftFields } from "@/components/left-fields";
 import { PlanFields } from "@/components/plan-fields";
 import { planEnded } from "@/components/plan-ended";
 import { ChatLink } from "@/components/chat-link";
 import { Avatar, Badge, ButtonLink, Card, DataList, EmptyState, Field, PageHeader, statusTone, textLinkClass } from "@/components/ui";
-import { markLeft, recordPayment, rejoinMember, renewMember } from "@/lib/actions/members";
+import { correctMembership, correctPayment, markLeft, recordPayment, rejoinMember, renewMember } from "@/lib/actions/members";
 import { signUrl } from "@/lib/data/files";
 import { getPlans, requireGym } from "@/lib/data/gym";
 import { getMember } from "@/lib/data/members";
-import { addDays, daysLeftLabel, formatDate, formatMoney, plural, statusLabel } from "@/lib/format";
-import type { MemberDetails } from "@/lib/types";
+import { addDays, daysLeftLabel, formatDate, formatMoney, statusLabel } from "@/lib/format";
+import type { MemberDetails, MemberSubscription } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/members/[id]">): Promise<Metadata> {
   return { title: (await getMember((await params).id)).member.name };
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/members/[id]">): 
 
 export default async function MemberPage({ params, searchParams }: PageProps<"/members/[id]">) {
   const { id } = await params;
-  const { dialog, sub } = await searchParams;
+  const { dialog, sub, payment } = await searchParams;
   const [gym, details] = await Promise.all([requireGym(), getMember(id)]);
   const { member, summary, subscriptions, payments, actions } = details;
   const photo = await signUrl(member.profile_url);
@@ -104,6 +105,9 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
                     <p className="num text-sm text-muted">{formatDate(s.start_date)} to {formatDate(s.expiry_date)}</p>
                   </div>
                   <div className="flex items-center gap-4">
+                    {canCorrect(s) && !off && (
+                      <Link href={`${path}?dialog=correct-plan`} scroll={false} aria-label={`Correct ${s.plan_name}`} className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>Correct</Link>
+                    )}
                     <div className="num text-right text-sm">
                       <p className="font-bold text-ink">{formatMoney(s.final_amount)}</p>
                       {Number(s.discount_amount) > 0 && <p className="text-muted">{formatMoney(s.discount_amount)} off</p>}
@@ -133,7 +137,12 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
                     <p className="num font-bold text-ink">{formatMoney(p.amount_paid)}</p>
                     <p className="num text-sm text-muted">{formatDate(p.payment_date)}, {planNames.get(p.subscription_id) ?? "Membership"}</p>
                   </div>
-                  <Link href={`${path}/receipts/${p.id}`} className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>Receipt</Link>
+                  <div className="flex gap-5">
+                    {!off && (
+                      <Link href={`${path}?dialog=correct-payment&payment=${p.id}`} scroll={false} aria-label={`Correct payment of ${formatMoney(p.amount_paid)}`} className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>Correct</Link>
+                    )}
+                    <Link href={`${path}/receipts/${p.id}`} className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>Receipt</Link>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -148,7 +157,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
           <img src={photo} alt={`Photo of ${member.name}`} className="mx-auto max-h-[70dvh] max-w-full object-contain" />
         </Dialog>
       )}
-      {off && ["pay", "renew", "inactive"].includes(String(dialog)) && (
+      {off && ["pay", "renew", "inactive", "correct-plan", "correct-payment"].includes(String(dialog)) && (
         <Dialog title={planEnded.title} closeHref={path}>
           <p className="mb-6">{planEnded.text}</p>
           {planEnded.action}
@@ -157,6 +166,8 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
       {!off && dialog === "pay" && <PayDialog details={details} subId={typeof sub === "string" ? sub : undefined} path={path} />}
       {!off && dialog === "renew" && <RenewDialog details={details} path={path} />}
       {!off && dialog === "inactive" && actions.can_make_inactive && <LeftDialog details={details} path={path} />}
+      {!off && dialog === "correct-plan" && <CorrectPlanDialog details={details} path={path} />}
+      {!off && dialog === "correct-payment" && <CorrectPaymentDialog details={details} paymentId={String(payment)} path={path} />}
     </>
   );
 }
@@ -167,6 +178,48 @@ function whatIsOwed({ member, subscriptions }: MemberDetails) {
   const extraDays = unpaid.filter((s) => s.kind === "extra_days");
   const planDue = unpaid.filter((s) => s.kind !== "extra_days").reduce((sum, s) => sum + s.pending_amount, 0);
   return { extraDays, planDue, canRejoin: member.status === "Inactive" && extraDays.length > 0 && planDue === 0 };
+}
+
+/** Only the current plan. Older ones are closed, and extra days are settled when the member rejoins. */
+const canCorrect = (s: MemberSubscription) => !!s.is_active && s.kind === "plan";
+
+async function CorrectPlanDialog({ details: { member, subscriptions }, path }: { details: MemberDetails; path: string }) {
+  const current = subscriptions.find(canCorrect);
+  if (!current) return null;
+  const plans = await getPlans({ activeOnly: true });
+  const others = subscriptions.filter((s) => s.id !== current.id).toSorted((a, b) => b.expiry_date.localeCompare(a.expiry_date));
+  const before = others.find((s) => s.kind === "plan");
+  return (
+    <Dialog title="Correct this membership" closeHref={path}>
+      <ActionForm action={correctMembership.bind(null, member.id, current.id)} submitLabel="Save correction">
+        <CorrectMembershipFields
+          plans={plans}
+          current={{
+            planId: current.gym_plan_id, name: current.plan_name, price: Number(current.total_amount), discount: Number(current.discount_amount),
+            start: current.start_date, end: current.expiry_date, paid: Number(current.amount_paid),
+          }}
+          previous={before && { name: before.plan_name, end: before.expiry_date, paidUntil: others[0].expiry_date }}
+        />
+        <p className="text-sm text-muted">{member.name} doesn&apos;t get a WhatsApp message about this.</p>
+      </ActionForm>
+    </Dialog>
+  );
+}
+
+function CorrectPaymentDialog({ details: { member, payments, subscriptions }, paymentId, path }: { details: MemberDetails; paymentId: string; path: string }) {
+  const payment = payments.find((p) => p.id === paymentId);
+  const subscription = subscriptions.find((s) => s.id === payment?.subscription_id);
+  if (!payment || !subscription) return null;
+  return (
+    <Dialog title="Correct this payment" closeHref={path}>
+      <ActionForm action={correctPayment.bind(null, member.id, payment.id)} submitLabel="Save correction">
+        <CorrectPaymentFields amount={Number(payment.amount_paid)} date={payment.payment_date} max={Number(payment.amount_paid) + Math.max(0, Number(subscription.pending_amount))} />
+        <p className="text-sm text-muted">
+          {member.name} already got a WhatsApp receipt for the old amount. Tell them, or send the corrected receipt from its page.
+        </p>
+      </ActionForm>
+    </Dialog>
+  );
 }
 
 function LeftDialog({ details: { member, actions, subscriptions }, path }: { details: MemberDetails; path: string }) {
@@ -259,12 +312,13 @@ async function RenewDialog({ details, path }: { details: MemberDetails; path: st
         <PlanFields
           plans={plans}
           ended={ended}
+          notBefore={lastEnd}
           extraDays={canRejoin ? {
             due: extraDays.reduce((sum, s) => sum + s.pending_amount, 0),
             from: extraDays.map((s) => s.start_date).sort()[0],
             to: extraDays.map((s) => s.expiry_date).sort().at(-1)!,
           } : undefined}
-          startHint={left ? `Leave empty to start when the current plan ends, in ${plural(left, "day")}.` : "Leave empty to start today."}
+          startHint={left ? `Leave empty to start when the current plan ends, on ${formatDate(lastEnd)}. It can't start earlier, because those days are already paid for.` : "Leave empty to start today."}
         />
       </ActionForm>
     </Dialog>
