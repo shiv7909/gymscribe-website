@@ -79,8 +79,8 @@ on while the gym's GymScribe plan is active and for 7 days after.
 
 - `src/lib/website` makes the pages: `content.ts` has the rules for what owners type, `iron.ts`, `pulse.ts` and `bloom.ts` the
   templates, `samples.ts` the made-up gyms on `/build-your-website`. `website/templates` has the 3D (`npm run build:templates`).
-  There are 5 templates; `content.ts` lists them by the kind of gym. `details.ts` and `details.css` hold the headings and the details every
-  template shows (facilities, fees, timings, results, classes). Titan and Rope are put together from `parts.ts` and
+  There are 8 templates; `content.ts` lists them by the kind of gym. `details.ts` and `details.css` hold the headings and the details every
+  template shows (facilities, fees, timings, results, classes). Steel, Plate, Bell, Titan and Rope are put together from `parts.ts` and
   `parts.css`. `CHROME=/usr/bin/google-chrome node website/templates/stills.mjs titan-hero` draws a template's pictures again.
 - `src/app/site/[slug]` serves a gym's website, kept for five minutes. `irontemple.gymscribe.in` is sent there by `next.config.ts`.
 - `supabase/migrations/20261223040000_gym_websites.sql` has the table, the rules, the price and the photo folder.

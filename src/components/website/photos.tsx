@@ -14,7 +14,7 @@ const removeButton = "min-h-11 text-sm font-bold text-bad-active";
 const WIDE = ["col-span-2 aspect-16/10", "aspect-square", "aspect-square"];
 const PLACES: Record<Template, string[]> = {
   iron: ["col-span-2 aspect-16/10", "row-span-2", "aspect-square", "aspect-square"],
-  titan: WIDE, rope: WIDE, pulse: WIDE,
+  titan: WIDE, rope: WIDE, pulse: WIDE, steel: WIDE, plate: WIDE, bell: WIDE,
   bloom: ["col-span-2 aspect-square rounded-t-full", "aspect-3/4 rounded-t-full", "aspect-3/4 rounded-t-full"],
 };
 const placeName = (i: number) => (i ? `Photo ${i + 1}` : "Main photo");

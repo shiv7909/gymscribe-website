@@ -3,6 +3,7 @@ import {
   ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
   NormalBlending, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Shape, SphereGeometry, Vector3, WebGLRenderer,
 } from "three";
+import { openNow } from "./open.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -132,6 +133,8 @@ export function dress(change) {
 export function reveal() {
   // Today, in the week’s classes
   const today = document.querySelector(`[data-day="${(new Date().getDay() + 6) % 7}"]`); if (today) { today.classList.add("today"); const list = document.querySelector(".week"); list.scrollLeft = today.offsetLeft - list.offsetLeft - 16; }
+  for (const el of $$("[data-hours]")) { const now = openNow(el.dataset.hours, el.dataset.sunday); if (now) { el.textContent = now.text; el.classList.toggle("open", now.open); el.hidden = false; } }
+  for (const link of $$("[data-video]")) link.addEventListener("click", (e) => { e.preventDefault(); const film = Object.assign(document.createElement("iframe"), { src: `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0`, title: "Video of the gym", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); link.replaceWith(film); film.focus(); });
   if (calm) return; document.documentElement.classList.add("moving");
   const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } }, { rootMargin: "0px 0px -12% 0px" });
   for (const el of $$("[data-in]")) seen.observe(el);

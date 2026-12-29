@@ -1,0 +1,9 @@
+/* Bell: the name leans across the top, the kettlebells stand below it. */
+@font-face { font-family: Kanit; src: url(/build-your-website/fonts/kanit.woff2) format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+:root { --bg: #131415; --raised: #212325; --display: Kanit, "Arial Black", system-ui, sans-serif; --d-round: .25rem; --round: .25rem; }
+h1, h2, h3, .name, dd { font-weight: 700; font-style: italic; letter-spacing: -.02em; } .btn { font-family: Inter, system-ui, sans-serif; } h2 { font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.75rem); line-height: .96; } .name { font-size: 1.25rem; }
+.hero { justify-content: space-between; padding-top: 5.75rem; padding-bottom: 5.5rem; } h1 { font-size: min(calc(84vw / var(--word) / .62), 15svh); line-height: .9; }
+@media (min-width: 62rem) { h1 { font-size: min(calc(88vw / var(--all) / .56), 32svh); white-space: nowrap; } .hero .under { max-width: 26rem; } .plans { justify-items: end; } .visit { justify-items: end; } }
+.offers:not(.pick) ul { gap: 1rem; } .offers li { padding: 1.75rem; border-left: .375rem solid var(--accent); background: var(--raised); } @media (min-width: 52rem) { .offers:not(.pick) ul { grid-template-columns: 1fr 1fr; } .offers li { padding: 2.25rem; } }
+#plan :is(b, span) { font-weight: 700; font-style: italic; font-size: 1.25rem; } blockquote { font: italic 700 clamp(1.25rem, 1.1rem + .6vw, 1.625rem)/1.25 var(--display); } .team li { padding-top: 1rem; border-top: .25rem solid var(--accent); } .week h3, .first li::before { font-family: var(--display); font-style: italic; }
+.no3d body { background: var(--bg) url(/build-your-website/img/bell-hero.webp) center / cover fixed; }

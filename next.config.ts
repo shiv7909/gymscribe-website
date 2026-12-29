@@ -12,8 +12,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabase.origin} https://*.razorpay.com`,
   `connect-src 'self' ${supabase.origin} https://*.razorpay.com${dev ? " ws:" : ""}`,
-  // The map on a gym's website is Google's.
-  "frame-src https://www.google.com https://api.razorpay.com https://checkout.razorpay.com",
+  // The map and the video on a gym's website are Google's.
+  "frame-src https://www.google.com https://www.youtube-nocookie.com https://api.razorpay.com https://checkout.razorpay.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

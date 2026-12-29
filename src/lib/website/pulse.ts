@@ -1,10 +1,10 @@
-import { ask, awards, buttons, classes, face, facilities, facts, fees, hasAbout, hasFacilities, owner, results, rules, store, WORDS } from "./details";
+import { ask, awards, buttons, classes, face, facilities, facts, fees, firstDay, hasAbout, hasFacilities, owner, questions, results, rules, store, video, WORDS } from "./details";
 import { form, find, h, name, page, paragraphs, photos, top, type Site } from "./html";
 
 const initials = (person: string) => person.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 
 export function pulse(s: Site) {
-  const more = hasAbout(s) || hasFacilities(s) || !!(awards(s) || store(s) || rules(s)) || s.week.some(Boolean) || s.plans.length + s.photos.length + s.results.length + s.reviews.length + s.coaches.length > 0;
+  const more = hasAbout(s) || hasFacilities(s) || !!(awards(s) || store(s) || rules(s) || video(s) || firstDay(s) || questions(s)) || s.week.some(Boolean) || s.plans.length + s.photos.length + s.results.length + s.reviews.length + s.coaches.length > 0;
   return page(s, h`
   <canvas id="scene" aria-hidden="true"></canvas>
 ${top(s, [["goal", "Training", s.offers.length], ["gym", "Facilities", hasFacilities(s)], ["classes", "Classes", s.week.some(Boolean)], ["plans", "Prices", s.plans.length]], ask(s).top)}
@@ -31,13 +31,13 @@ ${more && h`
         <h2>${s.about_title || "About us"}</h2>
         <div>${paragraphs(s.about)}${owner(s)}${facts(s)}</div>
       </section>`}
-      ${facilities(s)}${classes(s)}
+      ${facilities(s)}${classes(s)}${firstDay(s)}
       ${s.plans.length > 0 && h`<section id="plans" class="plans">
         <h2>${WORDS.plans}</h2>
         <div class="cards">${s.plans.map((p) => h`
           <article data-in class="${p.best && "best"}"><h3>${p.name}</h3><p class="price">${p.price}</p>${p.perMonth && h`<p>${p.perMonth}${p.best && ". Our lowest price."}</p>`}${p.note && h`<p>${p.note}</p>`}<button type="button" class="btn${!p.best && " soft"}" data-plan="${p.name}">Choose ${p.name}</button></article>`)}
         </div>${fees(s)}
-      </section>`}
+      </section>`}${video(s)}
       ${s.photos.length > 0 && h`<section class="inside">
         <h2>${WORDS.photos}</h2>${photos(s, "shots", 3)}
       </section>`}${results(s)}${awards(s)}
@@ -50,7 +50,7 @@ ${more && h`
       ${s.coaches.length > 0 && h`<section class="team">
         <h2>${WORDS.coaches}</h2>
         <ul>${s.coaches.map((c) => h`<li data-in>${face(c) || h`<span aria-hidden="true">${initials(c.title)}</span>`}<h3>${c.title}</h3><p>${c.text}</p></li>`)}</ul>
-      </section>`}${store(s)}${rules(s)}
+      </section>`}${store(s)}${rules(s)}${questions(s)}
     </div>`}
 
     <section class="visit" id="visit" data-stop="2">

@@ -121,6 +121,7 @@ beforeEach(async () => {
   await db.exec(LIVE);
   await db.exec(read("../migrations/20261223020000_razorpay_payments.sql"));
   await db.exec(read("../migrations/20261223040000_gym_websites.sql"));
+  await db.exec(read("../migrations/20261229020000_more_website_templates.sql"));
   Object.assign(env, { RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "key-secret", RAZORPAY_WEBHOOK_SECRET: SECRET, RAZORPAY_TEST_GYMS: "" });
   bank = new Map();
   down = false;
@@ -430,6 +431,7 @@ test("website: a refund switches it off, and it can be bought again", async () =
 test("website: the address is checked, and fixed once paid", async () => {
   for (const bad of ["ab", "Balaji", "a--b", "-gym", "gym ", "a.b", "x".repeat(41)]) await assert.rejects(save(1, bad), /ADDRESS_INVALID/, String(bad));
   for (const bad of ["www", "admin", "mygymscribe", "razorpay-help"]) await assert.rejects(save(1, bad), /ADDRESS_TAKEN/, bad);
+  for (const template of ["steel", "plate", "bell"]) await save(1, null, { template });
   await assert.rejects(save(1, "good", { template: "other" })); await assert.rejects(save(1, "good", { color: 9 }));
   await assert.rejects(save(1, "good", { content: { a: "x".repeat(61000) } }));
   await save(1, "good", { content: { intro: "One" } }); await webhook("order.paid", pay((await website()).order_id));

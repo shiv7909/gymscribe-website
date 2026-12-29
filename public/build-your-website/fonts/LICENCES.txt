@@ -1,1 +1,3 @@
 engraved.woff   Latin letters only, from Carrois Gothic SC. Copyright (c) 2011 Ralph du Carrois. SIL Open Font License 1.1, scripts.sil.org/OFL
+league-gothic.woff2  Latin letters only, from League Gothic. Copyright 2010 The League Gothic Project Authors. SIL Open Font License 1.1
+kanit.woff2          Latin letters only, from Kanit Bold Italic. Copyright 2020 The Kanit Project Authors. SIL Open Font License 1.1

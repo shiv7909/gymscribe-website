@@ -6,6 +6,9 @@ import { pulseScene } from "./pulse.js";
 import { bloomScene } from "./bloom.js";
 import { titanScene } from "./titan.js";
 import { ropeScene } from "./rope.js";
+import { bellScene } from "./bell.js";
+import { plateScene } from "./plate.js";
+import { steelScene } from "./steel.js";
 import { ball, dumbbell, gloss, mat, renderer, surroundings } from "./kit.js";
 
 const shoot = (gl, scene, camera, w, h, quality = 0.8) => { gl.setPixelRatio(1); gl.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); gl.render(scene, camera); return gl.domElement.toDataURL("image/webp", quality); };
@@ -47,5 +50,8 @@ const hero = { w: 1600, h: 1000 }, year = (w) => w.plan({ i: 3, name: "12 months
 Object.assign(views, {
   "titan-hero": take(titanScene, { ...hero, cam: [[-1, 4.2, 15], [0, 4.2, 0], 32] }), "titan-1": take(titanScene, { cam: [[-5, 3.4, 11], [0, 4.2, 0], 34] }), "titan-2": take(titanScene, { at: 2, set: year, w: 900, h: 1200, cam: [[9, 5.4, 9], [13, 4.8, 0], 34] }), "titan-3": take(titanScene, { at: 2, set: year, cam: [[21, 4.6, 10], [26, 4.8, 0], 34] }),
   "rope-hero": take(ropeScene, { ...hero, set: (w) => w.shake(true) }), "rope-1": take(ropeScene, { cam: [[-5, 2.4, 3], [0, 0.6, -5], 40] }), "rope-2": take(ropeScene, { set: (w) => w.shake(true), w: 900, h: 1200, cam: [[2.6, 2, 4], [-0.4, 0.8, -8], 44] }), "rope-3": take(ropeScene, { set: (w) => w.shake(true), cam: [[8, 2.2, -1], [0, 0.8, -4], 40] }),
+  "steel-hero": take(steelScene, { ...hero, gym: "Strong Gym", cam: [[-4.6, 3.2, 14.5], [-3.6, 2.3, 0], 32] }), "steel-1": take(steelScene, { cam: [[-5, 2.2, 7], [0.4, 1.4, 0], 34] }), "steel-2": take(steelScene, { w: 900, h: 1200, cam: [[-6.5, 2.2, 7.2], [-1.6, 1.5, 1.2], 30] }), "steel-3": take(steelScene, { cam: [[1, 5.5, 9], [0, 1, 0], 32] }),
+  "plate-hero": take(plateScene, { ...hero, gym: "Strong Gym", cam: [[-1.6, 3, 14], [0, 2.5, 0], 32] }), "plate-1": take(plateScene, { gym: "Strong Gym", cam: [[-6, 2.6, 8.5], [0.2, 2.1, 0], 34] }), "plate-2": take(plateScene, { gym: "Strong Gym", w: 900, h: 1200, cam: [[1.6, 2.8, 8.5], [0.4, 2.4, 0], 36] }), "plate-3": take(plateScene, { gym: "Strong Gym", cam: [[6.5, 1.6, 8], [1, 2.1, -1], 34] }),
+  "bell-hero": take(bellScene, { ...hero, cam: [[-1, 3.2, 14], [0.2, 2.1, 0], 32] }), "bell-1": take(bellScene, { cam: [[-6, 2.2, 7.5], [0.4, 1.5, 0], 34] }), "bell-2": take(bellScene, { w: 900, h: 1200, cam: [[1, 2.6, 8], [0.2, 1.9, 0], 34] }), "bell-3": take(bellScene, { cam: [[5, 4.6, 8], [0, 1.1, 0], 34] }),
 });
-window.names = Object.keys(views); window.still = async (name) => { await Promise.all(["700 40px Archivo"].map((f) => document.fonts.load(f))); return views[name](); };
+window.names = Object.keys(views); window.still = async (name) => { await Promise.all(["700 40px Archivo", "40px \"League Gothic\"", "italic 700 40px Kanit"].map((f) => document.fonts.load(f))); return views[name](); };

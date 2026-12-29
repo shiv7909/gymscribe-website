@@ -1,12 +1,15 @@
 /** What an owner can put on their website, and the rules for it. Used by the form, the server and the pages. */
 
-export const TEMPLATES = ["iron", "titan", "pulse", "rope", "bloom"] as const;
+export const TEMPLATES = ["iron", "steel", "plate", "bell", "titan", "pulse", "rope", "bloom"] as const;
 export type Template = (typeof TEMPLATES)[number];
 
 /** The templates by the kind of gym they suit, each with what moves in it. */
 export const KINDS: { kind: string; templates: [template: Template, name: string, detail: string][] }[] = [
   { kind: "Bodybuilding and strength", templates: [
     ["iron", "Iron", "A heavy barbell. A longer plan adds more plates."],
+    ["steel", "Steel", "Black dumbbells. A longer plan makes them heavier."],
+    ["plate", "Plate", "Weight plates with your gym’s name on them."],
+    ["bell", "Bell", "Heavy kettlebells on a dark floor."],
     ["titan", "Titan", "Big marble weights with gold lines."],
   ] },
   { kind: "Fitness gyms", templates: [
@@ -25,15 +28,20 @@ export const HEADLINE: Template[] = ["pulse", "rope", "bloom"];
 export const COLORS: Record<Template, [name: string, main: string, on: string][]> = {
   iron: [["Ember", "#ff6a2b", "#1a0d06"], ["Electric lime", "#b9ec3b", "#141a04"], ["Ice blue", "#58b7ff", "#04131f"], ["Racing red", "#d92a32", "#fff"]],
   titan: [["Gold", "#b8862b", "#1a1204"], ["Copper", "#a94f32", "#fff"], ["Lapis", "#2b4a9b", "#fff"], ["Malachite", "#1a7360", "#fff"]],
+  steel: [["Blue", "#3f8cff", "#04101f"], ["Orange", "#ff7a1f", "#1c0b00"], ["Green", "#35c26b", "#04180b"], ["White", "#f1f3f5", "#14171b"]],
+  plate: [["Red", "#d42f26", "#fff"], ["Yellow", "#f4c020", "#1c1500"], ["Blue", "#2b62d9", "#fff"], ["Green", "#137a48", "#fff"]],
+  bell: [["Yellow", "#f7c51e", "#1b1500"], ["Red", "#db322a", "#fff"], ["Lime", "#a8d92f", "#141b02"], ["Sky", "#55b9f3", "#04141f"]],
   rope: [["Tangerine", "#f2601f", "#1c0900"], ["Grape", "#6a35c9", "#fff"], ["Berry", "#c9245f", "#fff"], ["Navy", "#1f3f8f", "#fff"]],
   pulse: [["Cobalt", "#3a45ff", "#fff"], ["Violet", "#8b2be2", "#fff"], ["Forest", "#0a7a55", "#fff"], ["Crimson", "#d3264f", "#fff"]],
   bloom: [["Lotus pink", "#c93274", "#fff"], ["Marigold", "#e07a10", "#1d0f02"], ["Jamun", "#8a3fc4", "#fff"], ["Teal", "#0a7d79", "#fff"]],
 };
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const LIMITS = { photos: 15, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3 };
+export const LIMITS = { photos: 15, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3, questions: 8 };
 /** What a gym can tick. Shown on the website in this order, with these words. */
 export const FACILITIES = ["AC", "Parking", "Changing room", "Lockers", "Shower", "Steam bath", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Supplement shop", "Power backup", "CCTV", "Music", "Wi-Fi"];
+/** How a member can pay. */
+export const PAY = ["UPI", "Cash", "Card", "Bank transfer", "EMI"];
 export const WHO = { all: "Men and women", women: "Only women", men: "Only men" };
 
 export type Pair = { title: string; text: string };
@@ -67,6 +75,13 @@ export type Content = {
   /** Monday to Sunday, each like "6 am HIIT, 7 pm Zumba". */
   week: string[];
   reviews: Pair[];
+  /** From the gym's Google page: "4.8", and how many people rated it. */
+  rating: string;
+  rated_by: string;
+  /** What happens on the first day, one step a line. */
+  first_day: string;
+  /** What people ask before they join, with the answers. */
+  questions: Pair[];
   /** A name or a photo is enough for these two. */
   results: Person[];
   awards: Person[];
@@ -76,6 +91,9 @@ export type Content = {
   logo: string;
   address: string;
   city: string;
+  /** "Opposite SBI bank, near metro pillar 210. Parking behind the building." */
+  landmark: string;
+  pay: string[];
   who: "" | keyof typeof WHO;
   /** Monday to Saturday. */
   hours: string;
@@ -100,6 +118,13 @@ const link = (value: string, hosts: RegExp) => {
 };
 export const mapLink = (value: string) => link(value, /^(maps\.app\.goo\.gl|goo\.gl|maps\.google\.(com|co\.in)|www\.google\.(com|co\.in)|google\.com|g\.page|share\.google)$/);
 export const videoLink = (value: string) => link(value, /^((www\.|m\.)?youtube\.com|youtu\.be)$/);
+/** The video's own id, when the link is one video and not a channel. */
+export const videoId = (value: string) => {
+  if (!videoLink(value)) return "";
+  const url = new URL(videoLink(value));
+  const id = url.hostname === "youtu.be" ? url.pathname.slice(1) : url.pathname === "/watch" ? url.searchParams.get("v") : /^\/(?:shorts|embed|live)\/([^/]+)/.exec(url.pathname)?.[1];
+  return id && /^[\w-]{11}$/.test(id) ? id : "";
+};
 export const instagramName = (value: string) =>
   /^@?([\w.]{1,30})$/.exec(value)?.[1] ?? /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([\w.]{1,30})\/?(?:\?.*)?$/i.exec(value)?.[1] ?? "";
 export const tenDigits = (value: string) => {
@@ -113,7 +138,7 @@ export function cleanContent(raw: unknown): Content {
   const words = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
   const list = (value: unknown) => (Array.isArray(value) ? value : []);
   const file = (value: unknown) => (typeof value === "string" && FILE.test(value) ? value : "");
-  const pairs = (key: "facts" | "offers" | "reviews", title: number, text: number) =>
+  const pairs = (key: "facts" | "offers" | "reviews" | "questions", title: number, text: number) =>
     list(from[key])
       .map((item) => ({ title: words(item?.title, title), text: words(item?.text, text) }))
       .filter((item) => (key === "reviews" ? item.text : item.title))
@@ -142,6 +167,10 @@ export function cleanContent(raw: unknown): Content {
     store: words(from.store, 300),
     week: DAYS.map((_, i) => words(list(from.week)[i], 200)),
     reviews: pairs("reviews", 60, 300),
+    rating: /^[1-5]([.]\d)?$/.test(words(from.rating, 3)) && Number(from.rating) <= 5 ? words(from.rating, 3) : "",
+    rated_by: words(from.rated_by, 9).replace(/\D/g, "").replace(/^0+/, ""),
+    first_day: words(from.first_day, 500),
+    questions: pairs("questions", 120, 400).filter((item) => item.text),
     results: people("results", 50, 120),
     awards: people("awards", 80, 120),
     coaches: people("coaches", 50, 120),
@@ -149,6 +178,8 @@ export function cleanContent(raw: unknown): Content {
     logo: file(from.logo),
     address: words(from.address, 200),
     city: words(from.city, 40),
+    landmark: words(from.landmark, 200),
+    pay: PAY.filter((one) => list(from.pay).includes(one)),
     who: typeof from.who === "string" && Object.hasOwn(WHO, from.who) ? (from.who as keyof typeof WHO) : "",
     hours: words(from.hours, 120),
     sunday: words(from.sunday, 60),

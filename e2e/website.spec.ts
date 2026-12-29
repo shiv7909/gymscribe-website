@@ -65,7 +65,7 @@ test("the ropes shake while the button is held", async ({ page }) => {
   await expect(page.locator("#shake")).not.toHaveClass(/held/);
 });
 
-for (const sample of ["titan", "rope"])
+for (const sample of ["steel", "plate", "bell", "titan", "rope"])
   test(`${sample} changes with the plan`, async ({ page }) => {
     await page.goto(`/build-your-website/${sample}`);
     const last = page.locator("#plan button").last();
@@ -74,6 +74,19 @@ for (const sample of ["titan", "rope"])
     await expect(page.locator("#plan [aria-pressed=true]")).toHaveCount(1);
     await expect(page.getByRole("link", { name: `Join for ${await last.locator("b").textContent()}` })).toBeVisible();
   });
+
+test("visitors see the rating, whether the gym is open, and answers", async ({ page }) => {
+  test.slow(); // eight 3D pages, drawn without a graphics card
+  for (const sample of SAMPLES) {
+    await page.goto(`/build-your-website/${sample}`);
+    await expect(page.locator(".quick")).toContainText(/on Google, \d+ ratings/);
+    await expect(page.locator(".quick [data-hours]")).toHaveText(/^(Open|Closed)/);
+    await expect(page.locator(".first li").first()).toBeVisible();
+    const question = page.locator(".questions details").first();
+    await question.locator("summary").click();
+    await expect(question.locator("p")).toBeVisible();
+  }
+});
 
 test("the samples stay readable without 3D and with less motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -11,7 +11,7 @@ import { LogoPicker, ManyPhotos, marked, OnePhoto, PhotoMap, PhotoPicker } from 
 import { Part, Stepper, STEPS, useStep, type Step } from "@/components/website/steps";
 import { WhyWebsite } from "@/components/website/why";
 import { saveDraft, updateWebsite } from "@/lib/actions/website";
-import { DAYS, FACILITIES, HEADLINE, LIMITS, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
+import { DAYS, FACILITIES, HEADLINE, LIMITS, PAY, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
 
 const never = () => () => {};
 type Fallback = { address: string; city: string; phone: string };
@@ -63,7 +63,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
   // Changes are made to what is there now: a photo can finish uploading while the owner is still typing.
   const change = <K extends keyof Content>(key: K) => (next: (now: Content[K]) => Content[K]) => setContent((now) => ({ ...now, [key]: next(now[key]) }));
   const setOwner = (more: Partial<Person>) => change("owner")((now) => ({ ...now, ...more }));
-  const text = (key: "headline" | "intro" | "deal" | "machines" | "joining" | "training" | "sunday" | "ladies" | "has_more" | "includes" | "rules" | "store" | "about_title" | "about" | "address" | "city" | "hours" | "phone" | "map" | "instagram" | "youtube", maxLength: number) => ({
+  const text = (key: "headline" | "landmark" | "first_day" | "rating" | "rated_by" | "intro" | "deal" | "machines" | "joining" | "training" | "sunday" | "ladies" | "has_more" | "includes" | "rules" | "store" | "about_title" | "about" | "address" | "city" | "hours" | "phone" | "map" | "instagram" | "youtube", maxLength: number) => ({
     name: key, value: content[key], maxLength, optional: true, onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
   });
   /** The first box that still needs something, even one inside a closed part. */
@@ -176,6 +176,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
               </Select>
               <Field label="Ladies only time" {...text("ladies", 60)} placeholder="11 am to 3 pm" />
             </div>
+            <TextArea label="How to find you" {...text("landmark", 200)} rows={2} placeholder="Opposite SBI bank, near metro pillar 210. Parking behind the building." />
             <Field label="Google Maps link" {...text("map", 400)} inputMode="url" hint="Open your gym in Google Maps, tap Share, and paste the link." />
             {content.address && (
               <label className="flex gap-3">
@@ -188,7 +189,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             )}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Instagram name" {...text("instagram", 100)} autoCapitalize="none" />
-              <Field label="YouTube link" {...text("youtube", 200)} inputMode="url" />
+              <Field label="YouTube link" {...text("youtube", 200)} inputMode="url" hint="Paste the link of one video and it plays on your website." />
             </div>
           </div>
         </Part>
@@ -212,6 +213,17 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             <Field label="Joining fee" {...text("joining", 40)} placeholder="₹500, only once" />
             <Field label="Personal training price" {...text("training", 60)} placeholder="From ₹5,000 a month" />
           </div>
+          <fieldset className="mt-5">
+            <legend className="mb-1 text-sm text-ink">How members can pay</legend>
+            <div className="flex flex-wrap gap-x-6">
+              {PAY.map((one) => (
+                <label key={one} className="flex min-h-11 items-center gap-3 text-ink">
+                  <input type="checkbox" name="pay" value={one} checked={content.pay.includes(one)} onChange={(e) => set({ pay: PAY.filter((p) => (p === one ? e.target.checked : content.pay.includes(p))) })} className="size-4 shrink-0 accent-link" />
+                  {one}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="mt-5"><TextArea label="All plans include" {...text("includes", 300)} rows={2} placeholder="Cardio, Zumba, Diet plan" hint="Shown under your prices. Put a comma between them." /></div>
         </Part>
         <Part title="Facilities and machines" about="AC, parking, lockers, dumbbells" added={!!(content.has.length || content.machines)}>
@@ -240,7 +252,17 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             ))}
           </div>
         </Part>
-        <Part title="Reviews" about="What your members say" added={content.reviews.length > 0}>
+        <Part title="First day" about="What a new member should bring and expect" added={!!content.first_day}>
+          <TextArea label="What happens on the first day" {...text("first_day", 500)} rows={4} placeholder={"Wear sports shoes and bring a towel\nMeet the trainer and tell us your goal\nTry the machines with the trainer’s help"} hint="Write each step on a new line. They are numbered for you." />
+        </Part>
+        <Part title="Questions and answers" about="What people ask before they join" added={content.questions.length > 0}>
+          <Pairs label="Question" items={content.questions} max={LIMITS.questions} onChange={change("questions")} first={["Question", 120, "Can I pause my plan?"]} second={["Answer", 400, "Yes, once in 6 months, for up to 15 days."]} long />
+        </Part>
+        <Part title="Reviews" about="Your Google rating, and what your members say" added={!!(content.reviews.length || content.rating)}>
+          <div className="mb-5 grid gap-5 sm:grid-cols-2">
+            <Field label="Google rating" {...text("rating", 3)} inputMode="decimal" placeholder="4.8" hint="Copy it from your gym on Google Maps." />
+            <Field label="How many ratings" {...text("rated_by", 9)} inputMode="numeric" placeholder="210" />
+          </div>
           <p className="mb-4 text-sm text-muted">Use real words from real members, and ask them before you put their name here.</p>
           <Pairs label="Review" items={content.reviews} max={LIMITS.reviews} onChange={change("reviews")} first={["Member's name", 60, "Kiran, member since 2022"]} second={["What they said", 300, ""]} long />
         </Part>

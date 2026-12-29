@@ -1,4 +1,4 @@
-import { ask, awards, buttons, classes, facilities, hasFacilities, results, rules, store, WORDS } from "./details";
+import { ask, awards, buttons, classes, facilities, firstDay, hasFacilities, questions, results, rules, store, video, WORDS } from "./details";
 import { h, page, top, type Site } from "./html";
 import { about, cover, gallery, nameSize, offerList, planPicker, said, team, visit } from "./parts";
 
@@ -13,8 +13,8 @@ ${top(s, [["offers", "Training", s.offers.length], ["gym", "Facilities", hasFaci
       <div class="under"><p>${s.intro}</p>${buttons(s, "plans")}</div>
     </section>
 ${about(s, 1)}
-${cover(offerList(s, WORDS.offers), facilities(s), classes(s))}
+${cover(offerList(s, WORDS.offers), facilities(s), classes(s), firstDay(s))}
 ${planPicker(s, 2)}
-${cover(gallery(s), results(s), awards(s), said(s), team(s), store(s), rules(s))}
+${cover(video(s), gallery(s), results(s), awards(s), said(s), team(s), store(s), rules(s), questions(s))}
 ${visit(s)}
   </main>`);
