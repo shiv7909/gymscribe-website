@@ -1,0 +1,24 @@
+/* Titan: plaster, marble and museum labels. The name is cut into the wall. */
+:root { --bg: #d5d9d6; --ink: #1d2422; --soft: #46514d; --panel: #eef0ed; --sheet: #e6e9e6; --line: #b3bbb6; --field: #fbfbf9; --field-line: #77827d; --focus: #1d2422; --round: .125rem; --display: "GS Engraved", Inter, sans-serif; }
+h1, h2, h3, .name, dd, .btn { font-weight: 400; letter-spacing: .02em; }
+.name { font-size: 1.3125rem; }
+.btn { font-size: 1.0625rem; } .btn.big { font-size: 1.1875rem; } .btn:hover { background: var(--ink); color: #fff; } .btn.soft { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field-line); } .btn.soft:hover { background: #fff; }
+.hero { justify-content: space-between; padding-block: 6rem 6rem; text-align: center; }
+h1 { color: #87918c; font-size: min(clamp(2.75rem, 1rem + 7vw, 8rem), 84vw / (max(var(--word), var(--all) / var(--lines, 1.7)) * .62)); line-height: .98; letter-spacing: .01em; text-shadow: 0 -1px 1px #56605b, 0 2px 1px #fff; }
+.under { grid-template-columns: 1fr; justify-items: center; } .under > p:first-child { color: var(--ink); }
+@media (min-width: 62rem) { .under { grid-template-columns: 1fr 1fr; align-items: end; justify-items: end; text-align: left; } .under > p:first-child { justify-self: start; } }
+@media (max-width: 40rem) { h1 { --lines: 3; } } @media (max-width: 61.99rem) { .hero .row { justify-content: center; } .hero { background: linear-gradient(transparent 62%, rgb(213 217 214 / .92) 78%); } }
+/* Labels like the ones beside a statue */
+.panel { padding: clamp(1.5rem, 3vw, 2.5rem); background: var(--panel); box-shadow: 0 1px 0 #fff inset, 0 1.25rem 3rem rgb(29 36 34 / .18); }
+.plans { justify-items: start; } @media (min-width: 62rem) { .plans { justify-items: end; } }
+.panel h2 { font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.875rem); }
+.cover > section { max-width: 86rem; margin-inline: auto; } h2 { text-align: left; }
+.offers:not(.pick) ul { gap: 0 3rem; } .offers li { padding-block: 1.75rem; border-top: 1px solid var(--line); } .offers li h3 { font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem); }
+#plan { border-block: 1px solid var(--line); } #plan button { padding-inline: .75rem; background: linear-gradient(var(--accent), var(--accent)) left / 0 100% no-repeat; transition: background-size .6s cubic-bezier(.2, .8, .2, 1), color .3s; } #plan button + button { border-top: 1px solid var(--line); } #plan button:hover { background-size: .375rem 100%; } #plan [aria-pressed="true"] { background-size: 100% 100% !important; color: var(--on-accent); } #plan :is(b, span) { font-weight: 400; font-size: 1.375rem; }
+.shots img, .more img { border: .625rem solid #fbfbf9; box-shadow: 0 .5rem 1.5rem rgb(29 36 34 / .2); }
+.quotes { gap: 3rem; } blockquote { font: 400 clamp(1.5rem, 1.2rem + 1vw, 2.125rem)/1.3 "GS Engraved", Inter, sans-serif; }
+.team li { padding-top: 1rem; border-top: .25rem solid var(--accent); }
+.visit { justify-items: center; }
+.no3d body { background: var(--bg) url(/build-your-website/img/titan-hero.webp) center / cover fixed; }
+:root { --d-ink: var(--ink); --d-soft: var(--soft); --d-line: var(--line); --d-box: #f6f8f5; }
+@media (max-width: 61.99rem) { .hero:has(.deal) .under > p:first-child { padding: .375rem .875rem; background: rgb(238 240 237 / .92); } }

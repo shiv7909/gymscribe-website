@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "demo": "NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=demo sh -c 'node e2e/fake-supabase.mjs & trap \"kill $!\" EXIT; next dev -p 3200'"
+    "build:scene": "rolldown website/scene.js --file public/assets/scene.js --format esm --minify",
+    "build:stills": "node website/stills.mjs",
+    "build:templates": "node website/templates/build.mjs",
+    "demo": "NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54329 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=demo NEXT_PUBLIC_SITE_URL=http://localhost:3200 NEXT_PUBLIC_GYM_SITES_HOST=localhost:3200 sh -c 'node e2e/fake-supabase.mjs & trap \"kill $!\" EXIT; next dev -p 3200'"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -30,6 +33,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "three": "0.188.0",
     "typescript": "^5",
     "vitest": "^4.1.12"
   },

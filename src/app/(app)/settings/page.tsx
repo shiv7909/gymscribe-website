@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Dialog } from "@/components/dialog";
+import { ThemeChoice } from "@/components/theme-choice";
 import { Button, ButtonLink, Card, Field, PageHeader, textLinkClass } from "@/components/ui";
 import { deleteAccount, signOut, updateGym } from "@/lib/actions/gym";
 import { getGymProfile } from "@/lib/data/gym";
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Settings" };
 const links = [
   ["/plans", "Plans", "What members can buy"],
   ["/settings/invoice", "Receipts", "Logo, signature and footer"],
+  ["/website", "Your website", "For gyms on the 12-month GymScribe plan"],
   ["/settings/billing", "GymScribe plan", "Your own subscription"],
 ];
 
@@ -35,7 +37,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </Card>
 
         <div className="space-y-4">
-          <nav aria-label="More settings" className="border border-line">
+          <nav aria-label="More settings" className="overflow-hidden rounded-card border border-line bg-panel">
             <ul className="divide-y divide-line">
               {links.map(([href, title, note]) => (
                 <li key={href}>
@@ -50,6 +52,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               ))}
             </ul>
           </nav>
+
+          <Card title="Appearance"><ThemeChoice /></Card>
 
           <Card title="Help">
             <p className="text-sm">

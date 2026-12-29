@@ -9,3 +9,6 @@ export function safeNext(value: unknown): string {
     return "/dashboard";
   }
 }
+
+/** Cookie with the page to open once a new gym is set up. */
+export const AFTER_SETUP = "after_setup";

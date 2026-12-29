@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterTabs } from "@/components/filter-tabs";
 import { ChatLink } from "@/components/chat-link";
-import { Badge, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { RenewButton } from "@/components/renew-button";
+import { Badge, daysTone, EmptyState, PageHeader } from "@/components/ui";
 import { requireGym } from "@/lib/data/gym";
 import { getDashboard, listAllMembers, listExpiring, listPending } from "@/lib/data/members";
 import { daysLeftLabel, formatDate, formatMoney } from "@/lib/format";
@@ -105,13 +106,13 @@ export default async function RenewalsPage({ searchParams }: PageProps<"/renewal
       {rows.length === 0 ? (
         <EmptyState title={views[view].empty} />
       ) : (
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-panel">
           {rows.map((r) => (
             <li key={r.key} className="grid gap-x-6 gap-y-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center lg:px-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/members/${r.memberId}`} className="font-bold break-words text-ink hover:text-primary">{r.name}</Link>
-                  {r.days !== null && <Badge tone={r.days <= 0 ? "bad" : "warn"}>{daysLeftLabel(r.days)}</Badge>}
+                  <Link href={`/members/${r.memberId}`} className="font-bold break-words text-ink hover:text-link">{r.name}</Link>
+                  {r.days !== null && <Badge tone={daysTone(r.days)}>{daysLeftLabel(r.days)}</Badge>}
                 </div>
                 <p className="num mt-1 text-sm text-muted">
                   {[r.plan, r.expiry && `${r.expiry < today ? "ended" : "ends"} ${formatDate(r.expiry)}`].filter(Boolean).join(", ")}
@@ -120,11 +121,7 @@ export default async function RenewalsPage({ searchParams }: PageProps<"/renewal
               </div>
               <div className="flex flex-wrap gap-3">
                 <ChatLink name={r.name} phone={r.phone} />
-                {r.pending > 0 ? (
-                  <ButtonLink small off={gym.is_expired} aria-label={`Record payment for ${r.name}`} href={`/members/${r.memberId}?dialog=pay${r.subscriptionId ? `&sub=${r.subscriptionId}` : ""}`}>Record payment</ButtonLink>
-                ) : (
-                  <ButtonLink small off={gym.is_expired} aria-label={`Renew ${r.name}`} href={`/members/${r.memberId}?dialog=renew`}>Renew</ButtonLink>
-                )}
+                <RenewButton memberId={r.memberId} name={r.name} pending={r.pending} subscriptionId={r.subscriptionId} off={gym.is_expired} />
               </div>
             </li>
           ))}

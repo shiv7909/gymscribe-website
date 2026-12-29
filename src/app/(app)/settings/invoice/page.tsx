@@ -27,8 +27,8 @@ export default async function InvoiceSettingsPage() {
           </Card>
           <Card title="Images">
             <div className="grid gap-6 sm:grid-cols-2">
-              <BrandingUpload kind="logo" title="Logo" hint="Up to 2 MB. A see-through background looks best." src={logo} gymId={gym.id} />
-              <BrandingUpload kind="signature" title="Signature" hint="Up to 1 MB, on a white or see-through background." src={signature} gymId={gym.id} />
+              <BrandingUpload kind="logo" title="Logo" hint="JPG, PNG or WebP. A see-through background looks best." src={logo} gymId={gym.id} />
+              <BrandingUpload kind="signature" title="Signature" hint="JPG, PNG or WebP, on a white or see-through background." src={signature} gymId={gym.id} />
             </div>
           </Card>
         </div>

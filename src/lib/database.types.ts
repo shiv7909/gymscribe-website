@@ -127,6 +127,21 @@ export type Database = {
           },
         ]
       }
+      gym_websites: {
+        Row: {
+          color: number
+          content: Json
+          created_at: string
+          gym_profile_id: string
+          paid_at: string | null
+          slug: string | null
+          template: string
+          updated_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       gym_profiles: {
         Row: {
           address: string | null
@@ -663,6 +678,11 @@ export type Database = {
       }
     }
     Functions: {
+      get_my_website_offer: { Args: Record<PropertyKey, never>; Returns: Json }
+      save_my_website: {
+        Args: { p_color: number; p_content?: Json; p_slug: string | null; p_template: string }
+        Returns: Json
+      }
       add_member: {
         Args: {
           p_address?: string

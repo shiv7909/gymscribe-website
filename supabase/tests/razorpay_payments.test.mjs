@@ -22,6 +22,13 @@ const LIVE = `set timezone = 'Asia/Kolkata';
   create role anon; create role authenticated; create role service_role bypassrls;
   create table gym_profiles (id uuid primary key default gen_random_uuid(), user_id uuid not null, subscription_tier text default 'Trial',
     subscription_start_date date, subscription_expiry_date date);
+  create schema auth; create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('test.uid', true), '')::uuid $f$;
+  grant usage on schema auth, public to anon, authenticated; grant select on gym_profiles to authenticated;
+  alter table gym_profiles add gym_name text default 'Balaji Power Gym', add phone text default '9000000000', add address text, add city text;
+  create table gym_membership_plans (id uuid primary key default gen_random_uuid(), gym_profile_id uuid references gym_profiles(id) on delete cascade, plan_name text, duration_months int, price numeric, description text, is_active boolean default true);
+  create schema storage; grant usage on schema storage to authenticated; create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text); alter table storage.objects enable row level security; grant all on storage.objects to authenticated;
+  create function storage_path_is_mine(p_name text) returns boolean language sql stable set search_path = '' as $f$ select exists (select 1 from public.gym_profiles gp where gp.user_id = auth.uid() and split_part(p_name, '/', 1) in (gp.id::text, gp.user_id::text)) $f$;
   create table subscription_plans (id uuid primary key default gen_random_uuid(), plan_name text, plan_type text, duration_days int, price numeric, is_active boolean default true);
   create table platform_payments (id uuid primary key default gen_random_uuid(), gym_profile_id uuid not null references gym_profiles(id) on delete cascade,
     plan_id uuid references subscription_plans(id), amount numeric not null, payment_date date not null default current_date, payment_method text,
@@ -83,7 +90,7 @@ async function answer(req, raw) {
     const where = [...url.searchParams].filter(([k]) => k !== "select" && k !== "limit").map(([k, v]) => {
       const [op, ...value] = v.split(".");
       args.push(value.join("."));
-      return `${k}::text ${{ eq: "=", gte: ">=" }[op]} $${args.length}`;
+      return `${k}::text ${{ eq: "=", neq: "<>", gte: ">=" }[op]} $${args.length}`;
     });
     const { rows } = await db.query(`select ${url.searchParams.get("select") ?? "*"} from ${name} where ${where.join(" and ") || "true"}`.replace("created_at::text >= $", "created_at >= $"), args);
     return [200, rows, { "content-range": `0-0/${rows.length}` }];
@@ -113,6 +120,7 @@ beforeEach(async () => {
   db = new PGlite();
   await db.exec(LIVE);
   await db.exec(read("../migrations/20261223020000_razorpay_payments.sql"));
+  await db.exec(read("../migrations/20261223040000_gym_websites.sql"));
   Object.assign(env, { RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "key-secret", RAZORPAY_WEBHOOK_SECRET: SECRET, RAZORPAY_TEST_GYMS: "" });
   bank = new Map();
   down = false;
@@ -281,4 +289,177 @@ test("owners can't touch the payment records or call the functions", async () =>
     for (const f of ["record_razorpay_payment(text,text,integer,text)", "record_razorpay_refund(text,text)"]) assert.equal(await one(`select has_function_privilege('${role}', '${f}', 'execute')`), false);
   }
   assert.equal(await one("select has_function_privilege('service_role', 'record_razorpay_payment(text,text,integer,text)', 'execute')"), true);
+});
+
+// ------------------------------------------------------------------ buying the gym website
+/** Runs SQL the way a signed-in owner (or a visitor, with no user) would. */
+async function as(user, sql, args) {
+  await db.exec(`set test.uid = '${user ? uuid(user) : ""}'; set role ${user ? "authenticated" : "anon"}`);
+  try { return (await db.query(sql, args)).rows; } finally { await db.exec("reset role; reset test.uid"); }
+}
+const save = async (user, slug, { template = "iron", color = 0, content = null } = {}) =>
+  (await as(user, "select save_my_website($1, $2, $3, $4) r", [template, color, slug, content && JSON.stringify(content)]))[0].r;
+const visit = async (slug) => (await as(0, "select get_gym_website($1) r", [slug]))[0].r;
+const buy = (product, user = 1) => call({ action: "order", product, amount: 1 }, user);
+/** Buying as a 12-month member. */
+async function website(user = 1) {
+  await db.query("insert into yearly_members select id, current_date + 300 from gym_profiles where user_id = $1 on conflict do nothing", [uuid(user)]);
+  return buy("website", user);
+}
+const offer = async (user = 1) => (await as(user, "select get_my_website_offer() r"))[0].r;
+const yearlyPlan = () => one("select id from subscription_plans where duration_days = 365");
+
+test("website: paying ₹4,999 opens it at the chosen address and leaves the plan alone", async () => {
+  await db.query("insert into gym_membership_plans (gym_profile_id, plan_name, duration_months, price, is_active) values ($1, '3 Months', 3, 4000, true), ($1, '1 Month', 1, 1500, true), ($1, 'Old', 1, 1, false)", [gym]);
+  assert.deepEqual(await save(1, "balajipower", { template: "pulse", color: 2, content: { intro: "Hi" } }), { slug: "balajipower", live: false });
+  assert.equal(await visit("balajipower"), null, "not public before paying");
+  const started = await website();
+  assert.deepEqual([started.amount, started.plan_name], [499900, "Gym website"]);
+  assert.equal((await webhook("order.paid", pay(started.order_id))).result, "paid");
+  const seen = await visit("balajipower");
+  assert.deepEqual([seen.gym_name, seen.template, seen.color, seen.content.intro, seen.plans.map((p) => p.plan_name)], ["Balaji Power Gym", "pulse", 2, "Hi", ["1 Month", "3 Months"]]);
+  assert.deepEqual(Object.keys(seen).sort(), ["address", "city", "color", "content", "folder", "gym_name", "phone", "plans", "slug", "template"], "nothing private is shown");
+  assert.equal(await left(), 20, "no plan days added");
+  assert.equal(await paidRows(), 0);
+  assert.equal((await website()).error, "ALREADY_BOUGHT");
+});
+
+test("website: two windows share one order, so it can't be paid for twice", async () => {
+  await save(1, "balajipower");
+  const [a, b] = [await website(), await website()];
+  assert.equal(a.order_id, b.order_id);
+  pay(a.order_id);
+  assert.equal((await website()).error, "ALREADY_BOUGHT", "a payment nobody reported yet is found first");
+  assert.ok(await visit("balajipower"));
+});
+
+test("website: two gyms paying for the same name both get a working address", async () => {
+  await addGym(2, 30);
+  await save(1, "powergym"); await save(2, "powergym");
+  for (const user of [2, 1]) await webhook("order.paid", pay((await website(user)).order_id));
+  assert.equal((await visit("powergym")).folder, await one("select id from gym_profiles where user_id = $1", [uuid(2)]));
+  assert.equal((await visit("powergym-2")).folder, gym);
+  await addGym(3, 30);
+  await assert.rejects(save(3, "powergym"), /ADDRESS_TAKEN/);
+});
+
+test("website: works even if nothing was chosen first", async () => {
+  await webhook("order.paid", pay((await website()).order_id));
+  assert.equal((await visit("balajipowergym")).template, "iron");
+  const odd = await addGym(2, 30); await db.query("update gym_profiles set gym_name = 'जिम' where id = $1", [odd]);
+  await webhook("order.paid", pay((await website(2)).order_id));
+  assert.equal((await visit(`gym-${odd.slice(0, 8)}`)).folder, odd);
+});
+
+test("website: goes off 7 days after the plan ends, and comes back on renewal", async () => {
+  await save(1, "balajipower"); await webhook("order.paid", pay((await website()).order_id));
+  const ends = (days) => db.query("update gym_profiles set subscription_expiry_date = current_date + $1::int", [days]);
+  await ends(-7); assert.equal((await visit("balajipower")).slug, "balajipower");
+  await ends(-8); assert.deepEqual(await visit("balajipower"), { off: true, gym_name: "Balaji Power Gym" });
+  await assert.rejects(save(1, "balajipower"), /SUBSCRIPTION_EXPIRED/);
+  const id = await order(); await webhook("order.paid", pay(id));
+  assert.equal((await visit("balajipower")).slug, "balajipower");
+});
+
+test("website: only 12-month members can buy it alone", async () => {
+  assert.equal((await offer()).yearly, false);
+  assert.equal((await buy("website")).error, "YEARLY_NEEDED", "free week");
+  await webhook("order.paid", pay(await order()));
+  assert.equal((await buy("website")).error, "YEARLY_NEEDED", "3 months");
+  await webhook("order.paid", pay(await order(1, await yearlyPlan())));
+  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 20 + 90 + 365]);
+  // Adding a shorter plan later takes nothing away, and doesn't stretch it either
+  await webhook("order.paid", pay(await order()));
+  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 20 + 90 + 365]);
+  assert.equal((await buy("both")).error, "YEARLY_ALREADY");
+  await webhook("order.paid", pay((await buy("website")).order_id));
+  // The year is over and only a short plan is left: the website stays on
+  await db.query("update yearly_members set until = current_date - 1");
+  assert.equal((await visit("balajipowergym")).folder, gym);
+  assert.equal((await save(1, null, { template: "rope" })).live, true);
+});
+
+test("website: 12 months and the website in one payment, and one refund takes both back", async () => {
+  await save(1, "balajipower");
+  const [a, b] = [await buy("both"), await buy("both")];
+  assert.deepEqual([a.amount, a.order_id], [899900, b.order_id]);
+  const p = pay(a.order_id); await webhook("order.paid", p); await webhook("payment.captured", p);
+  assert.ok(await visit("balajipower"));
+  assert.deepEqual([await left(), await paidRows(), await one("select amount::int from platform_payments"), (await offer()).yearly], [385, 1, 4000, true]);
+  assert.equal((await buy("both")).error, "ALREADY_BOUGHT");
+  await webhook("refund.processed", { ...p, amount_refunded: p.amount });
+  assert.deepEqual([await visit("balajipower"), await left(), await paidRows(), (await offer()).yearly], [null, 20, 0, false]);
+});
+
+test("website: refunding 12 months takes the right away, unless another 12 months is still paid for", async () => {
+  const first = pay(await order(1, await yearlyPlan())); await webhook("order.paid", first);
+  const second = pay(await order(1, await yearlyPlan())); await webhook("order.paid", second);
+  await webhook("refund.processed", { ...second, amount_refunded: second.amount });
+  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 385]);
+  await webhook("order.paid", pay(await order())); // a 3-month plan on top must not keep it
+  await webhook("refund.processed", { ...first, amount_refunded: first.amount });
+  assert.deepEqual([(await offer()).yearly, await left()], [false, 110]);
+});
+
+test("website: gyms already on 12 months, or given longer, count from the first day", async () => {
+  const fresh = new PGlite();
+  await fresh.exec(LIVE); await fresh.exec(read("../migrations/20261223020000_razorpay_payments.sql"));
+  await fresh.exec(`insert into gym_profiles (user_id, gym_name, subscription_tier, subscription_expiry_date) values
+    ('${uuid(1)}', 'year', 'Yearly', current_date + 30), ('${uuid(2)}', 'gift', 'Trial', current_date + 9000), ('${uuid(3)}', 'week', 'Trial', current_date + 7),
+    ('${uuid(4)}', 'over', 'Yearly', current_date - 1), ('${uuid(5)}', 'short', 'Quarterly', current_date + 80)`);
+  await fresh.exec(read("../migrations/20261223040000_gym_websites.sql"));
+  const { rows } = await fresh.query("select gym_name from yearly_members join gym_profiles on id = gym_profile_id order by 1");
+  await fresh.close();
+  assert.deepEqual(rows.map((r) => r.gym_name), ["gift", "year"]);
+});
+
+test("website: a gym with no active plan can't buy one", async () => {
+  await addGym(2, -1);
+  assert.equal((await website(2)).error, "PLAN_ENDED");
+});
+
+test("website: a refund switches it off, and it can be bought again", async () => {
+  await save(1, "balajipower"); const p = pay((await website()).order_id); await webhook("order.paid", p);
+  assert.equal((await webhook("refund.processed", { ...p, amount_refunded: p.amount })).result, "REFUNDED");
+  assert.equal(await visit("balajipower"), null);
+  assert.equal(await left(), 20);
+  await webhook("order.paid", pay((await website()).order_id, { id: "pay_again" }));
+  assert.ok(await visit("balajipower"));
+});
+
+test("website: the address is checked, and fixed once paid", async () => {
+  for (const bad of ["ab", "Balaji", "a--b", "-gym", "gym ", "a.b", "x".repeat(41)]) await assert.rejects(save(1, bad), /ADDRESS_INVALID/, String(bad));
+  for (const bad of ["www", "admin", "mygymscribe", "razorpay-help"]) await assert.rejects(save(1, bad), /ADDRESS_TAKEN/, bad);
+  await assert.rejects(save(1, "good", { template: "other" })); await assert.rejects(save(1, "good", { color: 9 }));
+  await assert.rejects(save(1, "good", { content: { a: "x".repeat(61000) } }));
+  await save(1, "good", { content: { intro: "One" } }); await webhook("order.paid", pay((await website()).order_id));
+  assert.equal((await save(1, "other", { template: "bloom" })).slug, "good");
+  const seen = await visit("good"); assert.deepEqual([seen.template, seen.content.intro], ["bloom", "One"], "words stay when only the look changes");
+});
+
+test("website: a draft needs no address, stays private, and opens as it was made", async () => {
+  await addGym(2, 30); await save(2, "balajipowergym"); await webhook("order.paid", pay((await website(2)).order_id));
+  assert.deepEqual(await save(1, null, { template: "bloom", color: 1, content: { intro: "Draft" } }), { slug: null, live: false }, "a taken name doesn't stop the draft");
+  assert.equal((await visit("balajipowergym")).template, "iron");
+  await save(1, "myownname"); assert.equal((await save(1, null, { template: "rope", content: { intro: "Two" } })).slug, "myownname", "saving more keeps the address");
+  await webhook("order.paid", pay((await website()).order_id));
+  const seen = await visit("myownname"); assert.deepEqual([seen.template, seen.content.intro], ["rope", "Two"]);
+  // and a draft that never got an address still opens when its payment arrives
+  await addGym(3, 30); await save(3, null, { template: "rope" }); await webhook("order.paid", pay((await website(3)).order_id));
+  assert.equal((await visit("balajipowergym-2")).template, "rope");
+});
+
+test("website: owners can't open it themselves or see each other's", async () => {
+  const other = await addGym(2, 30); await save(1, "balajipower"); await save(2, "othergym");
+  for (const sql of ["update gym_websites set paid_at = now()", "insert into gym_websites (gym_profile_id, slug, template) select id, 'xyz', 'iron' from gym_profiles", "delete from gym_websites", `select open_gym_website('${gym}')`, "select website_address_free('abc', null)", "select * from yearly_members", "insert into yearly_members select id, '2099-01-01' from gym_profiles", `select website_offer('${gym}')`]) await assert.rejects(as(1, sql), /permission denied/, sql);
+  assert.deepEqual((await as(1, "select slug from gym_websites")).map((r) => r.slug), ["balajipower"]);
+  for (const sql of ["select * from gym_websites", "select save_my_website('iron', 0, 'abc', null)", "select get_my_website_offer()"]) await assert.rejects(as(0, sql), /permission denied/);
+  // Photos: with an active plan, before paying too, only in the gym's own folder, 60 at most
+  const add = (user, name) => as(user, "insert into storage.objects (bucket_id, name) values ('gym_websites', $1)", [name]);
+  const ended = await addGym(3, -1); await assert.rejects(add(3, `${ended}/a.jpg`), /row-level security/);
+  await add(1, `${gym}/a.jpg`);
+  await assert.rejects(add(1, `${other}/a.jpg`), /row-level security/); await assert.rejects(add(2, `${gym}/b.jpg`), /row-level security/);
+  await as(2, "delete from storage.objects"); assert.equal(await one("select count(*)::int from storage.objects"), 1);
+  for (let i = 1; i < 60; i++) await add(1, `${gym}/${i}.jpg`);
+  await assert.rejects(add(1, `${gym}/41.jpg`), /row-level security/);
 });

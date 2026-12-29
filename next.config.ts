@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const supabase = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://localhost:54321");
 const dev = process.env.NODE_ENV === "development";
+// Where gym websites live, without a port, ready for a pattern. See src/lib/website/site.ts.
+const sitesHost = process.env.NEXT_PUBLIC_GYM_SITES_HOST?.replace(/:\d+$/, "").replace(/\./g, "\\.");
 
 const csp = [
   "default-src 'self'",
@@ -10,7 +12,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabase.origin} https://*.razorpay.com`,
   `connect-src 'self' ${supabase.origin} https://*.razorpay.com${dev ? " ws:" : ""}`,
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  // The map on a gym's website is Google's.
+  "frame-src https://www.google.com https://api.razorpay.com https://checkout.razorpay.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -50,10 +53,17 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
+    // irontemple.gymscribe.in shows that gym's website, whatever the path. Files the page needs are left alone.
+    const gym = { has: [{ type: "host" as const, value: `(?!www\\.)(?<gym>[a-z0-9-]+)\\.${sitesHost}` }], destination: "/site/:gym" };
+    const beforeFiles = sitesHost
+      ? [{ source: "/", ...gym }, { source: "/:path((?!_next/|assets/|build-your-website/|robots\\.txt).*)", ...gym }]
+      : [];
+    const afterFiles = [
       { source: "/", destination: "/index.html" },
       { source: "/:page(privacy-policy|terms-and-conditions)", destination: "/:page/index.html" },
+      { source: "/build-your-website", destination: "/build-your-website/index.html" },
     ];
+    return { beforeFiles, afterFiles, fallback: [] };
   },
   async redirects() {
     return [

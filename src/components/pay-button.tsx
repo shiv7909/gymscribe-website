@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
 import { Button, FormError } from "@/components/ui";
-import { checkPayment, startPayment, type PaymentResult } from "@/lib/actions/billing";
+import { checkPayment, startPayment, type PayFor, type PaymentResult } from "@/lib/actions/billing";
 
 type Checkout = { open: () => void };
 declare global {
@@ -42,7 +42,13 @@ async function check(orderId: string, tries: number): Promise<PaymentResult> {
   return result;
 }
 
-export function PayButton({ planId, planName, price }: { planId: string; planName: string; price: string }) {
+export function PayButton({ item, name, price, description, done: success, later, before }: {
+  item: PayFor; name: string; price: string; description: string;
+  /** Said when it is paid, and what happens by itself when the bank is slow. */
+  done: string; later: string;
+  /** Runs first, and gives back a problem if paying shouldn't start. */
+  before?: () => Promise<string | undefined>;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<string>();
@@ -53,11 +59,11 @@ export function PayButton({ planId, planName, price }: { planId: string; planNam
     const result = await check(orderId, paidInWindow ? 5 : 1);
     setBusy(undefined);
     if (result === "paid") {
-      toast(`Paid. ${planName} added to your plan.`);
+      toast(success);
       router.refresh();
     } else if (paidInWindow) {
       setMessage(
-        "Razorpay hasn't confirmed your payment yet. Don't pay again. Your plan updates by itself once it does. If it hasn't changed in an hour, ask us on WhatsApp.",
+        `Razorpay hasn't confirmed your payment yet. Don't pay again. ${later} If it hasn't changed in an hour, ask us on WhatsApp.`,
       );
     }
   }
@@ -66,7 +72,12 @@ export function PayButton({ planId, planName, price }: { planId: string; planNam
     setMessage(undefined);
     setBusy("Opening…");
     try {
-      const order = await startPayment(planId);
+      const problem = await before?.();
+      if (problem) {
+        setBusy(undefined);
+        return setMessage(problem);
+      }
+      const order = await startPayment(item);
       if ("error" in order) {
         setBusy(undefined);
         return setMessage(order.error);
@@ -79,7 +90,7 @@ export function PayButton({ planId, planName, price }: { planId: string; planNam
         amount: order.amount,
         currency: "INR",
         name: "GymScribe",
-        description: `GymScribe for ${order.plan_name.toLowerCase()}`,
+        description,
         prefill: { email: order.email, contact: order.phone ? `+91${order.phone}` : "" },
         theme: { color: "#1c69d4" },
         handler: () => {
@@ -98,7 +109,7 @@ export function PayButton({ planId, planName, price }: { planId: string; planNam
 
   return (
     <>
-      <Button onClick={pay} disabled={!!busy} className="num" aria-label={busy ? undefined : `Pay ${price} for ${planName}`}>
+      <Button onClick={pay} disabled={!!busy} className="num" aria-label={busy ? undefined : `Pay ${price} for ${name}`}>
         {busy ?? `Pay ${price}`}
       </Button>
       {message && <div className="w-full"><FormError>{message}</FormError></div>}

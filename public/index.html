@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GymScribe: gym membership app with WhatsApp reminders</title>
-  <meta name="description" content="Keep your gym's members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself. Free for 40 days.">
+  <meta name="description" content="Keep your gym's members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself. Free for 7 days.">
   <link rel="canonical" href="https://gymscribe.in/">
-  <meta name="theme-color" content="#1a2129">
+  <meta name="theme-color" content="#1b232d">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/assets/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -16,16 +16,16 @@
   <meta property="og:locale" content="en_IN">
   <meta property="og:url" content="https://gymscribe.in/">
   <meta property="og:title" content="The gym register that reminds members to pay">
-  <meta property="og:description" content="Members, fees and renewals on your phone, with WhatsApp reminders that send themselves. Free for 40 days.">
+  <meta property="og:description" content="Members, fees and renewals on your phone, with WhatsApp reminders that send themselves. Free for 7 days.">
   <meta property="og:image" content="https://gymscribe.in/assets/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="GymScribe: the gym register that reminds members to pay">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <script src="/site.js" defer></script>
+  <script src="/assets/scene.js" type="module"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -46,13 +46,14 @@
   <header class="top">
     <div class="wrap">
       <a class="logo" href="/">
-        <svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="#1a2129" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#1c69d4" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg>
+        <svg width="32" height="32" viewBox="0 0 76 76" aria-hidden="true"><path fill="currentColor" d="M64 2H0V74H64V52H50V60H14V16H64Z"/><path fill="#4d93f5" d="M32 24H40V34H62V24H70V34H76V42H70V52H62V42H40V52H32V42H26V34H32Z"/></svg>
         GymScribe
       </a>
       <nav aria-label="Main">
         <a href="#messages">WhatsApp messages</a>
         <a href="#app">The app</a>
         <a href="#prices">Prices</a>
+        <a href="/build-your-website">Gym website</a>
         <a href="#questions">Questions</a>
       </nav>
       <a class="signin" href="/login">Sign in</a>
@@ -61,16 +62,15 @@
   </header>
 
   <main id="main">
-    <section class="hero dark">
+    <section class="hero">
+      <canvas id="gym" aria-hidden="true"></canvas>
       <div class="wrap">
-        <div class="hero-text">
+        <div class="pitch">
           <h1>The gym register that reminds members to pay</h1>
-          <div>
-            <p class="lead">Keep your members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself.</p>
-            <div class="actions">
-              <a class="btn" href="#start">Start free for 40 days</a>
-              <a class="btn quiet" href="#prices">See prices</a>
-            </div>
+          <p class="lead">Keep your members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself.</p>
+          <div class="actions">
+            <a class="btn" href="#start">Start free for 7 days</a>
+            <a class="btn quiet" href="#prices">See prices</a>
           </div>
         </div>
 
@@ -149,27 +149,27 @@
           <p class="lead">Each one goes out by itself on the right day, with your gym’s name in it. This is what one member could get on a 1 Month plan.</p>
         </div>
         <ol class="thread">
-          <li class="p-good">
+          <li>
             <div><h3>They join</h3><p class="time">Right away</p></div>
             <p class="bubble">Welcome to Iron Temple Fitness, Sneha! Your 1 Month membership is officially active starting today. We are excited to train with you!</p>
           </li>
-          <li class="p-good">
+          <li>
             <div><h3>They pay</h3><p class="time">After every payment</p></div>
             <div class="bubble"><span class="file">Receipt from your gym</span>Hello Sneha, your gym fee of ₹500 for 1 Month at Iron Temple Fitness has been confirmed.</div>
           </li>
-          <li class="p-yellow">
+          <li>
             <div><h3>Money is still due</h3><p class="time">15 days after the start</p></div>
             <p class="bubble">Hello Sneha, this is a reminder from Iron Temple Fitness that a balance of ₹700 for your 1 Month membership is still pending.</p>
           </li>
-          <li class="p-blue">
+          <li>
             <div><h3>The plan is ending</h3><p class="time">3 days before the end</p></div>
             <p class="bubble">Hello Sneha, this is a quick reminder that your gym membership at Iron Temple Fitness will conclude in 3 days. Please visit the front desk to renew your plan.</p>
           </li>
-          <li class="p-yellow">
+          <li>
             <div><h3>The last day</h3><p class="time">That morning</p></div>
             <p class="bubble">Hello Sneha, your gym membership access at Iron Temple Fitness is expiring today. Please stop by the reception desk today to renew your plan.</p>
           </li>
-          <li class="p-red">
+          <li>
             <div><h3>Not renewed</h3><p class="time">2 days after the end</p></div>
             <p class="bubble">Hello Sneha, your gym membership at Iron Temple Fitness expired 2 days ago. Your gate entry access is currently paused until payment is completed at the reception counter.</p>
           </li>
@@ -177,7 +177,7 @@
       </div>
     </section>
 
-    <section class="band grey" id="app">
+    <section class="band" id="app">
       <div class="wrap">
         <h2>Open it and you know where your gym stands</h2>
         <ul class="screens" tabindex="0" aria-label="Pictures of the app">
@@ -205,18 +205,18 @@
       </div>
     </section>
 
-    <section class="band dark" id="prices" style="overflow: clip">
+    <section class="band" id="prices">
       <div class="wrap">
         <h2>One app, three lengths</h2>
-        <p class="lead" style="margin-top: 1.25rem">Every plan has everything, for any number of members. The longer you take, the less each month costs.</p>
+        <p class="lead">Every plan has everything, for any number of members. The longer you take, the less each month costs.</p>
         <div class="rack">
           <div class="plate"><h3>3 months</h3><p class="big">₹1,199</p><p>₹400 a month</p></div>
           <div class="plate"><h3>6 months</h3><p class="big">₹2,099</p><p>₹350 a month</p></div>
           <div class="plate"><h3>12 months</h3><p class="big">₹4,000</p><p>₹333 a month</p></div>
         </div>
         <div class="price-foot">
-          <p class="lead">Your first 40 days are free, and you don’t need a card to start.</p>
-          <a class="btn" href="#start">Start free for 40 days</a>
+          <p class="lead">Your first 7 days are free, and you don’t need a card to start.</p>
+          <a class="btn" href="#start">Start free for 7 days</a>
         </div>
       </div>
     </section>
@@ -224,37 +224,51 @@
     <section class="band" id="sum" data-year-price="4000">
       <div class="wrap sum">
         <header>
-          <h2>Do the sum for your own gym</h2>
-          <p class="lead">Move the two red handles to match your gym.</p>
+          <h2>See what it does for your gym</h2>
+          <p class="lead">Move the three handles to match your gym.</p>
         </header>
-        <div>
-          <div class="field">
-            <label for="fee">What does one month cost at your gym? <output id="fee-out" for="fee">₹1,000</output></label>
-            <input type="range" id="fee" min="300" max="5000" step="100" value="1000">
+        <div class="panel glass">
+          <div>
+            <div class="field">
+              <label for="members">How many members do you have? <output id="members-out" for="members">100</output></label>
+              <input type="range" id="members" min="10" max="1000" step="10" value="100">
+            </div>
+            <div class="field">
+              <label for="fee">What does one month cost at your gym? <output id="fee-out" for="fee">₹1,000</output></label>
+              <input type="range" id="fee" min="300" max="5000" step="100" value="1000">
+            </div>
+            <div class="field">
+              <label for="late">How many pay late each month? <output id="late-out" for="late">20</output></label>
+              <input type="range" id="late" min="0" max="100" value="20">
+            </div>
           </div>
-          <div class="field">
-            <label for="late">How many members pay late each month? <output id="late-out" for="late">10</output></label>
-            <input type="range" id="late" min="1" max="100" value="10">
+          <div class="result">
+            <p aria-live="polite"><strong class="big" id="sent">240</strong> WhatsApp messages a month that you don’t have to type.</p>
+            <dl>
+              <div><dt>Receipts, one for each payment</dt><dd id="n-receipts">100</dd></div>
+              <div><dt>Reminders 3 days before a plan ends</dt><dd id="n-before">100</dd></div>
+              <div><dt>Reminders on the last day</dt><dd id="n-today">20</dd></div>
+              <div><dt>Reminders 2 days after it ended</dt><dd id="n-after">20</dd></div>
+              <div><dt>Late fees those reminders ask for</dt><dd id="late-total">₹20,000</dd></div>
+              <div><dt>GymScribe, on the 12 month plan</dt><dd id="cost">₹333 a month</dd></div>
+            </dl>
+            <p class="fine">This counts every member on a 1 month plan. With longer plans, fewer messages are needed.</p>
           </div>
-        </div>
-        <div class="result" aria-live="polite">
-          <p><strong class="big" id="late-total">₹10,000</strong> comes in late every month. These are the members GymScribe reminds for you.</p>
-          <p id="worth">One member’s fee pays for 3 months of GymScribe on the 12 month plan.</p>
         </div>
       </div>
     </section>
 
-    <section class="band grey" id="everything">
+    <section class="band" id="everything">
       <div class="wrap">
         <h2>Everything you get</h2>
         <div class="all">
-          <div><h3>Members</h3><ul>
+          <div class="glass"><h3>Members</h3><ul>
             <li>Name, phone, photo and address</li><li>Search by name or phone</li><li>See who is active, overdue or has left</li><li>Every plan and payment they ever had</li></ul></div>
-          <div><h3>Money</h3><ul>
+          <div class="glass"><h3>Money</h3><ul>
             <li>Full, part and later payments</li><li>Discounts</li><li>Dues, even from people who left</li><li>Six months of collections</li></ul></div>
-          <div><h3>Renewals</h3><ul>
+          <div class="glass"><h3>Renewals</h3><ul>
             <li>Who ends today, tomorrow and this week</li><li>Everyone who is overdue</li><li>Renew early without losing paid days</li><li>Open a member’s chat in one tap</li></ul></div>
-          <div><h3>Receipts</h3><ul>
+          <div class="glass"><h3>Receipts</h3><ul>
             <li>Your logo and signature</li><li>Your address and your own note</li><li>Sent as a PDF on WhatsApp</li><li>Your own plans, prices and lengths</li></ul></div>
         </div>
       </div>
@@ -271,24 +285,24 @@
       </div>
     </section>
 
-    <section class="band grey" id="questions">
+    <section class="band" id="questions">
       <div class="wrap faq">
         <h2>Questions owners ask</h2>
         <div>
           <details><summary>Do the messages really send themselves?</summary><p>Yes. You add the member and record the payment, and GymScribe sends the rest from 9 in the morning on the right day. You can also open a member’s chat and write to them yourself.</p></details>
           <details><summary>Which number do the messages come from?</summary><p>From GymScribe’s WhatsApp number, with your gym’s name in the message. Your own WhatsApp stays free for your chats.</p></details>
           <details><summary>Will my current members get a message when I add them?</summary><p>Yes, if you add their phone number. They get a welcome message, and a receipt when you record a payment. Let them know first, and ask if they are happy to get WhatsApp messages from your gym.</p></details>
-          <details><summary>What happens after the 40 free days?</summary><p>Choose a 3, 6 or 12 month plan to carry on. If you don’t, you can still sign in and see your records, but you can’t add or change anything.</p></details>
+          <details><summary>What happens after the 7 free days?</summary><p>Choose a 3, 6 or 12 month plan to carry on. If you don’t, you can still sign in and see your records, but you can’t add or change anything.</p></details>
           <details><summary>Does it work on iPhone?</summary><p>Not yet. GymScribe is an Android app today.</p></details>
           <details><summary>Can other gyms see my members?</summary><p>No. Each gym’s records are kept apart from every other gym’s. You can also delete your account and its data yourself.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="band dark" id="start">
+    <section class="band" id="start">
       <div class="wrap contact">
         <div>
-          <h2>Start your free 40 days</h2>
+          <h2>Start your free 7 days</h2>
           <p class="lead">Tell us about your gym. WhatsApp opens with the message ready, and you press send.</p>
           <div class="ways">
             <a href="tel:+919502713510">Call +91 95027 13510</a>
@@ -303,8 +317,8 @@
           </div>
           <div class="field"><label for="f-size">How many members do you have?</label>
             <select id="f-size"><option value="">Choose one</option><option>under 50</option><option>50 to 150</option><option>150 to 300</option><option>more than 300</option></select></div>
-          <div class="field"><strong style="color: var(--ink)">Your message</strong><p class="bubble" id="preview" aria-live="polite">Hi, I’d like to try GymScribe free for 40 days.</p></div>
-          <input type="hidden" name="text" id="text" value="Hi, I'd like to try GymScribe free for 40 days.">
+          <div class="field"><strong>Your message</strong><p class="bubble" id="preview" aria-live="polite">Hi, I’d like to try GymScribe free for 7 days.</p></div>
+          <input type="hidden" name="text" id="text" value="Hi, I'd like to try GymScribe free for 7 days.">
           <button class="btn">Open WhatsApp<span class="sr"> in a new tab</span></button>
         </form>
       </div>
@@ -315,6 +329,7 @@
     <div class="wrap">
       <address>GymScribe, H.No 18-203, Eshwar Colony, Shadnagar, Ranga Reddy District, Telangana 509216, India</address>
       <nav aria-label="Footer">
+        <a href="/build-your-website">A website for your gym</a>
         <a href="/privacy-policy">Privacy policy</a>
         <a href="/terms-and-conditions">Terms and conditions</a>
         <a href="/marketer-dashboard.html">Marketer login</a>

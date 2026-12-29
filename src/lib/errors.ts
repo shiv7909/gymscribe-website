@@ -21,6 +21,8 @@ const messages: [code: string, message: string][] = [
   ["ALREADY_LEFT", "This member is already marked as left."],
   ["NOT_LEFT", "This member has already rejoined."],
   ["INVALID_LAST_DAY", "The last day must be after the plan ended, and not in the future."],
+  ["ADDRESS_TAKEN", "Another gym has this address. Try adding your area, like irontemple-kondapur."],
+  ["ADDRESS_INVALID", "Use 3 to 40 letters and numbers for your address."],
   ["PLAN_REQUIRED", "Choose a plan to make this member active."],
   ["MEMBER_NOT_FOUND", "This member no longer exists."],
   ["SUBSCRIPTION_NOT_FOUND", "This membership no longer exists."],

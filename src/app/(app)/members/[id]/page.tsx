@@ -38,7 +38,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
 
       <div className="grid items-start gap-4 lg:grid-cols-[22rem_1fr]">
         <div className="space-y-4 lg:sticky lg:top-8">
-          <section aria-label="Membership" className="on-dark bg-hero p-6 text-white">
+          <section aria-label="Membership" className="on-dark rounded-card border border-line bg-linear-to-br from-primary-tint to-panel p-6 text-white lg:p-7">
             <div className="flex items-center gap-4">
               {photo ? (
                 <Link href={`${path}?dialog=photo`} scroll={false} aria-label="View full photo" className="shrink-0 rounded-[50%] hover:opacity-80">
@@ -85,7 +85,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/m
         </div>
 
         <div className="min-w-0 space-y-4">
-          <dl className="grid grid-cols-3 border border-line">
+          <dl className="grid grid-cols-3 overflow-hidden rounded-card border border-line bg-panel">
             {[["Billed", summary.total_billed], ["Paid", summary.total_paid], ["Due", summary.total_due]].map(([label, value]) => (
               <div key={label} className="border-line p-4 not-first:border-l xl:p-6">
                 <dt className="text-sm font-normal text-muted">{label}</dt>
@@ -214,7 +214,7 @@ function PayDialog({ details, subId, path }: { details: MemberDetails; subId?: s
   }
   return (
     <Dialog key={chosen.subscription_id} title="Record payment" closeHref={path}>
-      <p className="num mb-5 bg-surface px-4 py-3 text-ink">
+      <p className="num mb-5 rounded-control bg-surface px-4 py-3 text-ink">
         {chosen.plan_name}: <strong>{formatMoney(chosen.pending_amount)}</strong> due of {formatMoney(chosen.total_amount)}
       </p>
       <ActionForm action={recordPayment.bind(null, details.member.id)} submitLabel="Record payment">

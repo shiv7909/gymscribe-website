@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PayButton } from "@/components/pay-button";
-import { Badge, buttonClass, Card, DataList, PageHeader } from "@/components/ui";
+import { Badge, buttonClass, Card, DataList, PageHeader, textLinkClass } from "@/components/ui";
 import { getAppPlans, requireGym } from "@/lib/data/gym";
+import { getWebsiteState } from "@/lib/data/website";
 import { formatDate, formatMoney, plural } from "@/lib/format";
 import { site } from "@/lib/site";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -9,7 +11,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 export const metadata: Metadata = { title: "GymScribe plan" };
 
 export default async function BillingPage() {
-  const [gym, plans] = await Promise.all([requireGym(), getAppPlans()]);
+  const [gym, plans, website] = await Promise.all([requireGym(), getAppPlans(), getWebsiteState()]);
   const contact = whatsappLink(site.supportWhatsApp, `Hi, I'd like to renew GymScribe for ${gym.gym_name}.`);
 
   return (
@@ -34,8 +36,16 @@ export default async function BillingPage() {
                 <span className="num">
                   <span className="block font-bold text-ink">{plan.plan_name}</span>
                   <span className="text-sm text-muted">{formatMoney(plan.price_per_month)} a month</span>
+                  {plan.duration_days >= 365 && website && !website.site?.live && (
+                    <span className="mt-1 block max-w-64 text-sm text-muted">
+                      You can also get your <Link href="/website" className={textLinkClass}>own gym website</Link> for {formatMoney(website.offer.price)} once
+                    </span>
+                  )}
                 </span>
-                <PayButton planId={plan.plan_id} planName={plan.plan_name} price={formatMoney(plan.price)} />
+                <PayButton
+                  item={{ plan_id: plan.plan_id }} name={plan.plan_name} price={formatMoney(plan.price)} description={`GymScribe for ${plan.plan_name.toLowerCase()}`}
+                  done={`Paid. ${plan.plan_name} added to your plan.`} later="Your plan updates by itself once it does."
+                />
               </li>
             ))}
           </ul>

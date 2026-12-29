@@ -26,6 +26,15 @@ test("public website: home page leads to sign in, prices and WhatsApp", async ({
   await page.getByRole("tab").nth(1).click();
   await expect(page.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true");
 
+  const sum = page.locator("#sum");
+  await sum.getByLabel(/How many members/).fill("50");
+  await sum.getByLabel(/one month cost/).fill("500");
+  await sum.getByLabel(/pay late/).fill("80"); // can't be more than the members
+  for (const text of ["200 WhatsApp messages", "₹25,000", "₹333 a month"]) await expect(sum).toContainText(text);
+  await sum.getByLabel(/pay late/).fill("0");
+  for (const text of ["100 WhatsApp messages", "₹0"]) await expect(sum).toContainText(text);
+  await expect(page.locator("body")).not.toContainText("40 days");
+
   await context.route("https://wa.me/**", (route) => route.fulfill({ body: "Chat opened" }));
   await page.getByLabel("Your name").fill("Asha");
   const popup = page.waitForEvent("popup");
@@ -419,9 +428,91 @@ test("an ended GymScribe plan blocks changes and explains why", async ({ page })
 test("logo upload appears on receipts", async ({ page }) => {
   await signIn(page);
   await page.goto("/settings/invoice");
-  await page.getByLabel("Add logo").setInputFiles("public/icon-192.png");
+  // A big WebP full of detail: WhatsApp receipts can't use it as it is.
+  const buffer = Buffer.from(await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 2400, height: 2400 });
+    const context = canvas.getContext("2d")!;
+    const image = context.createImageData(2400, 2400);
+    for (let i = 0; i < image.data.length; i++) image.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+    context.putImageData(image, 0, 0);
+    return canvas.toDataURL("image/webp", 0.95).split(",")[1];
+  }), "base64");
+  expect(buffer.length).toBeGreaterThan(2_000_000);
+  await page.getByLabel("Add logo").setInputFiles({ name: "logo.webp", mimeType: "image/webp", buffer });
   await expect(page.getByText("Logo updated")).toBeVisible();
-  await expect(page.getByRole("article").locator("img")).toBeVisible();
+  const logo = page.getByRole("article").locator("img");
+  await expect(logo).toBeVisible();
+  const saved = await page.request.get((await logo.getAttribute("src"))!);
+  const file = await saved.body();
+  expect(file.length).toBeLessThan(2_000_000);
+  expect(file.subarray(1, 4).toString()).toBe("PNG");
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([600, 600]);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 700 } });
+
+  test("the chosen list, a wrong field and a dialog's button are all in sight", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/renewals?view=pending");
+    await expect(main(page).locator("nav [aria-current]")).toBeInViewport({ ratio: 1 });
+
+    await page.goto("/members/new");
+    await page.getByLabel("Name").fill("Asha");
+    await page.getByLabel("Phone").fill("12");
+    await main(page).getByRole("button", { name: "Add member" }).click();
+    await expect(page.getByLabel("Phone")).toBeFocused();
+    const [field, bar] = await Promise.all([page.getByLabel("Phone").boundingBox(), page.getByRole("banner").boundingBox()]);
+    expect(field!.y).toBeGreaterThan(bar!.y + bar!.height);
+
+    await page.goto("/members?q=venkata");
+    await page.goto((await main(page).getByRole("link", { name: /^Venkata/ }).getAttribute("href")) + "?dialog=renew");
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Renew" })).toBeInViewport({ ratio: 1 });
+  });
+});
+
+test("Home renews in one tap, or collects what is due first", async ({ page }) => {
+  await signIn(page);
+  await main(page).getByRole("link", { name: "Renew Rahul Sharma" }).click();
+  await expect(page.getByRole("dialog", { name: "Renew Rahul Sharma" })).toBeVisible();
+  await page.goto("/dashboard");
+  await main(page).getByRole("link", { name: "Record payment for Divya Menon" }).click();
+  await expect(page.getByRole("dialog", { name: "Record payment" })).toBeVisible();
+});
+
+test("the owner can pick the white or dark theme, and it is kept", async ({ page }) => {
+  const theme = (name: string) => expect(page.locator("html")).toHaveAttribute("data-theme", name);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await signIn(page);
+  await theme("dark"); // follows the device until the owner chooses
+  await page.goto("/settings");
+  await page.getByText("White", { exact: true }).click();
+  await theme("light");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(243, 246, 249)");
+  await page.reload();
+  await theme("light");
+  await expect(page.getByRole("radio", { name: "White" })).toBeChecked();
+  await page.getByText("Same as device", { exact: true }).click();
+  await theme("dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await theme("light");
+});
+
+test("the theme can be changed even when the script in the page never ran", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await signIn(page);
+  // React can build the page again without a full load, and then the browser skips the script.
+  await page.route("**/settings", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    expect(html).toContain("document.documentElement.dataset.theme=");
+    await route.fulfill({ response, body: html.replace("document.documentElement.dataset.theme=", "var skipped=") });
+  });
+  await page.goto("/settings");
+  await page.getByText("White", { exact: true }).click();
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(243, 246, 249)");
+  await page.getByText("Dark", { exact: true }).click();
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(19, 25, 32)");
 });
 
 test("sign out, and deleting an account needs the exact name", async ({ page }) => {

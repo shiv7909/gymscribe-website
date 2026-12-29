@@ -66,11 +66,11 @@ export default async function ReportsPage({ searchParams }: PageProps<"/insights
             <>
               <dl className="mt-3 grid grid-cols-2 gap-4">
                 <div>
-                  <dd className="num text-4xl font-bold text-good">{summary.running_plan_members.toLocaleString("en-IN")}</dd>
+                  <dd className="num text-3xl font-light text-good">{summary.running_plan_members.toLocaleString("en-IN")}</dd>
                   <dt className="mt-1 text-sm font-normal">with a running plan</dt>
                 </div>
                 <div>
-                  <dd className={`num text-4xl font-bold ${summary.expired_members ? "text-bad-active" : "text-muted"}`}>{summary.expired_members.toLocaleString("en-IN")}</dd>
+                  <dd className={`num text-3xl font-light ${summary.expired_members ? "text-bad-active" : "text-muted"}`}>{summary.expired_members.toLocaleString("en-IN")}</dd>
                   <dt className="mt-1 text-sm font-normal">overdue, plan has ended</dt>
                 </div>
               </dl>
@@ -78,7 +78,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/insights
                 <div className="bg-good" style={{ flexGrow: summary.running_plan_members }} />
                 <div className="bg-bad" style={{ flexGrow: summary.expired_members }} />
               </div>
-              <p className={`mt-4 px-4 py-3 text-ink ${{ good: "bg-good-tint", warn: "bg-warn-tint", bad: "bg-bad-tint" }[advice.tone]}`}>{advice.text}</p>
+              <p className={`mt-4 rounded-control px-4 py-3 text-ink ${{ good: "bg-good-tint", warn: "bg-warn-tint", bad: "bg-bad-tint" }[advice.tone]}`}>{advice.text}</p>
               {summary.expired_members > 0 && (
                 <div className="mt-5"><ButtonLink href="/renewals?view=overdue" small>See overdue members</ButtonLink></div>
               )}
@@ -106,5 +106,5 @@ export default async function ReportsPage({ searchParams }: PageProps<"/insights
 }
 
 const Figure = ({ tone = "text-ink", children }: { tone?: string; children: string }) => (
-  <p className={`num mt-3 mb-1 text-4xl font-bold break-words sm:text-5xl ${tone}`}>{children}</p>
+  <p className={`num mt-3 mb-1 text-4xl font-light tracking-tight break-words sm:text-5xl ${tone}`}>{children}</p>
 );

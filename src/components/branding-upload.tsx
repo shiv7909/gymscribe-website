@@ -32,7 +32,7 @@ export function BrandingUpload({
     <div>
       <h3 className="text-sm">{title}</h3>
       <p className="mt-1 mb-3 text-sm text-muted">{hint}</p>
-      <div className="mb-3 flex h-28 items-center justify-center border border-line bg-white p-3">
+      <div className="mb-3 flex h-28 items-center justify-center rounded-control border border-line paper p-3">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed links change every hour
           <img src={src} alt={`Current ${kind}`} className="max-h-full max-w-full object-contain" />

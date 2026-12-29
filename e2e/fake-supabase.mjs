@@ -4,7 +4,8 @@
  * message. It mirrors the database functions the website calls, not all rules.
  *
  * Sign in with any email and the code 123456. Use new@example.com to see the
- * first-time setup, and expired@example.com for a gym whose plan has ended.
+ * first-time setup, expired@example.com for a gym whose plan has ended, and
+ * year@example.com for a 12-month member, who can buy a website.
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -32,7 +33,7 @@ function createGym(user, fields, daysLeft) {
     id, user_id: user.id, email: user.email, gym_name: "", owner_name: "", phone: "", address: null, city: null,
     latitude: null, longitude: null, logo_primary_url: null, logo_secondary_url: null, signature_url: null,
     invoice_footer_note: null, is_profile_complete: true, subscription_tier: "Trial",
-    subscription_start_date: addDays(today(), daysLeft - 40), subscription_expiry_date: addDays(today(), daysLeft),
+    subscription_start_date: addDays(today(), Math.min(0, daysLeft - 7)), subscription_expiry_date: addDays(today(), daysLeft),
     created_at: new Date().toISOString(), updated_at: null, ...fields,
   };
   Object.assign(user, { plans: [], members: [], subs: [], payments: [] });
@@ -75,8 +76,9 @@ function createUser(email) {
       gym_name: "Iron Temple Fitness", owner_name: "Test Owner", phone: "9000000000", address: "42 Example Street",
       city: "Bengaluru", invoice_footer_note: "Thank you for training with us.",
     },
-    email.startsWith("expired") ? -3 : 25,
+    email.startsWith("expired") ? -3 : email.startsWith("year") ? 340 : 25,
   );
+  if (email.startsWith("year")) Object.assign(user.gym, { yearly: true, paid_plan: "12 Months" });
   const plans = [["1 Month", 1, 1200], ["3 Months", 3, 3000], ["6 Months", 6, 5400], ["12 Months", 12, 9600]].map((p) => addPlan(user, ...p));
   const names = [
     "Rahul Sharma", "Priya Patel", "Arjun Reddy", "Sneha Iyer", "Vikram Singh", "Ananya Gupta", "Karthik Nair", "Meera Joshi",
@@ -149,10 +151,13 @@ const between = (u, from, to) =>
     }));
 
 /** The razorpay function. A payment counts once the pretend payment window has been used: see e2e/pay.spec.ts. */
-function razorpay(u, { action, plan_id, order_id }) {
+function razorpay(u, { action, plan_id, order_id, product }) {
   if (action === "order") {
     if (u.email.startsWith("payoff")) throw Object.assign(fail("off", 503), { body: { error: "PAYMENTS_OFF" } });
-    const plan = rpc.get_app_plans().find((p) => p.plan_id === plan_id);
+    if (product && (product === "website") !== !!u.gym.yearly) throw Object.assign(fail("plan", 409), { body: { error: u.gym.yearly ? "YEARLY_ALREADY" : "YEARLY_NEEDED" } });
+    const year = rpc.get_app_plans().find((p) => p.duration_days === 365);
+    const plan = product === "website" ? { product, price: 4999, plan_name: "Gym website" }
+      : product === "both" ? { ...year, product, price: year.price + 4999 } : rpc.get_app_plans().find((p) => p.plan_id === plan_id);
     u.order = { id: `order_${randomUUID()}`, plan, asked: 0 };
     return { key: "rzp_test_demo", order_id: u.order.id, amount: plan.price * 100, plan_name: plan.plan_name };
   }
@@ -162,6 +167,11 @@ function razorpay(u, { action, plan_id, order_id }) {
   if (!u.order.paid) {
     u.order.paid = true;
     const g = u.gym;
+    if (u.order.plan.product) {
+      u.website.paid_at = new Date().toISOString();
+      if (u.order.plan.product === "website") return { result: "paid" };
+    }
+    if (u.order.plan.duration_days === 365) g.yearly = true;
     if (g.subscription_expiry_date < today()) g.subscription_expiry_date = g.subscription_start_date = today();
     g.subscription_expiry_date = addDays(g.subscription_expiry_date, u.order.plan.duration_days);
     g.paid_plan = u.order.plan.plan_name;
@@ -177,16 +187,27 @@ const rpc = {
     return [{
       has_profile: true, gym_id: g.id, gym_name: g.gym_name, tier: g.paid_plan ? "Paid" : "Trial", start_date: g.subscription_start_date,
       expiry_date: g.subscription_expiry_date, days_left: Math.max(0, left), is_expired: left < 0, is_trial: !g.paid_plan,
-      plan_name: g.paid_plan ?? "Free Trial", plan_price: null, plan_duration_days: 40,
+      plan_name: g.paid_plan ?? "Free Trial", plan_price: null, plan_duration_days: 7,
     }];
   },
   create_gym_profile: (u, a) => {
-    createGym(u, { gym_name: a.p_gym_name, owner_name: a.p_owner_name, phone: a.p_phone, address: a.p_address ?? null }, 40);
+    createGym(u, { gym_name: a.p_gym_name, owner_name: a.p_owner_name, phone: a.p_phone, address: a.p_address ?? null }, 7);
     return { gym_id: u.gym.id };
   },
   get_app_plans: () => [["3 Months", 90, 1199], ["6 Months", 180, 2099], ["12 Months", 365, 4000]].map(([plan_name, d, price]) => ({
     plan_id: plan_name, plan_name, duration_days: d, months: Math.round(d / 30), price, price_per_month: Math.round(price / (d / 30)),
   })),
+  get_my_website_offer: (u) => {
+    const { plan_id: id, plan_name: name, price, duration_days: days } = rpc.get_app_plans().find((p) => p.duration_days === 365);
+    return { price: 4999, yearly: !!u.gym?.yearly, plan: { id, name, price, days } };
+  },
+  save_my_website: (u, a) => {
+    active(u);
+    const slug = u.website?.paid_at ? u.website.slug : (a.p_slug ?? u.website?.slug ?? null);
+    if ([...users.values()].some((o) => o !== u && o.website?.paid_at && a.p_slug && o.website.slug === slug)) throw fail("ADDRESS_TAKEN");
+    u.website = { paid_at: null, ...u.website, gym_profile_id: u.gym.id, slug, template: a.p_template, color: a.p_color, content: a.p_content ?? u.website?.content ?? {} };
+    return { slug, live: !!u.website.paid_at };
+  },
   get_dashboard_summary: (u) => {
     const current = u.members.filter((m) => m.status !== "Inactive");
     const on = (from, to = from) => between(u, from, to).length;
@@ -345,7 +366,17 @@ const rpc = {
   delete_account: (u) => void users.delete(u.email),
 };
 
-const tables = { gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs };
+/** What anyone can see of a gym that has paid for its website. */
+function publicWebsite(slug) {
+  const u = [...users.values()].find((o) => o.website?.paid_at && o.website.slug === slug);
+  if (!u) return null;
+  if (daysTo(u.gym.subscription_expiry_date) < -7) return { off: true, gym_name: u.gym.gym_name };
+  const { gym_name, phone, address, city } = u.gym;
+  const plans = u.plans.filter((p) => p.is_active).sort((a, b) => a.duration_months - b.duration_months).map(({ plan_name, duration_months, price, description }) => ({ plan_name, duration_months, price, description }));
+  return { folder: u.gym.id, slug, template: u.website.template, color: u.website.color, content: u.website.content, gym_name, phone, address, city, plans };
+}
+
+const tables = { gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs };
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 function session(user) {
@@ -376,6 +407,12 @@ async function handle(req, url, raw) {
   }
   if (path === "/auth/v1/token") return session(users.get(body().refresh_token) ?? createUser(body().refresh_token));
   if (path.startsWith("/fake-file/")) return files.get(decodeURIComponent(path.slice(11))) ?? (() => { throw fail("missing", 404); })();
+
+  const seen = path.startsWith("/storage/v1/object/public/gym_websites/") && files.get(decodeURIComponent(path.slice(26)));
+  if (seen) return seen;
+  if (path === "/rest/v1/rpc/get_gym_website") return publicWebsite(body().p_slug);
+  // Only for tests: how many days the gym's plan has left.
+  if (path === "/fake/days-left") return void (users.get(body().email).gym.subscription_expiry_date = addDays(today(), body().days));
 
   const user = userFrom(req);
   if (path === "/auth/v1/logout") return {};

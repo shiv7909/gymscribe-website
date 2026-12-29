@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Choice, Field, Select } from "@/components/ui";
+import { Button, Choice, Field, Select } from "@/components/ui";
 import { addMonths, formatDate, formatMoney, plural } from "@/lib/format";
 import type { Plan } from "@/lib/types";
 
@@ -45,14 +45,12 @@ export function PlanFields({ plans, startHint, ended, extraDays }: { plans: Plan
           value={paid} onChange={(e) => setPaid(e.target.value)}
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-control bg-surface px-4 py-3">
         <p aria-live="polite" className="num text-ink">
           Total <strong>{formatMoney(total)}</strong>
           {paid !== "" && <>, still due <strong>{formatMoney(balance)}</strong></>}
         </p>
-        <button type="button" className="min-h-11 text-sm font-bold text-primary" onClick={() => setPaid(String(total))}>
-          Paid in full
-        </button>
+        <Button variant="secondary" small onClick={() => setPaid(String(total))}>Mark as paid in full</Button>
       </div>
       {ended ? (
         <StartChoice ended={ended} months={plan?.duration_months ?? 0} />
@@ -81,7 +79,7 @@ function ExtraDaysChoice({ extraDays: { due, from, to }, onChange }: { extraDays
         <legend className="num mb-2 text-sm font-bold text-ink">
           Extra days, {formatDate(from)} to {formatDate(to)}: {formatMoney(due)}
         </legend>
-        <div className="divide-y divide-line border border-control">
+        <div className="divide-y divide-line overflow-hidden rounded-control border border-control">
           <Choice
             name="settle" value="all" checked={!concession} title={`Collect all of it, ${formatMoney(due)}`} detail="No concession."
             onChange={() => { setConcession(false); onChange(due); }}
@@ -123,7 +121,7 @@ function StartChoice({ ended, months }: { ended: Ended; months: number }) {
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-bold text-ink">Start from</legend>
-      <div className="num divide-y divide-line border border-control">
+      <div className="num divide-y divide-line overflow-hidden rounded-control border border-control">
         <Choice {...radio("today")} title={`Today, ${formatDate(ended.today)}`} detail="They took a break. The gap is not charged." />
         <Choice
           {...radio("ended")}
