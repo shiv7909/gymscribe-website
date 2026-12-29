@@ -51,7 +51,7 @@ export const getMember = cache(async (id: string): Promise<MemberDetails> => {
   const [{ data, error }, extra] = await Promise.all([
     supabase.rpc("get_member_details", { p_member_id: id }),
     // get_member_details is shared with the mobile app and doesn't return these.
-    supabase.from("member_subscriptions").select("id, kind, concession_amount, concession_date").eq("member_id", id),
+    supabase.from("member_subscriptions").select("id, kind, concession_amount, concession_date, gym_plan_id").eq("member_id", id),
   ]);
   if (error?.message.includes("MEMBER_NOT_FOUND")) notFound();
   if (error || extra.error) throw new Error((error ?? extra.error)!.message);
@@ -60,7 +60,7 @@ export const getMember = cache(async (id: string): Promise<MemberDetails> => {
   return {
     ...details,
     subscriptions: details.subscriptions.map((s) => ({
-      ...s, ...(byId.get(s.id) ?? { kind: "plan", concession_amount: 0, concession_date: null }),
+      ...s, ...(byId.get(s.id) ?? { kind: "plan", concession_amount: 0, concession_date: null, gym_plan_id: null }),
     })),
   };
 });

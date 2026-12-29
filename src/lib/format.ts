@@ -28,6 +28,12 @@ export function addMonths(date: string, months: number) {
   return new Date(Date.UTC(year, monthNumber - 1 + months, Math.min(dayOfMonth, lastDay))).toISOString().slice(0, 10);
 }
 
+/** Whole months from the start to the end of a plan. The opposite of addMonths. */
+export function monthsBetween(start: string, end: string) {
+  const [from, to] = [start, end].map((date) => date.split("-").map(Number));
+  return (to[0] - from[0]) * 12 + to[1] - from[1];
+}
+
 /** Adds days to a "YYYY-MM-DD" date. */
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);

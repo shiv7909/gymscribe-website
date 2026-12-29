@@ -243,6 +243,72 @@ test("a long gap can't be charged with a plan that would already be over", async
   await expect(dialog).toContainText("This plan would already be over.");
 });
 
+test("a wrong payment is corrected, then removed", async ({ page }) => {
+  await signIn(page);
+  await openMember(page, "Priya Patel"); // 3 months at ₹3,000, paid in full
+  const paid = page.getByRole("link", { name: /^Correct payment of/ });
+  await expect(paid).toHaveCount(1);
+  await paid.click();
+  const dialog = page.getByRole("dialog", { name: "Correct this payment" });
+  await dialog.getByLabel("Amount (₹)").fill("300");
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("₹2,700 still to collect")).toBeVisible();
+
+  await page.getByRole("link", { name: "Correct payment of ₹300" }).click();
+  await dialog.getByRole("radio", { name: /^It was never paid/ }).check();
+  await expect(dialog.getByLabel("Amount (₹)")).toBeHidden();
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(page.getByText("No payments yet.")).toBeVisible();
+  await expect(page.getByText("₹3,000 still to collect")).toBeVisible();
+});
+
+test("a wrong plan and date are corrected", async ({ page }) => {
+  await signIn(page);
+  await openMember(page, "Priya Patel");
+  await page.getByRole("link", { name: "Correct 3 Months" }).click();
+  const dialog = page.getByRole("dialog", { name: "Correct this membership" });
+  await dialog.getByLabel("Plan", { exact: true }).selectOption({ label: "1 Month, ₹1,200 for 1 month" });
+  await expect(dialog).toContainText("correct the payment first");
+  await dialog.getByLabel("Plan", { exact: true }).selectOption({ label: "6 Months, ₹5,400 for 6 months" });
+  const start = new Date().toISOString().slice(0, 10);
+  await dialog.getByLabel("Start date").fill(start);
+  const [from, to] = [start, addMonths(start, 6)].map(formatDate);
+  await expect(dialog).toContainText(`Runs ${from} to ${to}. Total ₹5,400, paid ₹3,000, due ₹2,400.`);
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(`${from} to ${to}`)).toBeVisible();
+  await expect(page.getByText("₹2,400 still to collect")).toBeVisible();
+});
+
+test("renewing early can't cut off paid days, and a renewal can be undone", async ({ page }) => {
+  await signIn(page);
+  await openMember(page, "Karthik Nair"); // 55 days left
+  const today = new Date().toISOString().slice(0, 10);
+  const end = addDays(today, 55);
+  await page.getByRole("link", { name: "Renew", exact: true }).click();
+  const renew = page.getByRole("dialog", { name: "Renew Karthik Nair" });
+  await expect(renew).toContainText(`when the current plan ends, on ${formatDate(end)}`);
+  await renew.getByRole("button", { name: "Paid in full" }).click();
+  await renew.getByLabel("Start date").fill(today);
+  await renew.getByRole("button", { name: "Renew", exact: true }).click();
+  await expect(renew).toBeVisible(); // the browser refuses the date
+  expect(await renew.getByLabel("Start date").evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
+  await renew.getByLabel("Start date").fill("");
+  await renew.getByRole("button", { name: "Renew", exact: true }).click();
+  await expect(renew).toBeHidden();
+  await expect(page.getByText(`${formatDate(end)} to`)).toBeVisible();
+
+  await page.getByRole("link", { name: /^Correct \d+ Months?$/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Correct this membership" });
+  await dialog.getByRole("radio", { name: /^They didn't renew/ }).check();
+  await expect(dialog).toContainText(`ending ${formatDate(end)}`);
+  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("55 days left")).toBeVisible();
+  await expect(page.getByText(`${formatDate(end)} to`)).toBeHidden();
+});
+
 const card = (page: Page) => page.getByLabel("Membership", { exact: true });
 async function leaveWithExtraDays(page: Page, amount?: string) {
   await page.getByRole("link", { name: "Mark as left" }).click();

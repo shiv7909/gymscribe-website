@@ -899,6 +899,15 @@ export type Database = {
           turning_age: number
         }[]
       }
+      correct_member_payment: {
+        Args: { p_amount?: number; p_payment_date?: string; p_payment_id: string; p_remove?: boolean }
+        Returns: Json
+      }
+      correct_membership: {
+        Args: { p_discount?: number; p_gym_plan_id?: string; p_start_date?: string; p_subscription_id: string }
+        Returns: Json
+      }
+      undo_renewal: { Args: { p_subscription_id: string }; Returns: Json }
       mark_member_left: {
         Args: {
           p_amount_paid?: number

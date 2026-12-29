@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { friendlyError } from "./errors";
 import { suggestedAmount } from "./extra-days";
-import { addDays, addMonths, daysLeftLabel, formatDate, formatMoney } from "./format";
+import { addDays, addMonths, daysLeftLabel, formatDate, formatMoney, monthsBetween } from "./format";
 import { countBy, lastMonths, moneySummary, renewalAdvice, sumByMonth, topNames } from "./insights";
 import { safeNext } from "./safe-next";
 import { isOwnFile, storageRef } from "./storage";
@@ -27,7 +27,10 @@ describe("plan dates", () => {
     ["2028-01-31", 1, "2028-02-29"],
     ["2026-08-31", 6, "2027-02-28"],
     ["2026-12-22", 12, "2027-12-22"],
-  ])("%s plus %i months is %s", (from, months, to) => expect(addMonths(from, months)).toBe(to));
+  ])("%s plus %i months is %s", (from, months, to) => {
+    expect(addMonths(from, months)).toBe(to);
+    expect(monthsBetween(from, to)).toBe(months);
+  });
   it("adds days across a year", () => expect(addDays("2026-12-28", 7)).toBe("2027-01-04"));
 });
 
