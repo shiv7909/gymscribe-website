@@ -7,6 +7,9 @@ import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 const RESEND_AFTER = 60;
 
+/** The one account that signs in with a password, for reviewers who can't get our emails. Unset turns it off. */
+const TEST_EMAIL = process.env.NEXT_PUBLIC_TEST_LOGIN_EMAIL?.toLowerCase();
+
 /**
  * Talks to Supabase from the browser on purpose. Sign-in limits are counted per
  * address, so sending these from the server would make all gyms share one limit.
@@ -15,6 +18,7 @@ export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [askPassword, setAskPassword] = useState(false);
   const [wait, setWait] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -64,12 +68,32 @@ export function LoginForm({ next }: { next: string }) {
       router.refresh();
     });
 
+  const checkPassword = (password: string) =>
+    run(async () => {
+      const { error } = await getBrowserSupabase().auth.signInWithPassword({ email, password });
+      if (error) {
+        return error.status === 429
+          ? "Too many tries. Wait a few minutes and try again."
+          : (error.status ?? 500) >= 500
+            ? "Couldn't sign in right now. Try again later."
+            : "That password is wrong. Check it and try again.";
+      }
+      router.replace(next);
+      router.refresh();
+    });
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (sent) return void verify(String(form.get("code")).replace(/\D/g, ""));
+    if (askPassword) return void checkPassword(String(form.get("password")));
     const address = String(form.get("email")).trim();
     setEmail(address);
+    if (TEST_EMAIL && address.toLowerCase() === TEST_EMAIL) {
+      setError(undefined);
+      setAskPassword(true);
+      return;
+    }
     void sendCode(address);
   }
 
@@ -92,6 +116,13 @@ export function LoginForm({ next }: { next: string }) {
             className="num text-xl tracking-[0.3em]"
           />
         </>
+      ) : askPassword ? (
+        <>
+          <p className="text-body">
+            Signing in as <strong className="break-all text-ink">{email}</strong>.
+          </p>
+          <Field key="password" label="Password" name="password" type="password" autoComplete="current-password" autoFocus />
+        </>
       ) : (
         <Field
           key="email"
@@ -105,8 +136,17 @@ export function LoginForm({ next }: { next: string }) {
       )}
       <FormError>{error}</FormError>
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? (sent ? "Checking…" : "Sending…") : sent ? "Sign in" : "Send code"}
+        {pending ? (sent || askPassword ? "Checking…" : "Sending…") : sent || askPassword ? "Sign in" : "Send code"}
       </Button>
+      {askPassword && (
+        <button
+          type="button"
+          className="min-h-11 text-sm font-bold text-primary"
+          onClick={() => { setAskPassword(false); setError(undefined); }}
+        >
+          Change email
+        </button>
+      )}
       {sent && (
         <div className="flex flex-wrap justify-between gap-x-4 text-sm">
           <button
