@@ -405,6 +405,11 @@ async function handle(req, url, raw) {
     if (token !== "123456") throw Object.assign(fail("Token has expired or is invalid", 403), { error_code: "otp_expired" });
     return session(users.get(email) ?? createUser(email));
   }
+  if (path === "/auth/v1/token" && query.get("grant_type") === "password") {
+    const { email, password } = body();
+    if (password !== "fake-password") throw Object.assign(fail("Invalid login credentials", 400), { error_code: "invalid_credentials" });
+    return session(users.get(email) ?? createUser(email));
+  }
   if (path === "/auth/v1/token") return session(users.get(body().refresh_token) ?? createUser(body().refresh_token));
   if (path.startsWith("/fake-file/")) return files.get(decodeURIComponent(path.slice(11))) ?? (() => { throw fail("missing", 404); })();
 

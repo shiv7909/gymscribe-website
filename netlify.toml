@@ -5,5 +5,7 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_PUBLIC_SITE_URL = "https://gymscribe.in"
+  # Razorpay's reviewers sign in to this one account with a password. Remove the line to turn that off.
+  NEXT_PUBLIC_TEST_LOGIN_EMAIL = "razorpay-test@gymscribe.in"
   # These two are meant for the browser, so finding them in the built pages is not a leak.
   SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
