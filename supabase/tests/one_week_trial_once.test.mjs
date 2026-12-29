@@ -153,3 +153,16 @@ test("nobody can read or clear the list of used trials", async () => {
   const kept = (await db.query("select string_agg(key, ' ') as k from used_trials")).rows[0].k;
   assert.doesNotMatch(kept, /9000000001|a@x/);
 });
+
+test("later made 30 days: new gyms get them once, and gyms on 7 days keep their date", async () => {
+  await go();
+  const early = await signUp("early@x.com", "9000000001");
+  await db.exec(readFileSync(new URL("../migrations/20261229000000_thirty_day_trial.sql", import.meta.url), "utf8"));
+  assert.equal((await db.query("select subscription_expiry_date - current_date as left from gym_profiles where id = $1", [early.id])).rows[0].left, 7);
+  const later = await signUp("later@x.com", "9000000002", { subscription_expiry_date: "2099-01-01" });
+  assert.deepEqual([later.left, later.tier], [30, "Trial"]);
+  await remove(later.user);
+  await pass(10);
+  assert.equal((await signUp("other@x.com", "9000000002")).left, 20);
+  await assert.rejects(as(early.user, () => db.query("select public.set_gym_trial()")), /permission denied|trigger functions/);
+});

@@ -26,7 +26,7 @@ begin
     raise exception 'WhatsApp messages are still on for the test gym.';
   end if;
 
-  -- The trial is a week. A review can take longer.
+  -- The trial is 30 days. A review can take longer.
   update public.gym_profiles set subscription_expiry_date = current_date + 90 where id = v_gym;
 
   insert into public.gym_membership_plans (gym_profile_id, plan_name, duration_months, price)

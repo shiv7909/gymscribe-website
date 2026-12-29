@@ -55,7 +55,7 @@ function write() {
   const gym = $("f-gym").value.trim();
   const size = $("f-size").value;
   const who = name && gym ? `I’m ${name} from ${gym}.` : name ? `I’m ${name}.` : gym ? `I run ${gym}.` : "";
-  const message = ["Hi,", who, size && `We have ${size} members.`, "I’d like to try GymScribe free for 7 days."].filter(Boolean).join(" ");
+  const message = ["Hi,", who, size && `We have ${size} members.`, "I’d like to try GymScribe free for 30 days."].filter(Boolean).join(" ");
   $("preview").textContent = message;
   $("text").value = message;
 }
