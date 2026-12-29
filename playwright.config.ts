@@ -7,6 +7,7 @@ const env = {
   NEXT_PUBLIC_SUPABASE_URL: BACKEND,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fake-key",
   NEXT_PUBLIC_SITE_URL: APP,
+  NEXT_PUBLIC_TEST_LOGIN_EMAIL: "razorpay-test@gymscribe.in",
 };
 
 export default defineConfig({

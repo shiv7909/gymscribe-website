@@ -62,6 +62,28 @@ test("public website: legal pages, old links and the marketer page", async ({ pa
   expect((await page.goto("/no-such-page"))?.status()).toBe(404);
 });
 
+test("only the Razorpay test email signs in with a password", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("Razorpay-Test@gymscribe.in");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password").fill("wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("That password is wrong")).toBeVisible();
+
+  await page.getByRole("button", { name: "Change email" }).click();
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Change email" }).click();
+  await page.getByLabel("Email").fill("razorpay-test@gymscribe.in");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password").fill("fake-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/dashboard");
+});
+
 test("signed-out visitors are sent to sign in, then back", async ({ page }) => {
   await page.goto("/members?status=Expired");
   await expect(page).toHaveURL(/\/login\?next=%2Fmembers%3Fstatus%3DExpired/);
