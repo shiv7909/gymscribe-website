@@ -1,0 +1,58 @@
+/* What the newer templates share. Each one's own file sets the colours, the type and the arrangement. */
+@font-face { font-family: "GS Engraved"; src: url(fonts/engraved.woff) format("woff"); font-weight: 400; font-display: swap; }
+:root { --bg: #fff; --ink: #111; --soft: #444; --panel: #fff; --line: #ccc; --field: #fff; --field-line: #777; --sheet: var(--bg); --bubble: #d8f5e3; --bubble-ink: #15382a; --focus: var(--ink); --round: 0; --pad: clamp(1.125rem, 5vw, 5rem); --display: Inter, system-ui, sans-serif; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--soft); font: 400 1.0625rem/1.6 Inter, system-ui, sans-serif; }
+#scene { background: var(--bg); }
+main { position: relative; }
+h1, h2, h3, .name, dd, .btn { font-family: var(--display); }
+h1, h2, h3, .name, address { color: var(--ink); }
+h2 { font-size: clamp(2rem, 1.3rem + 3vw, 4rem); line-height: 1.04; }
+h3 { font-size: clamp(1.25rem, 1.1rem + .7vw, 1.75rem); line-height: 1.15; }
+a { color: var(--ink); text-underline-offset: .25em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .35em; min-height: 2.75rem; padding: .5rem 1.25rem; border: 0; border-radius: var(--round); background: var(--accent); color: var(--on-accent); font-size: .9375rem; line-height: 1.2; text-decoration: none; transition: background-color .2s, color .2s, translate .2s, box-shadow .2s; }
+.btn.big { min-height: 3.5rem; padding-inline: 1.75rem; font-size: 1.0625rem; }
+.btn:active { translate: 0 1px; }
+.row { display: flex; flex-wrap: wrap; gap: .625rem; }
+.top { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; gap: 1rem; padding: .75rem var(--pad); background: color-mix(in srgb, var(--bg) 95%, transparent); }
+.name { margin-right: auto; font-size: 1.125rem; line-height: 1.15; text-decoration: none; }
+.top .btn { white-space: nowrap; }
+.top nav { display: none; } .top nav a { padding: .75rem; font-size: .9375rem; text-decoration: none; } .top nav a:hover { text-decoration: underline; }
+@media (min-width: 52rem) { .top nav { display: flex; } }
+
+.hero { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100svh; padding: 6.5rem var(--pad); }
+.under { display: grid; gap: 1.25rem; justify-items: start; } .under > p:first-child { max-width: 28rem; font-size: 1.125rem; }
+section[data-stop]:not(.hero) { display: grid; align-items: center; min-height: 125svh; padding: 7rem var(--pad); }
+.panel { position: relative; width: 100%; max-width: 33rem; }
+.text { display: grid; gap: 1rem; margin-top: 1.25rem; }
+dl { display: grid; margin-top: 1.5rem; } dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: .75rem; border-top: 1px solid var(--line); } dd { color: var(--ink); font-size: 1.5rem; }
+/* On a phone the picture is above and the words below it */
+@media (max-width: 61.99rem) { section[data-stop]:not(.hero) { align-items: end; padding-top: 46svh; } .visit[data-stop]:not(.hero) { padding-top: 38svh; } #plan button:not([aria-pressed="true"]) small { display: none; } .plans .panel .btn { width: 100%; } }
+
+.cover { position: relative; background: var(--sheet); }
+.cover > section { padding: 5.5rem var(--pad); } .cover > section + section { padding-top: 1rem; }
+.offers ul, .team ul { display: grid; gap: 1.5rem; margin-top: 2.5rem; } .offers li p, .team li p { margin-top: .5rem; }
+#offer { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1.5rem 1.25rem; }
+#offer button { min-height: 3rem; padding: .25rem 1.125rem; border: 1px solid var(--field-line); border-radius: var(--round); background: var(--field); color: var(--ink); transition: background-color .2s, color .2s; }
+#offer [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+[data-offer] { min-height: 8rem; font-size: 1.125rem; }
+#plan { display: grid; margin-block: 1.5rem; }
+#plan button { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; align-items: baseline; padding: 1rem 1.25rem; border: 0; background: none; color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+#plan b { font-family: var(--display); font-size: 1.1875rem; } #plan span { font-family: var(--display); font-size: 1.1875rem; } #plan small { grid-column: 1 / -1; color: var(--soft); font-size: .9375rem; line-height: 1.4; }
+#plan [aria-pressed="true"] small { color: inherit; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 2.5rem; } .shots img { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 1; } .shots img:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; }
+.shots img, .more img { border-radius: var(--round); }
+@media (min-width: 60rem) { .shots { grid-template-columns: 2fr 1fr 1fr; } .shots img:first-child { grid-column: auto; aspect-ratio: auto; } .shots img { min-height: 24rem; aspect-ratio: auto; } }
+.quotes { display: grid; gap: 1.5rem; margin-top: 2.5rem; } blockquote { color: var(--ink); font-size: clamp(1.25rem, 1.1rem + .7vw, 1.625rem); line-height: 1.35; } figcaption { margin-top: .75rem; }
+@media (min-width: 52rem) { .offers:not(.pick) ul, .quotes { grid-template-columns: 1fr 1fr; } .team ul { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); } }
+
+form { display: grid; gap: .875rem; margin-block: 1.5rem; }
+@media (min-width: 40rem) { form { grid-template-columns: 1fr 1fr; } form :is(label:first-of-type, output, .btn, [role]) { grid-column: 1 / -1; } }
+label { display: grid; gap: .375rem; color: var(--ink); font-weight: 500; }
+form :is(input, select) { width: 100%; min-height: 3.25rem; padding: 0 1rem; border: 1px solid var(--field-line); border-radius: min(var(--round), 1rem); background: var(--field); color: var(--ink); font-size: 1rem; font-weight: 400; }
+form output { padding: 1rem 1.125rem; border-radius: 0 1rem 1rem; background: var(--bubble); color: var(--bubble-ink); }
+.find { display: grid; gap: .625rem; padding-top: 1.25rem; border-top: 1px solid var(--line); } .find p:last-child { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; } address { font-style: normal; }
+footer { position: relative; padding: 2rem var(--pad); background: var(--sheet); font-size: .9375rem; } footer span { color: var(--ink); font-family: var(--display); }
+#shake { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.no3d #scene, .no3d #shake { display: none; }
+.moving [data-in] { opacity: 0; transition: opacity .7s; } .moving [data-in].in { opacity: 1; }

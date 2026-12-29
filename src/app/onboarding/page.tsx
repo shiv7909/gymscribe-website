@@ -20,7 +20,7 @@ export default async function OnboardingPage() {
         <Field label="Address" name="address" autoComplete="street-address" optional />
       </ActionForm>
       <form action={signOut} className="mt-6">
-        <button className="min-h-11 text-sm font-bold text-primary">Use a different email</button>
+        <button className="min-h-11 text-sm font-bold text-link">Use a different email</button>
       </form>
     </AuthPage>
   );

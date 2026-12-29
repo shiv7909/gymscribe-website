@@ -32,6 +32,9 @@ export function addMonths(date: string, months: number) {
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
 
+/** Today's date in India, where every gym is. */
+export const todayInIndia = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count.toLocaleString("en-IN")} ${count === 1 ? one : many}`;
 

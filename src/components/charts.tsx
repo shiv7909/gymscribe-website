@@ -17,7 +17,7 @@ export function RevenueChart({ data, highlight }: { data: { month: string; colle
           </span>
           <span
             aria-hidden="true"
-            className={`mx-auto block w-full max-w-14 ${!highlight || highlight.includes(month) ? "bg-primary" : "bg-control"}`}
+            className={`mx-auto block w-full max-w-14 rounded-t-[0.625rem] ${!highlight || highlight.includes(month) ? "bg-primary" : "bg-line-strong"}`}
             style={{ height: `${(collected / max) * 75}%`, minHeight: collected ? 2 : 0 }}
           />
           <span aria-hidden="true" className="absolute inset-x-0 top-full pt-2 text-center text-sm text-muted">{formatMonth(month)}</span>
@@ -30,10 +30,9 @@ export function RevenueChart({ data, highlight }: { data: { month: string; colle
 const compact = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
 const short = (value: number) => `₹${compact.format(value)}`;
 
-/** How many members fall in each group, as labelled bars that share one scale. */
+/** How many members fall in each group, as labelled bars. A full bar is everyone, so its length matches the percentage. */
 export function BarList({ data, total }: { data: { name: string; count: number }[]; total: number }) {
   if (data.length === 0) return <p className="text-muted">No members yet.</p>;
-  const max = Math.max(...data.map((d) => d.count));
   return (
     <ul className="space-y-4">
       {data.map(({ name, count }) => (
@@ -45,8 +44,8 @@ export function BarList({ data, total }: { data: { name: string; count: number }
               <span className="text-muted">({Math.round((count / total) * 100)}%)</span>
             </span>
           </div>
-          <div aria-hidden="true" className="h-3">
-            <div className="h-full bg-primary transition-colors group-hover:bg-primary-active" style={{ width: `${(count / max) * 100}%` }} />
+          <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-surface">
+            <div className="h-full rounded-full bg-primary transition-colors group-hover:bg-primary-active" style={{ width: `${(count / total) * 100}%` }} />
           </div>
         </li>
       ))}

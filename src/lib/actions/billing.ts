@@ -9,14 +9,21 @@ export type StartedPayment = Order & { email: string; phone: string };
 export type PaymentResult = "paid" | "waiting" | "refunded" | "unknown";
 
 const problems: Record<string, string> = {
-  PAYMENTS_OFF: "Paying here isn't switched on yet. Ask us on WhatsApp and we'll renew your plan.",
+  PAYMENTS_OFF: "Paying here isn't switched on yet. Ask us on WhatsApp and we'll help you.",
+  ALREADY_BOUGHT: "Your website is already paid for. Reload this page.",
+  PLAN_ENDED: "Your GymScribe plan has ended. Renew it first, then buy your website.",
+  YEARLY_NEEDED: "The website is for gyms on the 12-month plan. Reload this page to see the price with 12 months.",
+  YEARLY_ALREADY: "You already have the 12-month plan, so you only pay for the website. Reload this page to see the new price.",
   PLAN_NOT_FOUND: "That plan is no longer available. Reload the page and choose another one.",
   TOO_MANY_TRIES: "You've started a lot of payments in the last hour. Try again later, or ask us on WhatsApp.",
 };
 
-export async function startPayment(planId: string): Promise<{ error: string } | StartedPayment> {
+/** What is being paid for. The price is decided by our server. */
+export type PayFor = { plan_id: string } | { product: "website" | "both" };
+
+export async function startPayment(item: PayFor): Promise<{ error: string } | StartedPayment> {
   const [supabase, user, gym] = await Promise.all([getSupabase(), getUser(), getGymProfile()]);
-  const { data, error } = await supabase.functions.invoke<Order>("razorpay", { body: { action: "order", plan_id: planId } });
+  const { data, error } = await supabase.functions.invoke<Order>("razorpay", { body: { ...item, action: "order" } });
   if (error || !data) {
     const code = await (error?.context as Response | undefined)?.json?.().then((b) => b?.error, () => undefined);
     return { error: problems[code] ?? "Couldn't start the payment. You haven't been charged. Try again." };

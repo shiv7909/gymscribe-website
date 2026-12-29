@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChatLink } from "@/components/chat-link";
-import { Badge, ButtonLink, Card, PageHeader, textLinkClass } from "@/components/ui";
+import { RenewButton } from "@/components/renew-button";
+import { Badge, ButtonLink, Card, daysTone, PageHeader, textLinkClass } from "@/components/ui";
 import { requireGym } from "@/lib/data/gym";
 import { getDashboard, listExpiring } from "@/lib/data/members";
 import { daysLeftLabel, formatMoney, plural } from "@/lib/format";
@@ -26,32 +27,32 @@ export default async function DashboardPage() {
         <ButtonLink href="/members/new" off={gym.is_expired} className="max-md:hidden">Add member</ButtonLink>
       </PageHeader>
 
-      <section aria-label="Overview" className="on-dark grid bg-hero text-white lg:grid-cols-[1.2fr_2fr]">
-        <Link href="/members" className="p-6 hover:bg-hero-raised lg:p-8">
+      <section aria-label="Overview" className="on-dark gym-panel grid gap-3 overflow-hidden rounded-card border border-line p-3 text-white lg:min-h-80 lg:grid-cols-[1fr_2fr] lg:items-end lg:p-4">
+        <Link href="/members" className="rounded-[1.125rem] px-4 pt-4 pb-3 transition-colors hover:bg-white/5 lg:p-5">
           <span className="block text-sm text-hero-muted">Members</span>
-          <span className="num mt-1 block text-5xl font-bold">{stats.total_members.toLocaleString("en-IN")}</span>
+          <span className="num mt-1 block text-[2.75rem] leading-none font-light tracking-tight lg:text-6xl">{stats.total_members.toLocaleString("en-IN")}</span>
           <span className="mt-2 block text-sm">{stats.running_plan_members.toLocaleString("en-IN")} with a running plan</span>
         </Link>
-        <div className="grid border-t border-white/15 sm:grid-cols-3 lg:border-t-0 lg:border-l">
+        <div className="grid gap-2 sm:grid-cols-3">
           {[
             ["Collected this month", stats.collected_this_month, "All payments", "/insights"],
             ["Pending", stats.total_pending, plural(stats.pending_members, "member"), "/renewals?view=pending"],
             ["Pending, left gym", stats.inactive_pending, plural(stats.inactive_pending_members, "member"), "/renewals?view=inactive-pending"],
           ].map(([label, value, note, href]) => (
-            <Link key={label} href={String(href)} className="border-white/15 px-6 py-4 not-first:border-t sm:py-6 hover:bg-hero-raised sm:not-first:border-t-0 sm:not-first:border-l lg:py-8">
+            <Link key={label} href={String(href)} className="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-[1.125rem] border border-white/10 bg-page/85 px-4 py-2.5 transition sm:block sm:p-4 duration-300 ease-glide hover:-translate-y-0.5 hover:bg-hero-raised/90 lg:p-5">
               <span className="block text-sm text-hero-muted">{label}</span>
-              <span className="num mt-2 block text-2xl font-bold">{formatMoney(Number(value))}</span>
-              <span className="mt-1 block text-sm">{note}</span>
+              <span className="num row-span-2 block text-xl font-normal sm:mt-2 sm:text-2xl">{formatMoney(Number(value))}</span>
+              <span className="col-start-1 row-start-2 block text-sm sm:mt-1">{note}</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section aria-label="Plans ending" className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Plans ending" className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {due.map(({ label, value, note, href, tone }) => (
-          <Link key={href} href={href} className="border border-line p-5 hover:border-ink">
+          <Link key={href} href={href} className="rounded-card border border-line bg-panel p-4 transition lg:p-5 duration-300 ease-glide hover:-translate-y-0.5 hover:border-line-strong hover:bg-raised">
             <span className="block text-sm font-bold text-ink">{label}</span>
-            <span className={`num mt-3 block text-4xl font-bold ${value ? tone : "text-muted"}`}>{value}</span>
+            <span className={`num mt-2 block text-[2rem] leading-tight font-light tracking-tight lg:text-4xl ${value ? tone : "text-muted"}`}>{value}</span>
             <span className="mt-1 block text-sm text-muted">{note}</span>
           </Link>
         ))}
@@ -59,7 +60,7 @@ export default async function DashboardPage() {
 
       <Card
         title="Ending in the next 7 days"
-        className="mt-4"
+        className="mt-3"
         action={expiring.length > SHOWN && (
           <Link href="/renewals" className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>
             See all {expiring.length}
@@ -71,13 +72,19 @@ export default async function DashboardPage() {
         ) : (
           <ul className="divide-y divide-line border-t border-line">
             {expiring.slice(0, SHOWN).map((row) => (
-              <li key={row.member_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                <div className="min-w-0 grow">
-                  <Link href={`/members/${row.member_id}`} className="font-bold break-words text-ink hover:text-primary">{row.member_name}</Link>
-                  <p className="text-sm text-muted">{row.plan_name}</p>
+              <li key={row.member_id} className="grid gap-x-6 gap-y-3 py-4 sm:grid-cols-[1fr_auto] sm:items-center sm:py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Link href={`/members/${row.member_id}`} className="font-bold break-words text-ink hover:text-link">{row.member_name}</Link>
+                    <Badge tone={daysTone(row.days_remaining)}>{daysLeftLabel(row.days_remaining)}</Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted">{row.plan_name}</p>
+                  {row.pending_amount > 0 && <p className="num mt-1 text-sm font-bold text-warn">{formatMoney(row.pending_amount)} due</p>}
                 </div>
-                <Badge tone={row.days_remaining === 0 ? "bad" : "warn"}>{daysLeftLabel(row.days_remaining)}</Badge>
-                <ChatLink name={row.member_name} phone={row.member_phone} />
+                <div className="flex flex-wrap gap-3">
+                  <ChatLink name={row.member_name} phone={row.member_phone} />
+                  <RenewButton memberId={row.member_id} name={row.member_name} pending={row.pending_amount} off={gym.is_expired} />
+                </div>
               </li>
             ))}
           </ul>

@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireGym } from "@/lib/data/gym";
 import { SUPABASE_URL } from "@/lib/env";
 import { friendlyError } from "@/lib/errors";
 import { amount, text } from "@/lib/form";
+import { AFTER_SETUP, safeNext } from "@/lib/safe-next";
 import { isOwnFile } from "@/lib/storage";
 import { getSupabase, getUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -24,7 +26,10 @@ export async function createGym(form: FormData): Promise<ActionResult> {
   });
   if (error) return { error: friendlyError(error) };
   refresh();
-  return { href: "/dashboard" };
+  const store = await cookies();
+  const next = safeNext(store.get(AFTER_SETUP)?.value);
+  store.delete(AFTER_SETUP);
+  return { href: next };
 }
 
 export async function updateGym(form: FormData): Promise<ActionResult> {
@@ -144,6 +149,7 @@ export async function deleteAccount(form: FormData): Promise<ActionResult> {
       ["members", id],
       ["members", `members/${id}`],
       ["gym_branding", id],
+      ["gym_websites", id],
     ]) {
       const files = supabase.storage.from(bucket);
       for (;;) {

@@ -13,6 +13,7 @@ const goTo: Record<string, [path: string, label: string]> = {
   m: ["/members", "Go to Members"],
   r: ["/renewals", "Go to Renewals"],
   i: ["/insights", "Go to Reports"],
+  w: ["/website", "Go to Website"],
   n: ["/members/new", "Add a member"],
 };
 
@@ -71,7 +72,7 @@ export function Shortcuts() {
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="flex min-h-11 w-full items-center gap-3 px-6 text-left text-sm text-muted hover:text-ink max-lg:hidden"
+        className="flex min-h-11 w-full items-center gap-3 px-7 text-left text-sm text-muted hover:text-ink max-lg:hidden"
       >
         <Keyboard size={18} aria-hidden="true" />
         Keyboard shortcuts
@@ -79,7 +80,7 @@ export function Shortcuts() {
       <dialog
         ref={ref}
         aria-labelledby="shortcuts-title"
-        className="m-auto w-[min(100%-2rem,26rem)] border border-line bg-white p-6 text-body backdrop:bg-hero/60"
+        className="m-auto w-[min(100%-2rem,26rem)] rounded-card border border-line-strong/60 bg-raised p-6 text-body shadow-float backdrop:bg-hero/70"
       >
         <h2 id="shortcuts-title" className="mb-4 text-xl">Keyboard shortcuts</h2>
         <dl className="mb-6 divide-y divide-line text-sm">
@@ -88,7 +89,7 @@ export function Shortcuts() {
               <div key={key} className="flex items-center justify-between py-2">
                 <dt className="font-normal">{label}</dt>
                 <dd>
-                  <kbd className="inline-block min-w-8 border border-line-strong px-2 py-1 text-center font-sans font-bold text-ink">
+                  <kbd className="inline-block min-w-8 rounded-[0.5rem] border border-line-strong px-2 py-1 text-center font-sans font-bold text-ink">
                     {key}
                   </kbd>
                 </dd>

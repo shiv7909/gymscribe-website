@@ -54,7 +54,7 @@ export function MemberSearch() {
           clearTimeout(timer.current);
           timer.current = setTimeout(() => search(q), 300);
         }}
-        className="min-h-12 w-full border border-control bg-white pr-4 pl-12 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-1 focus:-outline-offset-2 focus:outline-ink"
+        className="min-h-12 w-full rounded-full border border-control bg-panel pr-4 pl-12 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-1 focus:-outline-offset-2 focus:outline-ink"
       />
     </form>
   );

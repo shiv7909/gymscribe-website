@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MemberSearch } from "@/components/member-search";
-import { Avatar, Badge, ButtonLink, EmptyState, PageHeader, statusTone } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, daysTone, EmptyState, PageHeader, statusTone } from "@/components/ui";
 import { signUrls } from "@/lib/data/files";
 import { requireGym } from "@/lib/data/gym";
 import { listMembers, PAGE_SIZE } from "@/lib/data/members";
@@ -68,7 +68,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
         <>
           <ul className="space-y-2 md:hidden">
             {members.map((m) => (
-              <li key={m.member_id} className="relative flex items-center gap-4 border border-line p-4">
+              <li key={m.member_id} className="relative flex items-center gap-x-4 gap-y-2 rounded-card max-[23rem]:flex-wrap border border-line bg-panel p-4">
                 <Avatar name={m.name} src={photos.get(m.profile_url ?? "")} size={44} />
                 <div className="min-w-0 grow">
                   <Link href={`/members/${m.member_id}`} className="font-bold break-words text-ink after:absolute after:inset-0">{m.name}</Link>
@@ -80,8 +80,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
             ))}
           </ul>
 
-          <table className="w-full border border-line text-left text-sm max-md:hidden">
-            <thead className="bg-surface text-ink">
+          <div className="overflow-hidden rounded-card border border-line bg-panel max-md:hidden">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3">Name</th>
                 <th scope="col" className="px-4 py-3 max-lg:hidden">Phone</th>
@@ -93,7 +94,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
             </thead>
             <tbody className="divide-y divide-line">
               {members.map((m) => (
-                <tr key={m.member_id} className="relative hover:bg-surface">
+                <tr key={m.member_id} className="relative transition-colors hover:bg-raised">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar name={m.name} src={photos.get(m.profile_url ?? "")} />
@@ -111,6 +112,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
               ))}
             </tbody>
           </table>
+          </div>
 
           {pages > 1 && (
             <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-4">
@@ -127,4 +129,4 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
 
 const rowLabel = (status: string, days: number | null) => (status === "Inactive" ? statusLabel(status) : daysLeftLabel(days));
 const rowTone = (status: string, days: number | null) =>
-  status === "Active" && days !== null && days <= 3 ? "warn" : statusTone(status);
+  status === "Active" && days !== null ? daysTone(days) : statusTone(status);

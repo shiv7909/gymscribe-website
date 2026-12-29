@@ -5,17 +5,17 @@ import { initial } from "@/lib/format";
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
 
 const variants = {
-  primary: "bg-primary text-white hover:bg-primary-active disabled:bg-disabled disabled:text-muted",
+  primary: "bg-primary text-white hover:bg-primary-active shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] disabled:shadow-none disabled:bg-disabled disabled:text-muted",
   secondary:
-    "border border-line-strong bg-white text-ink hover:border-ink disabled:text-muted disabled:hover:border-line-strong",
-  danger: "bg-bad text-white hover:bg-bad-active disabled:bg-disabled disabled:text-muted",
+    "border border-line-strong text-ink hover:border-ink hover:bg-surface disabled:bg-transparent disabled:text-muted disabled:hover:border-line-strong",
+  danger: "bg-bad text-white hover:bg-bad/80 disabled:bg-disabled disabled:text-muted",
   onDark: "border border-white/40 text-white hover:border-white disabled:border-white/20 disabled:text-hero-muted",
 };
 type Variant = keyof typeof variants;
 
 export const buttonClass = (variant: Variant = "primary", small = false) =>
   cx(
-    "inline-flex items-center justify-center gap-2 text-sm font-bold tracking-[0.5px] whitespace-nowrap transition-colors",
+    "inline-flex items-center justify-center gap-2 rounded-full text-sm font-bold whitespace-nowrap transition duration-300 ease-glide enabled:active:scale-[0.97]",
     small ? "min-h-11 px-4" : "min-h-12 px-6",
     variants[variant],
   );
@@ -34,7 +34,7 @@ export const ButtonLink = ({ variant, small, className, off, ...props }: Compone
     <Link {...props} className={cx(buttonClass(variant, small), className as string)} />
   );
 
-export const textLinkClass = "font-bold text-primary underline-offset-4 hover:underline";
+export const textLinkClass = "font-bold text-link underline-offset-4 hover:underline";
 
 export function PageHeader({
   title,
@@ -59,7 +59,7 @@ export function PageHeader({
             {back.label}
           </Link>
         )}
-        <h1 className="text-2xl leading-tight break-words lg:text-[32px]">{title}</h1>
+        <h1 className="text-2xl leading-tight font-light tracking-tight break-words lg:text-[2rem]">{title}</h1>
         {description && <p className="mt-1 text-muted">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-3">{children}</div>}
@@ -73,16 +73,16 @@ export function Card({
   className,
   children,
 }: {
-  title?: string;
+  title?: ReactNode;
   action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className={cx("min-w-0 border border-line bg-white p-5 lg:p-6", className)}>
+    <section className={cx("min-w-0 rounded-card border border-line bg-panel p-5 lg:p-7", className)}>
       {title && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg">{title}</h2>
+          <h2 className="text-lg font-normal">{title}</h2>
           {action}
         </div>
       )}
@@ -100,10 +100,13 @@ const tones = {
 export type Tone = keyof typeof tones;
 
 export const Badge = ({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={cx("inline-block px-2 py-1 text-xs font-bold whitespace-nowrap", tones[tone])}>
+  <span className={cx("inline-block rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap", tones[tone])}>
     {children}
   </span>
 );
+
+/** The same colour for the same number of days left, on every page. */
+export const daysTone = (days: number): Tone => (days <= 0 ? "bad" : days <= 7 ? "warn" : "good");
 
 export const statusTone = (status: string): Tone =>
   ({ Active: "good", Expired: "bad", Paid: "good", Partial: "warn", Pending: "warn", Overdue: "bad" } as const)[
@@ -123,7 +126,7 @@ export function Avatar({ name, src, size = 40 }: { name: string; src?: string | 
     <span
       aria-hidden="true"
       style={style}
-      className="inline-flex shrink-0 items-center justify-center rounded-[50%] bg-primary-tint font-bold text-primary-active"
+      className="inline-flex shrink-0 items-center justify-center rounded-[50%] bg-primary-tint font-bold text-link"
     >
       {initial(name)}
     </span>
@@ -143,7 +146,7 @@ export function EmptyState({
   heading?: "h1" | "h2";
 }) {
   return (
-    <div className="border border-line px-6 py-14 text-center">
+    <div className="rounded-card border border-line bg-panel px-6 py-14 text-center">
       <Heading className="text-lg">{title}</Heading>
       {children && <p className="mx-auto mt-2 max-w-md text-muted">{children}</p>}
       {action && <div className="mt-6">{action}</div>}
@@ -165,7 +168,7 @@ export function DataList({ rows }: { rows: [label: string, value: ReactNode][] }
 }
 
 const control =
-  "min-h-12 w-full border border-control bg-white px-3 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-1 focus:-outline-offset-2 focus:outline-ink";
+  "min-h-12 w-full rounded-control border border-control bg-field px-4 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-1 focus:-outline-offset-2 focus:outline-ink transition-colors";
 
 type FieldProps = { label: string; hint?: string; optional?: boolean };
 
@@ -235,7 +238,7 @@ export function Select({ label, hint, optional, ...props }: FieldProps & Compone
 /** One radio button with a title and a short explanation. */
 export const Choice = ({ title, detail, ...props }: Omit<ComponentProps<"input">, "title"> & { title: string; detail: ReactNode }) => (
   <label className={cx("flex gap-3 px-4 py-3", props.disabled ? "text-muted" : "cursor-pointer text-ink hover:bg-surface")}>
-    <input type="radio" {...props} className="mt-1 size-4 shrink-0 accent-primary" />
+    <input type="radio" {...props} className="mt-1 size-4 shrink-0 accent-link" />
     <span>
       <span className="block font-bold">{title}</span>
       <span className="block text-sm font-normal text-muted">{detail}</span>
@@ -244,7 +247,7 @@ export const Choice = ({ title, detail, ...props }: Omit<ComponentProps<"input">
 );
 
 export const FormError = ({ children }: { children?: ReactNode }) => (
-  <p role="alert" className={children ? "border-l-4 border-bad bg-bad-tint px-4 py-3 text-sm font-normal text-ink" : "sr-only"}>
+  <p role="alert" className={children ? "rounded-control bg-bad-tint px-4 py-3 text-sm font-normal text-ink" : "sr-only"}>
     {children}
   </p>
 );

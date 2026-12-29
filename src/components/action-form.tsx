@@ -67,7 +67,8 @@ export function ActionForm({
     <form onSubmit={submit} className={className} aria-busy={pending}>
       {children}
       <FormError>{error}</FormError>
-      <div className="flex flex-wrap gap-3 pt-1">
+      {/* In a long dialog the buttons stay in sight at the bottom. The margins cancel the dialog's own padding. */}
+      <div className="flex flex-wrap gap-3 pt-1 in-[dialog]:sticky in-[dialog]:bottom-0 in-[dialog]:z-10 in-[dialog]:-mx-5 in-[dialog]:-mb-5 in-[dialog]:bg-raised in-[dialog]:px-5 in-[dialog]:pt-3 in-[dialog]:pb-5 sm:in-[dialog]:-mx-6 sm:in-[dialog]:-mb-6 sm:in-[dialog]:px-6 sm:in-[dialog]:pb-6">
         <Button type="submit" variant={variant} disabled={pending} className="max-sm:grow">
           {pending ? pendingLabel : submitLabel}
         </Button>

@@ -19,7 +19,7 @@ export function Receipt({
 }) {
   const address = [gym.address, gym.city].filter(Boolean).join(", ");
   return (
-    <article aria-label={`Receipt ${number}`} className="border border-line border-t-4 border-t-primary bg-white p-5 [print-color-adjust:exact] sm:p-10 print:border-x-0 print:border-b-0 print:p-0 print:pt-8">
+    <article aria-label={`Receipt ${number}`} className="paper overflow-hidden rounded-card border-t-8 border-t-primary p-5 shadow-float [print-color-adjust:exact] sm:p-10 print:rounded-none print:border-t-4 print:p-0 print:shadow-none print:pt-8">
       <header className="flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
           {logo && <img src={logo} alt="" className="mb-4 max-h-16 max-w-48 object-contain" />}

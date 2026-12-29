@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { cleanContent, COLORS, filesOf, instagramName, KINDS, mapLink, slugFrom, TEMPLATES, typedSlug, videoLink } from "./content";
+import { samples } from "./samples";
+import { gymSite, render, sitePlans, type WebsiteRow } from "./site";
+
+const base = "https://x.supabase.co";
+const row = (more: Partial<WebsiteRow> = {}): WebsiteRow => ({
+  folder: "gym1", slug: "balaji", template: "iron", color: 0, content: {}, gym_name: "Balaji Power Gym", phone: "+91 90000 12345",
+  address: "42 Example Street", city: "Pune", plans: [], ...more,
+});
+const live = (more: Partial<WebsiteRow> = {}) => render(gymSite(row(more), base, "live"));
+const all = TEMPLATES;
+const plan = (plan_name: string, duration_months: number, price: number) => ({ plan_name, duration_months, price, description: null });
+
+describe("a gym's website", () => {
+  it.each(all)("%s: a brand new site shows only what is true, and nothing from the samples", (template) => {
+    const page = live({ template, plans: [plan("1 Month", 1, 1500)] });
+    for (const words of ["Balaji Power Gym", "42 Example Street", "1 Month", "₹1,500", "tel:+919000012345"]) expect(page).toContain(words);
+    const s = samples[template];
+    for (const words of [s.gym, s.address.split("\n")[0], ...s.reviews.map((r) => r.text), ...s.coaches.map((c) => c.title), "/img/"]) expect(page).not.toContain(words);
+    for (const words of ["free", "sample", "noindex", "undefined", "[object", "null"]) expect(page.toLowerCase()).not.toContain(words);
+  });
+
+  it.each(all)("%s: what an owner types can't become code", (template) => {
+    const evil = `"><script>alert(1)</script><img src=x onerror=alert(1)>'`;
+    const pair = [{ title: evil, text: evil }];
+    const page = live({
+      template, gym_name: evil, address: evil, city: evil, plans: [{ ...plan(evil, 3, 1), description: evil }],
+      content: { headline: evil, intro: evil, about_title: evil, about: evil, facts: pair, offers: pair, week: [evil], reviews: pair, coaches: pair, address: evil, hours: evil, sunday: evil, ladies: evil, who: evil, deal: evil, deal_until: evil, has: [evil], machines: evil, joining: evil, training: evil, results: [{ title: evil, text: evil, photo: evil }], awards: [{ title: evil, text: evil, photo: evil }], owner: { title: evil, text: evil, photo: evil }, has_more: evil, includes: evil, rules: evil, store: evil, map: "javascript:alert(1)", instagram: evil, youtube: "javascript:alert(1)", photos: ["../x.jpg", evil], logo: evil },
+    });
+    expect(page).not.toMatch(/<script>|<img src=x|javascript:/);
+    expect(page.match(/<\/script>/g)).toHaveLength(2); // the page's own two
+  });
+
+  it("offers every template once, with buttons that can be read in every colour", () => {
+    expect(KINDS.flatMap((k) => k.templates.map(([t]) => t)).sort()).toEqual([...TEMPLATES].sort());
+    const light = (hex: string) => {
+      const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const [template, colors] of Object.entries(COLORS)) for (const [name, main, on] of colors) {
+      const [low, high] = [light(main), light(on)].sort((a, b) => a - b);
+      expect((high + 0.05) / (low + 0.05), `${template} ${name}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("copes with content of any shape", () => {
+    for (const content of [null, "x", 5, [], { offers: "x", reviews: [null, 5, { text: 7 }], week: {}, photos: [{}], trial: "yes" }]) {
+      expect(cleanContent(content)).toEqual(cleanContent({}));
+      expect(live({ content })).toContain("Balaji Power Gym");
+    }
+    expect(live({ template: "nope", color: 77 })).toContain("iron.css");
+  });
+
+  it("uses the gym's own photos and links", () => {
+    const page = live({ content: { photos: ["photo_1.jpg"], logo: "logo_1.png", instagram: "@iron.temple", map: "https://maps.app.goo.gl/abc", trial: true } });
+    for (const words of [`${base}/storage/v1/object/public/gym_websites/gym1/photo_1.jpg`, "logo_1.png", "https://www.instagram.com/iron.temple/", "https://maps.app.goo.gl/abc", "Book a free trial"]) expect(page).toContain(words);
+  });
+
+  it.each(all)("%s: shows what makes this gym different", (template) => {
+    const content = {
+      has: ["Parking", "AC", "Helicopter"], machines: "Dumbbells up to 50 kg, 6 squat racks\n8 treadmills", joining: "₹500, only once", training: "From ₹5,000 a month", who: "all",
+      hours: "5 am to 10 pm", sunday: "Closed", ladies: "11 am to 3 pm", deal: "Diwali offer", deal_until: "2999-01-31", week: ["6 am Yoga"], facts: [{ title: "Members", text: "350" }, { title: "Open since", text: "2016" }],
+      coaches: [{ title: "Ravi", text: "Strength", photo: "photo_7.jpg" }, { title: "Asha", text: "Yoga", photo: "https://evil.example/x.jpg" }], results: [{ title: "Kiran", text: "Lost 14 kg", photo: "photo_8.jpg" }],
+    };
+    const page = live({ template, content, plans: [plan("1 Month", 1, 1500)] });
+    for (const words of ["<li>AC</li><li>Parking</li>", "<li>6 squat racks</li><li>8 treadmills</li>", "₹500, only once", "From ₹5,000 a month", "Men and women", "5 am to 10 pm", "Closed", "11 am to 3 pm", "Diwali offer", "31 Jan 2999", "Yoga", "350", "gym1/photo_7.jpg", "gym1/photo_8.jpg", "Lost 14 kg"]) expect(page).toContain(words);
+    for (const words of ["Helicopter", "evil.example", 'data-count="2016"']) expect(page).not.toContain(words);
+    expect(live({ template, content: { ...content, deal_until: "2020-01-31" } })).not.toContain("Diwali offer");
+  });
+
+  it.each(all)("%s: shows achievements, supplements, rules, the owner and a map", (template) => {
+    const content = {
+      owner: { title: "Raghav", text: "Ask me", photo: "photo_1.jpg" }, awards: [{ title: "Mr. Telangana", photo: "photo_2.jpg" }, { title: "", photo: "photo_3.jpg" }, { title: "", photo: "" }],
+      results: [{ photo: "photo_4.jpg" }], has: ["AC"], has_more: "Sauna, ac, Boxing ring", includes: "Zumba, Diet plan", rules: "Bring a towel, please\nNo refunds", store: "Whey protein",
+    };
+    const page = live({ template, content, plans: [plan("1 Month", 1, 1500)] });
+    for (const words of ["Ask me", "Raghav", "Our achievements", "Mr. Telangana", "photo_3.jpg", "photo_4.jpg", "<li>AC</li><li>Sauna</li><li>Boxing ring</li>", "All plans include", "<li>Zumba</li><li>Diet plan</li>", "<li>Bring a towel, please</li><li>No refunds</li>", "Whey protein", "https://wa.me/919000012345?text=", "https://www.google.com/maps?q=Balaji%20Power%20Gym"]) expect(page).toContain(words);
+    expect(page).not.toContain("<h3></h3>");
+    expect(live({ template, content: { ...content, show_map: false } })).not.toContain("<iframe");
+    for (const words of ["Our achievements", "Supplements", "Gym rules", "All plans include"]) expect(live({ template })).not.toContain(words);
+  });
+
+  it("keeps every photo that is in use", () => {
+    expect(filesOf(cleanContent({ photos: ["photo_1.jpg"], logo: "logo_1.png", coaches: [{ title: "A", photo: "photo_2.jpg" }, { title: "B" }], results: [{ title: "C", photo: "photo_3.jpg" }], awards: [{ photo: "photo_4.jpg" }], owner: { photo: "photo_5.jpg" } })).sort()).toEqual(["logo_1.png", "photo_1.jpg", "photo_2.jpg", "photo_3.jpg", "photo_4.jpg", "photo_5.jpg"]);
+  });
+
+  it("marks one plan as the lowest price a month", () => {
+    const best = (...plans: ReturnType<typeof plan>[]) => sitePlans(plans).filter((p) => p.best).map((p) => p.name);
+    expect(best(plan("1", 1, 1000), plan("3", 3, 2700), plan("12", 12, 9600))).toEqual(["12"]);
+    expect(best(plan("a", 3, 300), plan("b", 6, 600))).toEqual(["a"]);
+    expect(best(plan("1", 1, 100), plan("3", 3, 900))).toEqual([]);
+    expect(best(plan("12", 12, 9600))).toEqual([]);
+  });
+
+  it("only takes links to the places they say", () => {
+    for (const bad of ["https://evil.com/maps", "https://google.com.evil.com", "http://maps.google.com/x", "https://a@google.com/x"]) expect(mapLink(bad)).toBe("");
+    expect(videoLink("youtu.be/abc")).toBe("https://youtu.be/abc");
+    expect([instagramName("https://www.instagram.com/iron.temple/?hl=en"), instagramName("a b")]).toEqual(["iron.temple", ""]);
+  });
+
+  it("makes addresses", () => {
+    expect([slugFrom("Balaji Power Gym"), slugFrom("जिम"), typedSlug("Iron Temple_K!")]).toEqual(["balajipowergym", "", "iron-templek"]);
+  });
+});

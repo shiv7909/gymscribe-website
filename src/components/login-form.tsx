@@ -141,7 +141,7 @@ export function LoginForm({ next }: { next: string }) {
       {askPassword && (
         <button
           type="button"
-          className="min-h-11 text-sm font-bold text-primary"
+          className="min-h-11 text-sm font-bold text-link"
           onClick={() => { setAskPassword(false); setError(undefined); }}
         >
           Change email
@@ -151,7 +151,7 @@ export function LoginForm({ next }: { next: string }) {
         <div className="flex flex-wrap justify-between gap-x-4 text-sm">
           <button
             type="button"
-            className="min-h-11 font-bold text-primary"
+            className="min-h-11 font-bold text-link"
             onClick={() => { setSent(false); setError(undefined); }}
           >
             Change email
@@ -159,7 +159,7 @@ export function LoginForm({ next }: { next: string }) {
           <button
             type="button"
             disabled={wait > 0 || pending}
-            className="num min-h-11 font-bold text-primary disabled:font-normal disabled:text-muted"
+            className="num min-h-11 font-bold text-link disabled:font-normal disabled:text-muted"
             onClick={() => sendCode(email)}
           >
             {wait > 0 ? `Send again in ${wait}s` : "Send again"}

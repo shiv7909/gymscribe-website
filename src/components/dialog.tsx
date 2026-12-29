@@ -31,11 +31,11 @@ export function Dialog({ title, closeHref, children }: { title: string; closeHre
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close();
       }}
-      className="m-auto max-h-[90dvh] w-[min(100%-2rem,32rem)] overflow-y-auto border border-line bg-white p-0 text-body backdrop:bg-hero/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-none"
+      className="m-auto max-h-[90dvh] w-[min(100%-2rem,32rem)] scroll-pb-24 overflow-y-auto rounded-card border border-line-strong/60 bg-raised p-0 text-body shadow-float backdrop:bg-hero/70 max-sm:mb-3 max-sm:w-[calc(100%-1.5rem)] max-sm:max-w-none"
     >
       <div className="p-5 sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="pt-2 text-xl">
+          <h2 id={titleId} className="pt-2 text-xl font-normal">
             {title}
           </h2>
           <button

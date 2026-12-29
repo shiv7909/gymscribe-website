@@ -1,39 +1,111 @@
 @import "tailwindcss";
 
-/* Values from the GymScribe design system (DESIGN.md in the mobile app). */
+/* The same dark gym as the public website (public/styles.css). The white theme is below. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
+  --color-page: #131920;
+  --color-panel: #1b232d;
+  --color-raised: #222c37;
   --color-primary: #1c69d4;
-  --color-primary-active: #0653b6;
-  --color-primary-tint: #e8f0fb;
-  --color-disabled: #d6d6d6;
-  --color-ink: #262626;
-  --color-body: #3c3c3c;
-  --color-muted: #6b6b6b;
-  --color-line: #e6e6e6;
-  --color-line-strong: #cccccc;
-  --color-control: #8a8a8a;
-  --color-surface: #f7f7f7;
-  --color-hero: #1a2129;
-  --color-hero-raised: #262e38;
-  --color-hero-muted: #b4bcc6;
-  --color-good: #15803d;
-  --color-good-active: #166534;
-  --color-good-tint: #e8f3ec;
-  --color-warn: #b45309;
-  --color-warn-tint: #fdf3e2;
-  --color-bad: #dc2626;
-  --color-bad-active: #b91c1c;
-  --color-bad-tint: #fdecec;
+  --color-primary-active: #2270dc;
+  --color-primary-tint: #1d3557;
+  --color-link: #86b8ff;
+  --color-disabled: #36424f;
+  --color-ink: #f3f6f9;
+  --color-body: #c3ccd6;
+  --color-muted: #9eabb8;
+  --color-line: #2f3b48;
+  --color-line-strong: #566473;
+  --color-control: #7b8896;
+  --color-field: #131920;
+  --color-surface: #293441;
+  --color-hero: #0d1217;
+  --color-hero-raised: #293441;
+  --color-hero-muted: #b9c4cf;
+  --color-good: #7ddba0;
+  --color-good-active: #8be3ab;
+  --color-good-tint: #1b3a2d;
+  --color-warn: #f5bd6b;
+  --color-warn-tint: #3d2f1a;
+  --color-bad: #c93a40;
+  --color-bad-active: #ff9d9d;
+  --color-bad-tint: #43252a;
   --radius-*: initial;
+  --radius-control: 0.875rem;
+  --radius-card: 1.5rem;
   --shadow-*: initial;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --shadow-float: 0 1.5rem 3rem -1rem rgb(5 9 14 / 0.7);
+  --font-sans: var(--font-lexend), system-ui, sans-serif;
+  --font-weight-bold: 500;
+  --default-transition-duration: 250ms;
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-enter: enter 600ms var(--ease-glide) backwards;
 }
 
+/* The white theme. data-theme is set in src/lib/theme.ts. */
+[data-theme="light"] {
+  --color-page: #f3f6f9;
+  --color-panel: #ffffff;
+  --color-raised: #ffffff;
+  --color-primary-active: #1857b3;
+  --color-primary-tint: #dfeafb;
+  --color-link: #1557b8;
+  --color-disabled: #d5dce4;
+  --color-ink: #131920;
+  --color-body: #3b4550;
+  --color-muted: #5b6774;
+  --color-line: #dde4eb;
+  --color-line-strong: #8f9caa;
+  --color-surface: #e9eef3;
+  --color-field: #ffffff;
+  --color-good: #178048;
+  --color-good-active: #11683a;
+  --color-good-tint: #dcf5e5;
+  --color-warn: #8a5200;
+  --color-warn-tint: #fdeccd;
+  --color-bad-active: #b3262d;
+  --color-bad-tint: #fde3e3;
+  --shadow-float: 0 1.25rem 2.5rem -1rem rgb(19 25 32 / 0.25);
+}
+
+/* Panels with a dark picture or colour stay dark in the white theme too. */
+[data-theme="light"] .on-dark {
+  --color-page: #131920;
+  --color-panel: #1b232d;
+  --color-primary-tint: #1d3557;
+  --color-link: #86b8ff;
+  --color-ink: #f3f6f9;
+  --color-body: #c3ccd6;
+  --color-good-active: #8be3ab;
+  --color-good-tint: #1b3a2d;
+  --color-warn: #f5bd6b;
+  --color-warn-tint: #3d2f1a;
+  --color-bad-active: #ff9d9d;
+  --color-bad-tint: #43252a;
+  --color-surface: #293441;
+  --color-muted: #9eabb8;
+  --color-line-strong: #566473;
+}
+
+@custom-variant light (&:where([data-theme="light"] *));
+
 @layer base {
+  html {
+    color-scheme: dark;
+    @apply bg-page;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  /* On phones, a field the browser jumps to must not end up behind the top or bottom bar. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-block: 7rem 7rem;
+    }
+  }
   body {
-    @apply bg-white font-light text-body antialiased;
+    @apply font-light text-body antialiased;
   }
   h1, h2, h3, strong, b, th, dt, legend, label {
     @apply font-bold;
@@ -48,7 +120,7 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
   }
   .on-dark :focus-visible {
@@ -56,12 +128,53 @@
   }
 }
 
+/* A sheet of white paper: receipts, on screen and printed. */
+@utility paper {
+  color-scheme: light;
+  --color-ink: #1b232d;
+  --color-body: #3b4550;
+  --color-muted: #5f6b78;
+  --color-line: #e0e6ec;
+  --color-line-strong: #c3ccd6;
+  background: var(--color-white);
+  color: var(--color-body);
+}
+
+/* The still picture of the 3D gym, dark enough to read on. */
+@utility gym {
+  background: linear-gradient(90deg, rgb(19 25 32 / 0.82), rgb(19 25 32 / 0.35)), #1b232d url(/assets/gym/gym-wide.webp) 40% 62% / cover no-repeat;
+}
+
+@utility gym-panel {
+  background: linear-gradient(90deg, var(--color-panel) 15%, rgb(27 35 45 / 0.1) 60%), var(--color-panel) url(/assets/gym/gym-panel.webp) right center / cover no-repeat;
+}
+
 @utility num {
   font-variant-numeric: tabular-nums;
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+/* Each part of a page settles in when the page opens. It never blocks a tap. */
+#main > * { animation: var(--animate-enter); }
+#main > :nth-child(2) { animation-delay: 50ms; }
+#main > :nth-child(3) { animation-delay: 100ms; }
+#main > :nth-child(n + 4) { animation-delay: 150ms; }
+
+dialog {
+  transition: opacity 250ms, transform 400ms var(--ease-glide);
+  @starting-style { opacity: 0; transform: translateY(24px) scale(0.98); }
+}
+dialog::backdrop {
+  backdrop-filter: blur(6px);
+  transition: opacity 250ms;
+  @starting-style { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -75,4 +188,5 @@
 
 @media print {
   @page { margin: 16mm; }
+  html { color-scheme: light; background: #fff; }
 }

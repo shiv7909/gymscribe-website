@@ -26,9 +26,9 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {plans.map((plan) => (
-            <li key={plan.id} className="flex flex-col border border-line p-5 lg:p-6">
+            <li key={plan.id} className="flex flex-col rounded-card border border-line bg-panel p-5 lg:p-7">
               <h2 className="text-lg break-words">{plan.plan_name}</h2>
-              <p className="num mt-3 text-3xl font-bold text-ink">{formatMoney(plan.price)}</p>
+              <p className="num mt-3 text-3xl font-light tracking-tight text-ink">{formatMoney(plan.price)}</p>
               <p className="mt-1 text-sm text-muted">for {plural(plan.duration_months, "month")}</p>
               {plan.description && <p className="mt-3 text-sm">{plan.description}</p>}
               <div className="mt-auto flex items-center justify-between gap-4 pt-6">

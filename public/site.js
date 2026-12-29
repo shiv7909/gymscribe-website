@@ -27,19 +27,24 @@ rows.forEach((row, i) => {
   });
 });
 
-// The sum. The monthly price comes from the 12 month plan.
+// The sum: one month at a gym where everyone is on a 1 month plan. Each member pays once (a receipt) and is
+// reminded 3 days before the end. Those who pay late are also reminded on the last day and 2 days after it.
 const yearPrice = +$("sum").dataset.yearPrice;
+const count = (n) => n.toLocaleString("en-IN");
 function sum() {
+  const members = +$("members").value;
   const fee = +$("fee").value;
+  $("late").max = members; // no more late payers than members
   const late = +$("late").value;
-  const months = (fee * 12) / yearPrice;
+  $("members-out").value = count(members);
   $("fee-out").value = rupees(fee);
-  $("late-out").value = late;
+  $("late-out").value = count(late);
+  for (const slider of ["members", "fee", "late"].map($)) slider.style.setProperty("--at", `${(100 * (slider.value - slider.min)) / (slider.max - slider.min)}%`);
+  $("sent").textContent = count(2 * members + 2 * late);
+  $("n-receipts").textContent = $("n-before").textContent = count(members);
+  $("n-today").textContent = $("n-after").textContent = count(late);
   $("late-total").textContent = rupees(fee * late);
-  const members = Math.ceil(yearPrice / 12 / fee);
-  $("worth").textContent = months >= 1
-    ? `One member’s fee pays for ${Math.floor(months) === 1 ? "a month" : `${Math.floor(months)} months`} of GymScribe on the 12 month plan.`
-    : `${members} members’ fees pay for a month of GymScribe on the 12 month plan.`;
+  $("cost").textContent = `${rupees(Math.round(yearPrice / 12))} a month`;
 }
 $("sum").addEventListener("input", sum);
 sum();
@@ -50,7 +55,7 @@ function write() {
   const gym = $("f-gym").value.trim();
   const size = $("f-size").value;
   const who = name && gym ? `I’m ${name} from ${gym}.` : name ? `I’m ${name}.` : gym ? `I run ${gym}.` : "";
-  const message = ["Hi,", who, size && `We have ${size} members.`, "I’d like to try GymScribe free for 40 days."].filter(Boolean).join(" ");
+  const message = ["Hi,", who, size && `We have ${size} members.`, "I’d like to try GymScribe free for 30 days."].filter(Boolean).join(" ");
   $("preview").textContent = message;
   $("text").value = message;
 }

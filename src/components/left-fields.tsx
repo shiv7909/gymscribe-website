@@ -25,7 +25,7 @@ export function LeftFields({ plan, today }: { plan: LastPlan; today: string }) {
     <>
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-ink">Did they train after the plan ended on {formatDate(plan.end)}?</legend>
-        <div className="divide-y divide-line border border-control">
+        <div className="divide-y divide-line overflow-hidden rounded-control border border-control">
           <Choice name="trained" value="no" checked={!trained} onChange={() => setTrained(false)} title="No" detail="Nothing extra to pay." />
           <Choice name="trained" value="yes" checked={trained} onChange={() => setTrained(true)} title="Yes" detail="Save the extra days, and what they owe for them." />
         </div>
@@ -46,7 +46,7 @@ export function LeftFields({ plan, today }: { plan: LastPlan; today: string }) {
               value={paid} onChange={(e) => setPaid(e.target.value)}
             />
           </div>
-          <p aria-live="polite" className="num bg-surface px-4 py-3 text-ink">
+          <p aria-live="polite" className="num rounded-control bg-surface px-4 py-3 text-ink">
             {owed > 0 ? <>They still owe <strong>{formatMoney(owed)}</strong>. You can settle it when they rejoin.</> : "Nothing left to pay for these days."}
           </p>
         </>
