@@ -24,6 +24,8 @@ export async function GET(_: Request, { params }: RouteContext<"/site/[slug]">) 
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ p_slug: slug }),
+    // Saving clears this tag. Its path would not do: a page reached through a rewrite is filed under the path in the browser.
+    next: { revalidate: 300, tags: [`gym-site-${slug}`] },
   });
   // An error here keeps the last good page up instead of replacing it.
   if (!res.ok) throw new Error(`get_gym_website answered ${res.status}`);

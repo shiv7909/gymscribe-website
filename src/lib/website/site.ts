@@ -1,11 +1,14 @@
 import { formatDate, formatMoney, todayInIndia } from "@/lib/format";
 import { site as gymscribe } from "@/lib/site";
+import { bell } from "./bell";
 import { bloom } from "./bloom";
 import { cleanContent, isColor, isTemplate, tenDigits } from "./content";
 import type { Site, SitePlan } from "./html";
 import { iron } from "./iron";
+import { plate } from "./plate";
 import { pulse } from "./pulse";
 import { rope } from "./rope";
+import { steel } from "./steel";
 import { titan } from "./titan";
 
 /** What get_gym_website gives for a website that is on. */
@@ -15,7 +18,7 @@ export type WebsiteRow = {
   plans: { plan_name: string; duration_months: number; price: number; description: string | null }[];
 };
 
-const templates = { iron, titan, pulse, rope, bloom };
+const templates = { iron, steel, plate, bell, titan, pulse, rope, bloom };
 export const render = (s: Site) => templates[s.template](s);
 
 /**

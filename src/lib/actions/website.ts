@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireGym } from "@/lib/data/gym";
 import { getWebsite } from "@/lib/data/website";
 import { friendlyError } from "@/lib/errors";
@@ -53,7 +53,7 @@ export async function updateWebsite(look: Look, typed: Content): Promise<Saved> 
   if (wrong) return { saved: false, error: wrong };
   const { error, site } = await save(look, saved.slug, content);
   if (error || !site) return { saved: false, error };
-  revalidatePath(`/site/${site.slug}`);
+  updateTag(`gym-site-${site.slug}`);
   revalidatePath("/website");
   await tidy(gym_id, content);
   return { saved: true };

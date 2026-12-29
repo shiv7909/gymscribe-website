@@ -1,4 +1,4 @@
-import { ask, awards, buttons, classes, face, facilities, facts, fees, hasAbout, hasFacilities, owner, results, rules, store, WORDS } from "./details";
+import { ask, awards, buttons, classes, face, facilities, facts, fees, firstDay, hasAbout, hasFacilities, owner, questions, results, rules, store, video, WORDS } from "./details";
 import { form, find, h, page, paragraphs, photos, top, type Site } from "./html";
 
 export function iron(s: Site) {
@@ -30,8 +30,8 @@ ${s.offers.length > 0 && h`
         <li data-in><h3>${o.title}</h3><p>${o.text}</p></li>`)}
       </ul>
     </section>`}
-${(hasFacilities(s) || s.week.some(Boolean)) && h`
-    <div class="cover rest">${facilities(s)}${classes(s)}
+${(hasFacilities(s) || s.week.some(Boolean) || s.first_day) && h`
+    <div class="cover rest">${facilities(s)}${classes(s)}${firstDay(s)}
     </div>`}
 ${s.plans.length > 0 && h`
     <section class="join" id="join" data-stop="2">
@@ -43,8 +43,8 @@ ${s.plans.length > 0 && h`
         <a class="btn big" href="#visit">Join for <span id="chosen">${s.plans[chosen].name}</span></a>
       </div>
     </section>`}
-${(s.photos.length > 0 || s.results.length > 0 || s.reviews.length > 0 || s.coaches.length > 0 || awards(s) || store(s) || rules(s)) && h`
-    <div class="cover rest">
+${(s.photos.length > 0 || s.results.length > 0 || s.reviews.length > 0 || s.coaches.length > 0 || awards(s) || store(s) || rules(s) || video(s) || questions(s)) && h`
+    <div class="cover rest">${video(s)}
       ${s.photos.length > 0 && h`<section id="photos">
         <h2>${WORDS.photos}</h2>${photos(s, "wall", 4)}
       </section>`}${results(s)}${awards(s)}
@@ -59,7 +59,7 @@ ${(s.photos.length > 0 || s.results.length > 0 || s.reviews.length > 0 || s.coac
         <ul>${s.coaches.map((c) => h`
           <li data-in>${face(c)}<h3>${c.title}</h3><p>${c.text}</p></li>`)}
         </ul>
-      </section>`}${store(s)}${rules(s)}
+      </section>`}${store(s)}${rules(s)}${questions(s)}
     </div>`}
 
     <section class="visit" id="visit" data-stop="3">

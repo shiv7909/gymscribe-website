@@ -47,8 +47,11 @@ export const directions = (s: Site) => s.map || (s.address ? `https://www.google
 /** The font of the headings, fetched early, and the colour of the phone's own bar (empty: the gym's colour). */
 const LOOK: Record<Template, [font: string, bar: string]> = {
   iron: ["archivo.woff2", "#17191c"], titan: ["engraved.woff", "#d5d9d6"],
+  steel: ["league-gothic.woff2", "#11151b"], plate: ["archivo.woff2", "#1b1a19"], bell: ["kanit.woff2", "#131415"],
   pulse: ["/assets/fonts/lexend.woff2", "#e9eef6"], rope: ["/assets/fonts/lexend.woff2", "#bfe6d3"], bloom: ["fraunces.woff2", "#3b1545"],
 };
+/** Dark rooms like Iron's, made from parts.css and night.css. */
+const NIGHT: Template[] = ["steel", "plate", "bell"];
 /** Three templates have all their css in one file. The others share parts.css. */
 const WHOLE: Template[] = ["iron", "pulse", "bloom"];
 
@@ -84,14 +87,16 @@ export function page(s: Site, body: Html): string {
   <link rel="preload" href="${font.startsWith("/") ? font : `/build-your-website/fonts/${font}`}" as="font" type="font/${font.split(".").pop()}" crossorigin>
   <link rel="stylesheet" href="/build-your-website/base.css">${!WHOLE.includes(s.template) && h`
   <link rel="stylesheet" href="/build-your-website/parts.css">`}
-  <link rel="stylesheet" href="/build-your-website/details.css">
+  <link rel="stylesheet" href="/build-your-website/details.css">${NIGHT.includes(s.template) && h`
+  <link rel="stylesheet" href="/build-your-website/night.css">`}
   <link rel="stylesheet" href="/build-your-website/${s.template}/${s.template}.css">
   <script src="/build-your-website/js/${s.template}.js" type="module"></script>
 </head>
-<body class="${s.mode}">
+<body class="${s.mode}${live && s.phone && " reachable"}">
   <a class="skip" href="#main">Skip to the content</a>
 ${body}
-  <footer>${name(s)}<p>${live ? h`Website by <a href="https://gymscribe.in/build-your-website">GymScribe</a>` : s.mode === "sample" ? "Sample website by GymScribe. The gym, people and prices are examples." : "This is how your website will look. Only you can see this page."}</p></footer>${s.price && h`
+  <footer>${name(s)}<p>${live ? h`Website by <a href="https://gymscribe.in/build-your-website">GymScribe</a>` : s.mode === "sample" ? "Sample website by GymScribe. The gym, people and prices are examples." : "This is how your website will look. Only you can see this page."}</p></footer>${live && s.phone && h`
+  <nav class="reach" aria-label="Contact"><a href="tel:+91${s.phone}">Call</a><a href="https://wa.me/91${s.phone}?text=${encodeURIComponent(`Hi! I saw the ${s.gym} website.`)}" target="_blank" rel="noopener">WhatsApp</a></nav>`}${s.price && h`
   <nav class="try mine" aria-label="Your website"><a href="/website#details">← Change it</a><a class="buy" href="/website#pay">Get it live, ${s.price}</a></nav>`}
 </body>
 </html>
@@ -119,7 +124,7 @@ export const form = (s: Site, goal: string, choices: string[]) => h`
         </form>`;
 
 const timings = (s: Site) => {
-  const rows = [["Monday to Saturday", s.hours], ["Sunday", s.sunday], ["Ladies only", s.ladies], ["Who can join", s.who && WHO[s.who]]].filter(([, text]) => text);
+  const rows = [["Monday to Saturday", s.hours], ["Sunday", s.sunday], ["Ladies only", s.ladies], ["Who can join", s.who && WHO[s.who]], ["You can pay by", s.pay.join(", ")]].filter(([, text]) => text);
   return rows.length > 0 && h`<ul class="times">${rows.map(([label, text]) => h`<li><span>${label}</span><b>${lines(text)}</b></li>`)}</ul>`;
 };
 
@@ -127,7 +132,8 @@ export const find = (s: Site) => {
   const way = directions(s);
   return h`
         <div class="find">
-          ${s.address && h`<address>${lines(s.address)}${s.city && !s.address.toLowerCase().includes(s.city.toLowerCase()) && h`<br>${s.city}`}</address>`}
+          ${s.address && h`<address>${lines(s.address)}${s.city && !s.address.toLowerCase().includes(s.city.toLowerCase()) && h`<br>${s.city}`}</address>`}${s.landmark && h`
+          <p class="landmark">${lines(s.landmark)}</p>`}
           ${timings(s)}${s.show_map && s.address && h`
           <iframe class="map" src="https://www.google.com/maps?q=${place(s)}&output=embed" title="Map" loading="lazy" referrerpolicy="no-referrer"></iframe>`}
           <p>${way && h`<a href="${way}" target="_blank" rel="noopener">Get directions</a> `}${s.phone && h`<a href="${s.mode === "sample" ? "#visit" : `tel:+91${s.phone}`}">${s.phone.slice(0, 5)} ${s.phone.slice(5)}</a> `}${s.instagram && h`<a href="https://www.instagram.com/${s.instagram}/" target="_blank" rel="noopener">Instagram</a> `}${s.youtube && h`<a href="${s.youtube}" target="_blank" rel="noopener">YouTube</a>`}</p>

@@ -10,6 +10,9 @@ const about = (typed: object) => ({ ...cleanContent({ trial: true, phone: "90000
 export const samples: Record<Template, Site> = {
   iron: {
     ...about({
+      rating: "4.7", rated_by: "312", landmark: "Above the HDFC ATM. Bike parking in the basement.", pay: ["UPI", "Cash", "Card"],
+      first_day: "Bring a towel, water and clean shoes.\nMeet the trainer and tell us your goal.\nTry the main exercises with light weights.\nGet your workout plan for the first month.",
+      questions: [{ title: "I have never been to a gym. Can I join?", text: "Yes. A trainer stays with you for your first month." }, { title: "Can I pause my plan?", text: "Yes, once in 6 months, for up to 15 days." }, { title: "Is personal training a must?", text: "No. Trainers on the floor help everyone. Personal training is extra." }],
       intro: "A bodybuilding and strength gym in Kondapur, Hyderabad. Trainers are on the floor all day.",
       deal: "Join for 3 months and get 1 month free",
       about: "Raghav Reddy opened this gym in 2016. Today we have six trainers. Every new member gets a trainer’s help for the first month.",
@@ -42,6 +45,9 @@ export const samples: Record<Template, Site> = {
   },
   titan: {
     ...about({
+      rating: "4.8", rated_by: "190", landmark: "Next to the Road no. 36 metro station. Valet parking in the evening.", pay: ["UPI", "Card", "EMI"],
+      first_day: "Bring a towel and lifting shoes if you have them.\nWe check your weight, body fat and posture.\nVikram sir makes your first six-week plan.",
+      questions: [{ title: "Do I need to compete to train here?", text: "No. Most members train to look and feel better." }, { title: "Is there a diet plan for vegetarians?", text: "Yes, with dal, paneer, curd and soya." }],
       intro: "A bodybuilding gym in Jubilee Hills, Hyderabad. Train with people who have competed.",
       about: "Vikram Rao competed in bodybuilding for eleven years and opened this gym in 2014. He makes a new workout plan for every member every six weeks.",
       facts: [{ title: "Members", text: "310" }, { title: "Trainers", text: "5" }, { title: "Dumbbells up to", text: "60 kg" }],
@@ -72,6 +78,9 @@ export const samples: Record<Template, Site> = {
   },
   pulse: {
     ...about({
+      rating: "4.6", rated_by: "428", landmark: "Opposite the Baner post office. Lift to the 3rd floor.", pay: ["UPI", "Card", "EMI"],
+      first_day: "Wear comfortable clothes and indoor shoes.\nA trainer shows you both floors.\nTry one class or a light workout.\nWe send your plan on WhatsApp.",
+      questions: [{ title: "Do I have to book classes?", text: "No. Come 5 minutes early and take a place." }, { title: "I have knee pain. Can I join?", text: "Yes. Tell the trainer first, and we choose safe exercises for you." }, { title: "Can my family join together?", text: "Yes. Ask us for the family price." }],
       intro: "A friendly gym in Baner, Pune, with machines, weights and group classes.",
       about: "We opened in 2019 with one floor. Now we have two floors and 500 members, from college students to grandparents.",
       facts: [{ title: "Members", text: "500" }, { title: "Trainers", text: "8" }],
@@ -99,6 +108,9 @@ export const samples: Record<Template, Site> = {
   },
   rope: {
     ...about({
+      rating: "4.7", rated_by: "156", landmark: "Behind the Paldi bus stand. Scooter parking at the door.", pay: ["UPI", "Cash"],
+      first_day: "Eat something light two hours before.\nBring water and a towel.\nWe start slowly, with a trainer next to you.",
+      questions: [{ title: "Is it too hard for beginners?", text: "No. Everyone has their own speed and weight." }, { title: "What if I miss my batch?", text: "Come to any other batch on the same day." }],
       intro: "A gym in Paldi, Ahmedabad, for strength, stamina and weight loss.",
       deal: "Bring a friend and both get 10% off",
       about: "Small batches, so the trainer has time for you. New to the gym? We start slowly and show you every exercise.",
@@ -128,6 +140,9 @@ export const samples: Record<Template, Site> = {
   },
   bloom: {
     ...about({
+      rating: "4.9", rated_by: "204", landmark: "Lane beside the flower market. A guard is at the gate till we close.", pay: ["UPI", "Cash", "Card"],
+      first_day: "Wear what you feel comfortable in.\nTalk to a trainer about your health and your goal.\nTry a class or light weights.\nSit with us for a cup of green tea.",
+      questions: [{ title: "Do any men work here?", text: "No. All trainers and staff inside are women." }, { title: "I am over 60. Can I join?", text: "Yes. Our oldest member is 71. We start with easy exercises on a chair." }, { title: "Can I bring my child?", text: "Yes. There is a corner where children can sit and draw." }],
       intro: "A gym only for women in Banjara Hills, Hyderabad. All our trainers are women.",
       about_title: "A safe place for women to train",
       about: "Lakshmi Menon started this gym in 2018 for women who did not feel comfortable in other gyms. Come at any age and any weight.\nChildren can sit and draw while you train.",
@@ -154,5 +169,101 @@ export const samples: Record<Template, Site> = {
     template: "bloom", gym: "Bloom Women’s Gym",
     plans: [plan(1, "1 month", "₹1,800"), plan(3, "3 months", "₹4,800", "With a diet plan"), plan(12, "12 months", "₹15,600", "With a diet plan and all classes")],
     photos: shots("bloom", ["Rolled yoga mats.", "An exercise ball and a mat.", "Light dumbbells."]),
+  },
+  steel: {
+    ...about({
+      rating: "4.7", rated_by: "286", landmark: "Opposite the bus depot. Bike parking at the back.", pay: ["UPI", "Cash", "Card"],
+      intro: "A serious gym in Vijay Nagar, Indore. Heavy dumbbells, good trainers, no nonsense.",
+      deal: "Join for 6 months and get 1 month free",
+      about: "Sandeep Chouhan opened this gym in 2015 with ten pairs of dumbbells. Now there are sixty pairs, and trainers on the floor from morning to night.",
+      facts: [{ title: "Members", text: "540" }, { title: "Pairs of dumbbells", text: "60" }, { title: "Open since", text: "2015" }],
+      offers: [
+        { title: "Muscle building", text: "A simple plan for four or five days a week, changed every month." },
+        { title: "Weight loss", text: "Weights, cardio and a food plan with normal home food." },
+        { title: "Strength", text: "Learn the big lifts safely and add weight every week." },
+        { title: "Personal training", text: "One trainer, one hour, only for you." },
+      ],
+      has: ["AC", "Parking", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Diet plan", "Drinking water", "CCTV"],
+      machines: "Dumbbells from 2.5 kg to 60 kg\n5 squat racks\n10 treadmills\nFull set of cable machines",
+      joining: "₹500, only once", training: "From ₹5,000 a month", includes: "Weights, Cardio, Workout plan",
+      first_day: "Bring a towel, water and clean shoes.\nTell the trainer your goal and any old injury.\nLearn five main exercises.\nTake your plan home on WhatsApp.",
+      questions: [{ title: "I am a beginner. Will someone help me?", text: "Yes. A trainer is with you for the first two weeks." }, { title: "Can I change my timing?", text: "Yes. Come any time we are open." }],
+      reviews: [
+        { text: "Best dumbbells in the city, and you never have to wait for a bench.", title: "Aakash, 2 years" },
+        { text: "I gained 7 kg and my back pain is gone.", title: "Neha, 1 year" },
+      ],
+      results: [{ title: "Aakash", text: "Gained 9 kg in 14 months" }, { title: "Pooja", text: "Lost 13 kg in 8 months" }],
+      coaches: [{ title: "Sandeep Chouhan", text: "Strength, 14 years" }, { title: "Kavya Joshi", text: "Weight loss" }, { title: "Faizan Ali", text: "Muscle building" }],
+      owner: { title: "Sandeep Chouhan, owner", text: "Lift a little more than last week. That is the whole secret." },
+      rules: "Put the dumbbells back after your set.\nWear clean shoes inside.\nFees once paid are not refunded.",
+      address: "Plot 44, Scheme 54\nVijay Nagar, Indore 452010", city: "Indore", who: "all", hours: "5 am to 11 pm", sunday: "6 am to 12 pm",
+    }),
+    template: "steel", gym: "Steel Yard Gym",
+    plans: [plan(1, "1 month", "₹1,300"), plan(3, "3 months", "₹3,600", "", "₹1,200 a month"), plan(6, "6 months", "₹6,300", "With a food plan", "₹1,050 a month"), plan(12, "12 months", "₹10,800", "With a food plan", "₹900 a month", true)],
+    photos: shots("steel", ["A pair of heavy dumbbells.", "The end of a dumbbell.", "Dumbbells from above."]),
+  },
+  plate: {
+    ...about({
+      rating: "4.8", rated_by: "174", landmark: "Basement of Shree Complex, next to the medical store.", pay: ["UPI", "Cash", "EMI"],
+      intro: "A powerlifting and strength gym in Salt Lake, Kolkata. Real plates, real bars, honest coaching.",
+      about: "Three friends who lifted together opened this gym in 2018. We keep it simple. Good bars, enough plates, and a coach who watches your form.",
+      facts: [{ title: "Members", text: "290" }, { title: "Kilos of plates", text: "6,000" }, { title: "Lifting platforms", text: "4" }],
+      offers: [
+        { title: "Powerlifting", text: "Squat, bench press and deadlift, with a coach for every lift." },
+        { title: "General strength", text: "Three days a week. Get strong for work, sport and life." },
+        { title: "Fat loss", text: "Weights first, cardio after, and a food plan you can keep." },
+        { title: "Competition team", text: "Twelve weeks of training before every meet." },
+      ],
+      has: ["AC", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Power backup"], has_more: "Chalk allowed",
+      machines: "4 lifting platforms\n6 power racks\n6,000 kg of plates\nDumbbells up to 50 kg",
+      joining: "No joining fee", training: "From ₹4,500 a month", includes: "All equipment, Form check, Strength plan",
+      first_day: "Wear flat shoes or lift in socks.\nWarm up with an empty bar.\nA coach records your lifts and shows you what to fix.\nStart your eight-week plan.",
+      questions: [{ title: "Is lifting safe for women?", text: "Yes. One third of our members are women." }, { title: "Do I need a belt?", text: "Not in the beginning. We have belts you can borrow." }, { title: "Can I drop the weights?", text: "Yes, on the platforms." }],
+      reviews: [
+        { text: "My deadlift went from 60 to 140 kg in one year, without an injury.", title: "Subhajit, 1 year" },
+        { text: "The coaches tell you the truth, and they are kind about it.", title: "Ananya, 10 months" },
+      ],
+      coaches: [{ title: "Arjun Sen", text: "Powerlifting" }, { title: "Rehana Begum", text: "Strength for women" }, { title: "Tashi Lama", text: "Fat loss" }],
+      owner: { title: "Arjun Sen, co-owner", text: "Nobody here cares how much you lift. We care that you lift it right." },
+      awards: [{ title: "West Bengal powerlifting 2025", text: "4 medals for our team" }, { title: "Eastern India bench press 2024", text: "Rehana Begum, 1st place" }],
+      rules: "Take the plates off the bar when you finish.\nWipe the bench after you use it.",
+      address: "Shree Complex, Sector 1\nSalt Lake, Kolkata 700064", city: "Kolkata", who: "all", hours: "6 am to 10 pm", sunday: "7 am to 12 pm",
+    }),
+    template: "plate", gym: "Big Plate Gym",
+    plans: [plan(1, "1 month", "₹1,600"), plan(3, "3 months", "₹4,200", "", "₹1,400 a month"), plan(6, "6 months", "₹7,800", "With a strength plan", "₹1,300 a month"), plan(12, "12 months", "₹13,200", "With a strength plan", "₹1,100 a month", true)],
+    photos: shots("plate", ["Weight plates standing in a row.", "A plate with the gym’s name.", "Plates from the side."]),
+  },
+  bell: {
+    ...about({
+      rating: "4.6", rated_by: "233", landmark: "Above the cycle shop, near the flyover. Free parking after 7 pm.", pay: ["UPI", "Cash", "Card"],
+      intro: "Strength and fitness in Anna Nagar, Chennai. Kettlebells, weights and small batches.",
+      deal: "First 20 members in January pay no joining fee",
+      about: "We train in batches of twelve, so the trainer sees everyone. Come before work, after work, or in between.",
+      facts: [{ title: "Members", text: "360" }, { title: "People in a batch", text: "12" }, { title: "Trainers", text: "7" }],
+      offers: [
+        { title: "Kettlebell training", text: "Strength and stamina in 45 minutes. Easy to learn, hard to finish." },
+        { title: "Weight training", text: "Bars, dumbbells and machines, with your own plan." },
+        { title: "Weight loss", text: "Four workouts a week and a food plan with rice, dal and vegetables." },
+        { title: "Beginners", text: "A slow and friendly first month." },
+      ],
+      has: ["AC", "Parking", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Music"],
+      machines: "Kettlebells from 4 kg to 48 kg\n3 squat racks\n8 treadmills and 4 rowing machines\nDumbbells up to 40 kg",
+      joining: "₹400, only once", training: "From ₹5,500 a month", includes: "All batches, Weights, Cardio",
+      week: ["6 am Kettlebell, 7 pm HIIT", "6 am Strength, 7 pm Kettlebell", "6 am Kettlebell, 7 pm HIIT", "6 am Strength, 7 pm Kettlebell", "6 am Kettlebell, 7 pm Strength", "7 am Full body", ""],
+      first_day: "Wear something you can move in.\nLearn how to lift a kettlebell safely.\nJoin a batch at your own speed.\nTalk to the trainer about your plan.",
+      questions: [{ title: "I have never used a kettlebell. Is that okay?", text: "Yes. You start with a light one, and a trainer shows you every step." }, { title: "Can I come at a different time?", text: "Yes. Join any batch that has a free place." }],
+      reviews: [
+        { text: "45 minutes and I am done. It fits my work day.", title: "Bharath, 9 months" },
+        { text: "I lost 10 kg and I can carry my daughter up three floors.", title: "Divya, 1 year" },
+      ],
+      results: [{ title: "Divya", text: "Lost 10 kg in 9 months" }, { title: "Bharath", text: "Lost 6 kg and got stronger" }],
+      coaches: [{ title: "Vignesh Kumar", text: "Kettlebell, 9 years" }, { title: "Priya Raman", text: "Weight loss" }, { title: "Joshua Samuel", text: "Strength" }],
+      owner: { title: "Vignesh Kumar, owner", text: "Show up three times a week. I will take care of the rest." },
+      rules: "Come 5 minutes before your batch.\nPut the kettlebells back in order.",
+      address: "2nd floor, 3rd Avenue\nAnna Nagar, Chennai 600040", city: "Chennai", who: "all", hours: "5:30 am to 10 pm", sunday: "Closed", ladies: "11 am to 1 pm",
+    }),
+    template: "bell", gym: "Black Bell Fitness",
+    plans: [plan(1, "1 month", "₹1,800"), plan(3, "3 months", "₹4,800", "", "₹1,600 a month"), plan(6, "6 months", "₹9,000", "With a food plan", "₹1,500 a month"), plan(12, "12 months", "₹15,600", "With a food plan", "₹1,300 a month", true)],
+    photos: shots("bell", ["Kettlebells in a row.", "A heavy kettlebell.", "Kettlebells from above."]),
   },
 };

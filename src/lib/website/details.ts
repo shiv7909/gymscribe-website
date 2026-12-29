@@ -1,4 +1,5 @@
-import { h, paragraphs, week, type Html, type Site } from "./html";
+import { videoId } from "./content";
+import { directions, h, paragraphs, week, type Html, type Site } from "./html";
 
 /** What every template shows the same way: the headings, and the details that differ from gym to gym. Styled in details.css. */
 
@@ -7,6 +8,7 @@ export const WORDS = {
   offers: "What we offer", facilities: "Facilities", plans: "Plans and prices", photos: "Gym photos", results: "Member results",
   awards: "Our achievements", store: "Supplements", includes: "All plans include", rules: "Gym rules",
   reviews: "What our members say", coaches: "Our trainers", classes: "Classes this week",
+  first: "Your first day", questions: "Questions people ask", video: "See the gym",
 };
 /** The small button at the top, the big one, and the heading above the form. */
 export const ask = (s: Site) => (s.trial ? { top: "Free trial", main: "Book a free trial", form: "Book a free trial" } : { top: "Contact", main: "Message us", form: "Visit our gym" });
@@ -14,7 +16,14 @@ export const ask = (s: Site) => (s.trial ? { top: "Free trial", main: "Book a fr
 /** The offer for now, and the two big buttons. */
 export const buttons = (s: Site, plans: string, quiet = "soft") => h`
         <div class="go">${s.deal && h`<p class="deal"><b>${s.deal}</b>${s.deal_until && h` <span>Till ${s.deal_until}</span>`}</p>`}
-        <div class="row"><a class="btn big" href="#visit">${ask(s).main}</a>${s.plans.length > 0 && h`<a class="btn big ${quiet}" href="#${plans}">See prices</a>`}</div></div>`;
+        <div class="row"><a class="btn big" href="#visit">${ask(s).main}</a>${s.plans.length > 0 && h`<a class="btn big ${quiet}" href="#${plans}">See prices</a>`}</div>${quick(s)}</div>`;
+
+/** Two things people look for first: is it good, and is it open now. The page's script fills in the second. */
+const quick = (s: Site) => {
+  const stars = s.rating && h`<b>${s.rating}</b> on Google${s.rated_by && `, ${Number(s.rated_by).toLocaleString("en-IN")} ratings`}`, way = s.mode !== "sample" && directions(s);
+  return (stars || s.hours) && h`
+        <p class="quick">${stars && (way ? h`<a href="${way}" target="_blank" rel="noopener">${stars}</a>` : h`<span>${stars}</span>`)}${s.hours && h`<span data-hours="${s.hours}" data-sunday="${s.sunday}" hidden></span>`}</p>`;
+};
 
 export const facts = (s: Site) => s.facts.length > 0 && h`
         <dl>${s.facts.map((f) => h`<div><dt>${f.title}</dt><dd${/^\d[\d,]*$/.test(f.text) && !/^(19|20)\d\d$/.test(f.text) && h` data-count="${f.text.replace(/,/g, "")}"`}>${f.text}</dd></div>`)}</dl>`;
@@ -25,6 +34,29 @@ const items = (text: string, split = /[\n,]+/) => text.split(split).map((one) =>
 export const hasAbout = (s: Site) => !!s.about || s.facts.length > 0 || !!s.owner.title;
 export const owner = (s: Site) => s.owner.title && h`
         <figure class="owner">${s.owner.photo && h`<img src="${s.owner.photo}" width="600" height="600" loading="lazy" alt="${s.owner.title}">`}<div>${s.owner.text && h`<p>${s.owner.text}</p>`}<figcaption>${s.owner.title}</figcaption></div></figure>`;
+
+/** Steps, so they are counted. Someone who never went to a gym reads this one twice. */
+export const firstDay = (s: Site): Html | false => !!s.first_day && h`
+      <section class="first" id="first">
+        <h2>${WORDS.first}</h2>
+        <ol>${items(s.first_day, /\n+/).map((one) => h`<li>${one}</li>`)}</ol>
+      </section>`;
+
+export const questions = (s: Site): Html | false => s.questions.length > 0 && h`
+      <section class="questions" id="questions">
+        <h2>${WORDS.questions}</h2>
+        <div>${s.questions.map((q) => h`<details><summary>${q.title}</summary>${paragraphs(q.text)}</details>`)}</div>
+      </section>`;
+
+/** Nothing comes from YouTube until someone presses play. Without script it is a plain link. */
+export const video = (s: Site): Html | false => {
+  const id = videoId(s.youtube), still = s.photos[0]?.src;
+  return !!id && h`
+      <section class="film" id="video">
+        <h2>${WORDS.video}</h2>
+        <a href="${s.youtube}" data-video="${id}" target="_blank" rel="noopener">${still && h`<img src="${still}" width="1200" height="900" loading="lazy" alt="">`}<span>Play the video</span></a>
+      </section>`;
+};
 
 /** What the owner ticked, then what they typed themselves. */
 const allHas = (s: Site) => [...s.has, ...items(s.has_more).filter((one) => !s.has.some((had) => had.toLowerCase() === one.toLowerCase()))];

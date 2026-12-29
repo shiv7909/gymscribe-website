@@ -1,6 +1,8 @@
 /* The "Build your website" page. It wears GymScribe's clothes (styles.css); only the small previews wear the templates'. */
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: "GS Engraved"; src: url(fonts/engraved.woff) format("woff"); font-display: swap; }
+@font-face { font-family: "League Gothic"; src: url(fonts/league-gothic.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Kanit; src: url(fonts/kanit.woff2) format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
 @font-face { font-family: Fraunces; src: url(fonts/fraunces.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
 .site-hero { padding-block: 8rem 4rem; background: radial-gradient(60rem 40rem at 80% 30%, #29405e, transparent), var(--haze); }
 .site-hero .wrap { display: grid; gap: 3rem; align-items: center; }
@@ -35,6 +37,11 @@
 
 .titan { align-items: center; justify-content: flex-start; } .titan b { margin-top: 4cqw !important; color: #5d6b66; font: 400 clamp(1.375rem, 7cqw, 3.5rem)/1 "GS Engraved", serif; text-align: center; }
 .rope { align-items: center; justify-content: flex-start; } .rope b { margin-top: 6cqw !important; color: #12302a; font-size: clamp(1.5rem, 8cqw, 4rem); font-weight: 600; letter-spacing: -.05em; }
+.steel, .disc, .bell { color: #f1f3f5; } .reel .steel { background-image: url(img/steel-hero.webp); } .steel i { background: #3f8cff; color: #04101f; }
+.steel { justify-content: center; } .steel b { max-width: 40%; font: 400 clamp(2rem, 13cqw, 6rem)/.86 "League Gothic", Impact, sans-serif; }
+.disc { align-items: center; } .disc b { font: 900 clamp(1.5rem, 8cqw, 4rem)/.9 Archivo, sans-serif; letter-spacing: -.04em; text-align: center; }
+.bell { justify-content: flex-start; } .bell b { margin-top: 5cqw !important; max-width: 90%; font: italic 700 clamp(1.5rem, 8.5cqw, 4rem)/.9 Kanit, sans-serif; letter-spacing: -.03em; }
+.looks :is(.disc, .bell)::after { content: ""; position: absolute; inset: 0; margin: 0; background: linear-gradient(transparent 45%, rgb(20 19 18 / .85)); } .looks .bell::after { background: linear-gradient(rgb(19 20 21 / .8), transparent 45%); } .looks :is(.disc, .bell) b { z-index: 1; } .looks .disc b { margin-bottom: 5cqw; }
 
 .kind { margin-top: 3.5rem; color: var(--white); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); } .kind + p { margin-top: .5rem; }
 .looks { display: grid; gap: 1.25rem; margin-top: 1.5rem; }

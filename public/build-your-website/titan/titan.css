@@ -21,4 +21,5 @@ h1 { color: #87918c; font-size: min(clamp(2.75rem, 1rem + 7vw, 8rem), 84vw / (ma
 .visit { justify-items: center; }
 .no3d body { background: var(--bg) url(/build-your-website/img/titan-hero.webp) center / cover fixed; }
 :root { --d-ink: var(--ink); --d-soft: var(--soft); --d-line: var(--line); --d-box: #f6f8f5; }
-@media (max-width: 61.99rem) { .hero:has(.deal) .under > p:first-child { padding: .375rem .875rem; background: rgb(238 240 237 / .92); } }
+@media (max-width: 61.99rem) { .hero:has(.deal, .quick) .under > p:first-child { padding: .375rem .875rem; background: rgb(238 240 237 / .92); } }
+@media (max-width: 61.99rem) { .hero .quick.quick { justify-self: center; justify-content: center; } }

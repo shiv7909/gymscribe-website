@@ -76,3 +76,4 @@ footer { position: relative; padding: 2rem var(--pad); background: rgb(255 250 2
 .no3d .sky { background: url(/build-your-website/img/bloom-hero.webp) center / cover; } .no3d #scene { display: none; }
 :root { --d-ink: var(--ink); --d-soft: var(--soft); --d-line: var(--line); --d-box: #fff; --d-round: 1.25rem; }
 .go { justify-items: center; } .hero .deal { margin: 0; }
+.hero .quick.quick { justify-content: center; color: var(--ink); }

@@ -1,0 +1,15 @@
+/* The dark rooms: Steel, Plate and Bell. Each sets its own tone, type and arrangement in its own file. */
+:root { --chalk: #f1f0ec; --ink: var(--chalk); --soft: #b9bab8; --line: rgb(241 240 236 / .17); --field: rgb(0 0 0 / .35); --field-line: rgb(241 240 236 / .45); --focus: var(--chalk); --bubble: #0b5c45; --bubble-ink: #fff; --sheet: var(--bg); color-scheme: dark; --d-ink: var(--chalk); --d-soft: var(--soft); --d-line: var(--line); --d-box: var(--raised); }
+.btn { font-weight: 700; } .btn:hover { background: var(--chalk); color: var(--bg); } .btn.soft { background: rgb(241 240 236 / .16); color: var(--chalk); } .btn.soft:hover { background: var(--chalk); color: var(--bg); }
+.top { background: linear-gradient(color-mix(in srgb, var(--bg) 97%, transparent) 75%, transparent); }
+.under > p:first-child { color: var(--chalk); }
+.hero .deal.deal { background: var(--chalk); color: var(--bg); }
+.panel { padding: clamp(1.5rem, 3vw, 2.5rem); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+#plan { gap: 3px; } #plan button { background: color-mix(in srgb, var(--raised) 95%, transparent); transition: background-color .2s, color .2s; } #plan button:hover { background: color-mix(in srgb, var(--raised) 80%, #fff); }
+/* A hair less than solid: without graphics hardware, Chrome leaves a hole in the 3D scene for a fully solid box. */
+#plan [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 99%, transparent); color: var(--on-accent); }
+form option { background: var(--bg); color: var(--chalk); } .film :is(a, iframe) { background: #000; }
+.quotes figure { padding: 1.75rem; background: var(--raised); } .quotes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; } blockquote { color: var(--chalk); } figcaption { margin-top: 1rem; }
+.team ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+footer { border-top: 1px solid var(--line); }
+@media (max-width: 61.99rem) { .hero { background: linear-gradient(transparent 48%, color-mix(in srgb, var(--bg) 88%, transparent) 64%); } .under > p:first-child { font-size: 1.0625rem; } .hero .under { gap: .875rem; } .hero .go { gap: .75rem; } }

@@ -1,8 +1,8 @@
-import { ask, awards, buttons, classes, face, facilities, facts, fees, hasAbout, hasFacilities, owner, results, rules, store, WORDS } from "./details";
+import { ask, awards, buttons, classes, face, facilities, facts, fees, firstDay, hasAbout, hasFacilities, owner, questions, results, rules, store, video, WORDS } from "./details";
 import { form, find, h, page, paragraphs, photos, top, type Site } from "./html";
 
 export function bloom(s: Site) {
-  const more = hasAbout(s) || hasFacilities(s) || !!(awards(s) || store(s) || rules(s)) || s.week.some(Boolean) || s.offers.length + s.plans.length + s.photos.length + s.results.length + s.reviews.length + s.coaches.length > 0;
+  const more = hasAbout(s) || hasFacilities(s) || !!(awards(s) || store(s) || rules(s) || video(s) || firstDay(s) || questions(s)) || s.week.some(Boolean) || s.offers.length + s.plans.length + s.photos.length + s.results.length + s.reviews.length + s.coaches.length > 0;
   return page(s, h`
   <div class="sky" aria-hidden="true"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -33,14 +33,14 @@ ${more && h`
         <div class="fits">${s.offers.map((o, i) => h`
           <div data-stage${i > 0 && " hidden"}><h3>${o.title}</h3><p>${o.text}</p></div>`)}
         </div>
-      </section>`}${facilities(s)}${classes(s)}
+      </section>`}${facilities(s)}${classes(s)}${firstDay(s)}
       ${s.plans.length > 0 && h`<section class="plans" id="plans">
         <h2>${WORDS.plans}</h2>
         <ul>${s.plans.map((p) => h`
           <li data-in><h3>${p.name}</h3><p>${p.note || p.perMonth}</p><b>${p.price}</b></li>`)}
         </ul>${fees(s)}
         <a class="btn big" href="#visit">${ask(s).main}</a>
-      </section>`}
+      </section>`}${video(s)}
       ${s.photos.length > 0 && h`<section class="studio" id="studio">
         <h2>${WORDS.photos}</h2>${photos(s, "arches", 3)}
       </section>`}${results(s)}${awards(s)}
@@ -51,7 +51,7 @@ ${more && h`
       ${s.coaches.length > 0 && h`<section class="team">
         <h2>${WORDS.coaches}</h2>
         <ul>${s.coaches.map((c) => h`<li>${face(c)}<h3>${c.title}</h3><p>${c.text}</p></li>`)}</ul>
-      </section>`}${store(s)}${rules(s)}
+      </section>`}${store(s)}${rules(s)}${questions(s)}
     </div>`}
 
     <section class="visit" id="visit" data-stop="2">

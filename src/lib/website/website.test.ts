@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanContent, COLORS, filesOf, instagramName, KINDS, mapLink, slugFrom, TEMPLATES, typedSlug, videoLink } from "./content";
+import { cleanContent, COLORS, filesOf, instagramName, KINDS, mapLink, slugFrom, TEMPLATES, typedSlug, videoId, videoLink } from "./content";
+import { openNow } from "../../../website/templates/open.js";
 import { samples } from "./samples";
 import { gymSite, render, sitePlans, type WebsiteRow } from "./site";
 
@@ -26,7 +27,7 @@ describe("a gym's website", () => {
     const pair = [{ title: evil, text: evil }];
     const page = live({
       template, gym_name: evil, address: evil, city: evil, plans: [{ ...plan(evil, 3, 1), description: evil }],
-      content: { headline: evil, intro: evil, about_title: evil, about: evil, facts: pair, offers: pair, week: [evil], reviews: pair, coaches: pair, address: evil, hours: evil, sunday: evil, ladies: evil, who: evil, deal: evil, deal_until: evil, has: [evil], machines: evil, joining: evil, training: evil, results: [{ title: evil, text: evil, photo: evil }], awards: [{ title: evil, text: evil, photo: evil }], owner: { title: evil, text: evil, photo: evil }, has_more: evil, includes: evil, rules: evil, store: evil, map: "javascript:alert(1)", instagram: evil, youtube: "javascript:alert(1)", photos: ["../x.jpg", evil], logo: evil },
+      content: { headline: evil, intro: evil, about_title: evil, about: evil, facts: pair, offers: pair, week: [evil], reviews: pair, coaches: pair, address: evil, hours: evil, sunday: evil, ladies: evil, who: evil, deal: evil, deal_until: evil, has: [evil], machines: evil, joining: evil, training: evil, results: [{ title: evil, text: evil, photo: evil }], awards: [{ title: evil, text: evil, photo: evil }], owner: { title: evil, text: evil, photo: evil }, has_more: evil, includes: evil, rules: evil, store: evil, map: "javascript:alert(1)", instagram: evil, youtube: "javascript:alert(1)", rating: evil, rated_by: evil, first_day: evil, questions: pair, pay: [evil], landmark: evil, photos: ["../x.jpg", evil], logo: evil },
     });
     expect(page).not.toMatch(/<script>|<img src=x|javascript:/);
     expect(page.match(/<\/script>/g)).toHaveLength(2); // the page's own two
@@ -80,6 +81,35 @@ describe("a gym's website", () => {
     expect(page).not.toContain("<h3></h3>");
     expect(live({ template, content: { ...content, show_map: false } })).not.toContain("<iframe");
     for (const words of ["Our achievements", "Supplements", "Gym rules", "All plans include"]) expect(live({ template })).not.toContain(words);
+  });
+
+  it.each(all)("%s: answers what visitors ask first", (template) => {
+    const content = {
+      rating: "4.8", rated_by: "1,210", first_day: "Bring a towel\nMeet the trainer", questions: [{ title: "Can I pause?", text: "Yes, once." }, { title: "No answer yet", text: "" }], pay: ["Cash", "UPI", "Bitcoin"], landmark: "Opposite SBI bank",
+      hours: "5 am to 10 pm", sunday: "Closed", youtube: "https://youtu.be/dQw4w9WgXcQ",
+    };
+    const page = live({ template, content });
+    for (const words of ["<b>4.8</b> on Google, 1,210 ratings", "<li>Bring a towel</li><li>Meet the trainer</li>", "Can I pause?", "Yes, once.", "UPI, Cash", "Opposite SBI bank", 'data-hours="5 am to 10 pm" data-sunday="Closed"', 'data-video="dQw4w9WgXcQ"', 'aria-label="Contact"']) expect(page).toContain(words);
+    for (const words of ["No answer yet", "Bitcoin", "ytimg"]) expect(page).not.toContain(words);
+    for (const words of ["on Google", "Your first day", "Questions people ask", "You can pay by", "See the gym"]) expect(live({ template })).not.toContain(words);
+  });
+
+  it("only takes a real rating, and a link to one video", () => {
+    expect(["4.8", "5", "5.1", "0", "9", "48", "4.85", "x"].map((rating) => cleanContent({ rating }).rating)).toEqual(["4.8", "5", "", "", "", "", "4.8", ""]);
+    expect(["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5", "youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/@irongym", "https://evil.com/watch?v=dQw4w9WgXcQ", ""].map(videoId)).toEqual(["dQw4w9WgXcQ", "dQw4w9WgXcQ", "", "", ""]);
+  });
+
+  it("knows when the gym is open, by the clock in India", () => {
+    const at = (day: number, time: string) => new Date(`2026-12-${day}T${time}:00+05:30`); // the 27th is a Sunday
+    const says = (hours: string, when: Date, sunday = "") => openNow(hours, sunday, when)?.text;
+    expect(says("5 am to 10 pm", at(28, "21:59"))).toBe("Open now, till 10 pm");
+    expect(says("5 am to 10 pm", at(28, "22:00"))).toBe("Closed now");
+    expect(says("5:30 am to 11 am, 4 pm to 10.30 pm", at(28, "13:00"))).toBe("Closed now, opens at 4 pm");
+    expect(says("5 am - 12 am", at(28, "23:30"))).toBe("Open now, till 12 am");
+    expect(says("5 am to 10 pm", at(27, "09:00"), "Closed")).toBe("Closed today");
+    expect(says("Open 24 hours", at(28, "03:00"))).toBe("Open 24 hours");
+    for (const unsure of ["", "Morning and evening", "5 to 10", "25 am to 3 pm", "5 am to 10 pm, call us"]) expect(says(unsure, at(28, "09:00"))).toBeUndefined();
+    expect(says("5 am to 10 pm", at(27, "09:00"))).toBeUndefined();
   });
 
   it("keeps every photo that is in use", () => {
