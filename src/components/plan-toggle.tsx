@@ -1,11 +1,13 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { useRefresh } from "@/components/app-data";
 import { useToast } from "@/components/toast";
 import { setPlanActive } from "@/lib/actions/gym";
 
 export function PlanToggle({ id, name, active }: { id: string; name: string; active: boolean }) {
   const toast = useToast();
+  const refresh = useRefresh();
   const [on, setOn] = useOptimistic(active);
   const [pending, start] = useTransition();
 
@@ -21,6 +23,7 @@ export function PlanToggle({ id, name, active }: { id: string; name: string; act
           setOn(!on);
           try {
             const result = await setPlanActive(id, !on);
+            if (!result.error) await refresh();
             toast(result.error ?? result.notice!);
           } catch {
             toast("Couldn't reach the server. Try again.");

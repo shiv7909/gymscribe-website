@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import Link from "next/link";
 import { AuthPage } from "@/components/auth-page";
 import { LoginForm } from "@/components/login-form";
+import { NeedHelp } from "@/components/need-help";
 import { textLinkClass } from "@/components/ui";
-import { safeNext } from "@/lib/safe-next";
-import { site } from "@/lib/site";
-import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -13,19 +11,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/login" },
 };
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const next = safeNext((await searchParams).next);
-  if (await getUser()) redirect(next);
-
+/** The same for everyone, so it opens at once. src/proxy.ts sends people who are signed in to their gym. */
+export default function LoginPage() {
   return (
     <AuthPage title="Sign in to your gym" intro="Use the same email as in the GymScribe app.">
-      <LoginForm next={next} />
-      <p className="mt-10 border-t border-line pt-6 text-sm text-muted">
-        Need help?{" "}
-        <a href={`https://wa.me/${site.supportWhatsApp}`} className={textLinkClass}>Message us on WhatsApp</a>{" "}
-        or{" "}
-        <a href={`mailto:${site.supportEmail}`} className={textLinkClass}>send an email</a>.
+      <LoginForm />
+      <p className="mt-6 text-sm text-body">
+        New to GymScribe? <Link href="/start" className={textLinkClass}>Start free for 30 days</Link>
       </p>
+      <NeedHelp />
     </AuthPage>
   );
 }

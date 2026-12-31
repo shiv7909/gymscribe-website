@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { ShallowLink } from "@/components/shallow-link";
 import { initial } from "@/lib/format";
 
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
@@ -22,17 +23,28 @@ export const buttonClass = (variant: Variant = "primary", small = false) =>
 
 type Look = { variant?: Variant; small?: boolean };
 
-export const Button = ({ variant, small, className, ...props }: ComponentProps<"button"> & Look) => (
-  <button type="button" {...props} className={cx(buttonClass(variant, small), className)} />
+/** With `busy`, it shows that it is working and can't be pressed again. */
+export const Button = ({ variant, small, className, busy, children, ...props }: ComponentProps<"button"> & Look & { busy?: boolean }) => (
+  <button type="button" {...props} disabled={props.disabled || busy} className={cx(buttonClass(variant, small), className)}>
+    {busy && <Spinner />}
+    {children}
+  </button>
+);
+
+export const Spinner = () => (
+  <span aria-hidden="true" className="spinner size-4 shrink-0 rounded-[50%] border-2 border-current border-r-transparent" />
 );
 
 /** With `off`, it shows as a greyed-out button that can't be pressed. */
-export const ButtonLink = ({ variant, small, className, off, ...props }: ComponentProps<typeof Link> & Look & { off?: boolean }) =>
-  off ? (
-    <Button disabled variant={variant} small={small} className={className} aria-label={props["aria-label"]}>{props.children}</Button>
-  ) : (
-    <Link {...props} className={cx(buttonClass(variant, small), className as string)} />
-  );
+export const ButtonLink = ({ variant, small, className, off, shallow, ...props }: Omit<ComponentProps<typeof Link>, "href"> & Look & {
+  href: string; off?: boolean;
+  /** For a link that only opens a dialog or changes a filter on the page it is on. */
+  shallow?: boolean;
+}) => {
+  if (off) return <Button disabled variant={variant} small={small} className={className} aria-label={props["aria-label"]}>{props.children}</Button>;
+  const To = shallow ? ShallowLink : Link;
+  return <To {...props} className={cx(buttonClass(variant, small), className)} />;
+};
 
 export const textLinkClass = "font-bold text-link underline-offset-4 hover:underline";
 

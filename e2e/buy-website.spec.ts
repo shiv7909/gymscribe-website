@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 const id = () => randomUUID().slice(0, 8);
-const siteAt = (slug: string) => `http://${slug}.localhost:3100/`;
+const siteAt = (slug: string) => `http://${slug}.localhost:${process.env.E2E_PORT ?? 3100}/`;
 
 /** The map is Google's own page. Tests don't ask Google for it. */
 const noMap = (page: Page) => page.route("https://www.google.com/maps**", (route) => route.fulfill({ contentType: "text/html", body: "map" }));
@@ -317,6 +317,10 @@ test("Website in the menu opens on why a gym needs one, and then the maker", asy
   await expect(why).toBeVisible();
   await page.getByRole("button", { name: "Continue my website" }).first().click();
   await expect(page.getByRole("radio", { name: /Bloom/ })).toBeChecked(); // what was chosen is still there
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Members" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("radio", { name: /Bloom/ })).toBeChecked();
   // On a phone it is at the top of the page
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/members");

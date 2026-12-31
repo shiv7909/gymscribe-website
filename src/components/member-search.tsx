@@ -1,18 +1,23 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { goShallow } from "@/lib/shallow";
 
 /** Searches as you type, keeping the words in the address. */
 export function MemberSearch() {
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [value, setValue] = useState(params.get("q") ?? "");
-  const [pending, start] = useTransition();
+  // "Clear search" and the back button change the address, so the box follows.
+  const asked = params.get("q") ?? "";
+  const [last, setLast] = useState(asked);
+  if (asked !== last) {
+    setLast(asked);
+    if (asked !== value.trim()) setValue(asked);
+  }
   const focus = params.get("focus") === "search";
 
   useEffect(() => {
@@ -22,18 +27,17 @@ export function MemberSearch() {
 
   function search(q: string) {
     clearTimeout(timer.current);
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(window.location.search);
     if (q.trim()) next.set("q", q.trim());
     else next.delete("q");
     next.delete("page");
     next.delete("focus");
-    start(() => router.replace(`${pathname}?${next}`, { scroll: false }));
+    goShallow(next.size ? `/members?${next}` : "/members", { replace: true });
   }
 
   return (
     <form
       role="search"
-      aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
         search(value);
@@ -52,7 +56,7 @@ export function MemberSearch() {
           const q = event.target.value;
           setValue(q);
           clearTimeout(timer.current);
-          timer.current = setTimeout(() => search(q), 300);
+          timer.current = setTimeout(() => search(q), 150);
         }}
         className="min-h-12 w-full rounded-full border border-control bg-panel pr-4 pl-12 text-base text-ink placeholder:text-muted focus:border-ink focus:outline-1 focus:-outline-offset-2 focus:outline-ink"
       />

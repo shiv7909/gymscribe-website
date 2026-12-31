@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireGym } from "@/lib/data/gym";
 import { SUPABASE_URL } from "@/lib/env";
 import { friendlyError } from "@/lib/errors";
@@ -11,7 +10,6 @@ import { getSupabase } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
 
 const BAD_AMOUNT = { error: "Enter amounts as numbers, zero or more." };
-const refresh = () => revalidatePath("/", "layout");
 
 /** Accepts a photo link only if it is in this gym's own folder. */
 async function photoFrom(form: FormData) {
@@ -42,7 +40,6 @@ export async function addMember(form: FormData): Promise<ActionResult> {
     p_photo_url: await photoFrom(form),
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   const { member_id } = data as { member_id: string };
   return { notice: `${name} added`, href: `/members/${member_id}` };
 }
@@ -65,7 +62,6 @@ export async function updateMember(id: string, form: FormData): Promise<ActionRe
   const old = storageRef(data[0]?.old_profile_url, SUPABASE_URL);
   if (old?.bucket === "members") await supabase.storage.from("members").remove([old.path]);
 
-  refresh();
   return { notice: "Changes saved", href: `/members/${id}` };
 }
 
@@ -83,7 +79,6 @@ export async function renewMember(id: string, form: FormData): Promise<ActionRes
     p_start_date: text(form, "start_date") || undefined,
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: "Membership renewed", href: `/members/${id}` };
 }
 
@@ -99,7 +94,6 @@ export async function recordPayment(memberId: string, form: FormData): Promise<A
     p_payment_date: text(form, "payment_date") || undefined,
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: `Payment of ${formatMoney(value)} recorded`, href: `/members/${memberId}` };
 }
 
@@ -115,7 +109,6 @@ export async function correctPayment(memberId: string, paymentId: string, form: 
     ...(remove ? { p_remove: true } : { p_amount: value, p_payment_date: text(form, "payment_date") || undefined }),
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: remove ? "Payment removed" : "Payment corrected", href: `/members/${memberId}` };
 }
 
@@ -135,7 +128,6 @@ export async function correctMembership(memberId: string, subscriptionId: string
         p_discount: discount ?? 0,
       });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: undo ? "Renewal undone" : "Membership corrected", href: `/members/${memberId}` };
 }
 
@@ -154,7 +146,6 @@ export async function markLeft(id: string, form: FormData): Promise<ActionResult
     ...(trained && { p_last_day: lastDay, p_extra_amount: charge, p_amount_paid: paid }),
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: "Member marked as left", href: `/members/${id}` };
 }
 
@@ -175,6 +166,5 @@ export async function rejoinMember(id: string, form: FormData): Promise<ActionRe
     p_start_date: text(form, "start_date") || undefined,
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   return { notice: "Member rejoined", href: `/members/${id}` };
 }

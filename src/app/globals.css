@@ -40,7 +40,7 @@
   --font-weight-bold: 500;
   --default-transition-duration: 250ms;
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-enter: enter 600ms var(--ease-glide) backwards;
+  --animate-enter: enter 250ms var(--ease-glide) backwards;
 }
 
 /* The white theme. data-theme is set in src/lib/theme.ts. */
@@ -158,14 +158,22 @@
 }
 
 @keyframes enter {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(6px); }
 }
 
-/* Each part of a page settles in when the page opens. It never blocks a tap. */
+/* Each part of a page settles in when the page opens. Short, so it never feels like waiting. */
 #main > * { animation: var(--animate-enter); }
-#main > :nth-child(2) { animation-delay: 50ms; }
-#main > :nth-child(3) { animation-delay: 100ms; }
-#main > :nth-child(n + 4) { animation-delay: 150ms; }
+
+@keyframes appear { from { opacity: 0; } }
+/* On its free plan Netlify puts a badge in the bottom right corner, over everything. --badge is the room it needs, and 0 without it. */
+:root { --badge: 0rem; }
+:root:has(script[data-nf-variant="public"], #nl-badge-frame) { --badge: 3.25rem; }
+
+/* Loading pictures wait a moment, so something that loads almost at once doesn't flicker. */
+.appear-late { animation: appear 150ms 120ms backwards; }
+
+@keyframes spin { to { transform: rotate(1turn); } }
+.spinner { animation: spin 800ms linear infinite; }
 
 dialog {
   transition: opacity 250ms, transform 400ms var(--ease-glide);
@@ -184,6 +192,8 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* This repeats, so a very short time would make it flash. It stands still instead. */
+  .spinner { animation: none !important; }
 }
 
 @media print {

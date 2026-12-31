@@ -1,18 +1,17 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireGym } from "@/lib/data/gym";
 import { SUPABASE_URL } from "@/lib/env";
+import { showOnWebsite } from "@/lib/data/website";
 import { friendlyError } from "@/lib/errors";
 import { amount, text } from "@/lib/form";
 import { AFTER_SETUP, safeNext } from "@/lib/safe-next";
 import { isOwnFile } from "@/lib/storage";
 import { getSupabase, getUser } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
-
-const refresh = () => revalidatePath("/", "layout");
 
 export async function createGym(form: FormData): Promise<ActionResult> {
   const phone = text(form, "phone").replace(/\D/g, "");
@@ -25,7 +24,6 @@ export async function createGym(form: FormData): Promise<ActionResult> {
     p_address: text(form, "address") || undefined,
   });
   if (error) return { error: friendlyError(error) };
-  refresh();
   const store = await cookies();
   const next = safeNext(store.get(AFTER_SETUP)?.value);
   store.delete(AFTER_SETUP);
@@ -70,6 +68,7 @@ async function updateProfile(fields: Record<string, string | null>): Promise<Act
     .update({ ...fields, updated_at: new Date().toISOString() })
     .eq("id", gym_id);
   if (error) return { error: friendlyError(error) };
+  await showOnWebsite();
   refresh();
   return { notice: "Changes saved" };
 }
@@ -111,6 +110,7 @@ export async function savePlan(id: string | null, form: FormData): Promise<Actio
         error.code === "23505" ? "You already have a plan with this name." : friendlyError(error),
     };
   }
+  await showOnWebsite();
   refresh();
   return { notice: id ? "Plan updated" : "Plan created", href: "/plans" };
 }
@@ -124,6 +124,7 @@ export async function setPlanActive(id: string, active: boolean): Promise<Action
     .eq("id", id)
     .eq("gym_profile_id", gym_id);
   if (error) return { error: friendlyError(error) };
+  await showOnWebsite();
   refresh();
   return { notice: active ? "Plan is on sale again" : "Plan turned off" };
 }

@@ -27,7 +27,7 @@ them a real WhatsApp message. Use `npm run demo` to try things out.
 npm run lint
 npm run typecheck
 npm test
-npm run test:e2e             # needs: npx playwright install chromium
+npm run test:e2e             # needs: npx playwright install chromium. E2E_PORT=3120 if 3100 is taken
 ```
 
 The browser tests use a stand-in for Supabase (`e2e/fake-supabase.mjs`). It copies
@@ -47,7 +47,15 @@ The mobile app already depends on this.
 
 ## How it is built
 
-- `src/lib/data` reads, on the server. `src/lib/actions` writes.
+- The signed-in pages are ready-made and the same for everyone (`page.tsx`). Their `view.tsx` reads the gym's data in the
+  browser, straight from the database, with `src/lib/app-data.ts`. The website's server is in the US and the database is in
+  Mumbai, so going through the server made every tap wait. What was read is kept while the app is open
+  (`src/components/app-data.tsx`), so tabs, filters and search need no request.
+- `src/lib/actions` writes, on the server. After a change, `useRefresh` reads every list again. `ActionForm` does that by itself.
+- `src/lib/data` reads on the server, for the few pages that still need it: billing, receipt settings and the website maker.
+- A link that only changes what is after the "?" on its own page is a `ShallowLink`, or a `ButtonLink` with `shallow`.
+- Every wait uses `src/components/loading.tsx` (`Loading`, and `Waiting`, which also shows errors with "Try again").
+  Buttons that are working use `busy`.
 - Money, dates and member status are decided by the database functions. Don't
   repeat those rules here.
 - Every request runs as the signed-in owner, and row-level security limits it to
@@ -58,6 +66,15 @@ The mobile app already depends on this.
   `npx supabase gen types typescript --project-id <id> > src/lib/database.types.ts`
 
 See [MIGRATION.md](MIGRATION.md) for how each mobile screen maps to a page.
+
+## Personal training
+
+Weekly workouts for a member, at `/training`. Only the gym's owner sees them: no message goes to the member, and there are no fees in it.
+
+- `supabase/migrations/20261230000000_personal_training.sql` has the tables and the four functions that change them.
+  **Apply it before putting this version online**, or the training pages can't load. The rest of the app works without it.
+- `src/lib/training.ts` works out weeks, sessions and ready plans. Weeks run from Monday to Sunday.
+- Tests: `supabase/tests/personal_training.test.mjs`, `src/lib/training.test.ts` and `e2e/training.spec.ts`.
 
 ## Payments
 

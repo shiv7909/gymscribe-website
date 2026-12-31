@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { ShallowLink } from "@/components/shallow-link";
 
 type Tab = { href: string; label: string; current: boolean; count?: number };
 
@@ -24,15 +24,14 @@ export function FilterTabs({ label, tabs, wrap }: { label: string; tabs: Tab[]; 
       <ul className={wrap ? "flex flex-wrap gap-2 py-1" : "flex w-max gap-2 py-1 md:w-auto md:flex-wrap"}>
         {tabs.map((tab) => (
           <li key={tab.href}>
-            <Link
+            <ShallowLink
               href={tab.href}
-              scroll={false}
               aria-current={tab.current ? "page" : undefined}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-normal text-ink transition-colors hover:border-ink aria-[current]:border-ink aria-[current]:bg-ink aria-[current]:font-bold aria-[current]:text-page"
             >
               {tab.label}
               {tab.count !== undefined && <span className="num">{tab.count}</span>}
-            </Link>
+            </ShallowLink>
           </li>
         ))}
       </ul>

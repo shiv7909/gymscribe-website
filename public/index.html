@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GymScribe: gym membership app with WhatsApp reminders</title>
-  <meta name="description" content="Keep your gym's members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself. Free for 30 days.">
+  <title>GymScribe: gym management app for Indian gyms, ₹333 a month</title>
+  <meta name="description" content="Gym management app for Indian gyms. Members, fees and automatic WhatsApp reminders, from ₹333 a month on the 12-month plan. Free for 30 days.">
   <link rel="canonical" href="https://gymscribe.in/">
   <meta name="theme-color" content="#1b232d">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
@@ -50,14 +50,14 @@
         GymScribe
       </a>
       <nav aria-label="Main">
-        <a href="#messages">WhatsApp messages</a>
+        <a href="#messages">Messages</a>
         <a href="#app">The app</a>
         <a href="#prices">Prices</a>
-        <a href="/build-your-website">Gym website</a>
+        <a class="yours" href="#website">Get your website</a>
         <a href="#questions">Questions</a>
       </nav>
       <a class="signin" href="/login">Sign in</a>
-      <a class="btn small" href="#start">Start free</a>
+      <a class="btn small" href="/start">Start free</a>
     </div>
   </header>
 
@@ -66,88 +66,53 @@
       <canvas id="gym" aria-hidden="true"></canvas>
       <div class="wrap">
         <div class="pitch">
-          <h1>The gym register that reminds members to pay</h1>
-          <p class="lead">Keep your members, fees and renewals on your phone. GymScribe sends the WhatsApp reminders and receipts by itself.</p>
+          <p class="made">Made for Indian gyms</p>
+          <h1>Premium gym management. Only ₹333 a month.</h1>
+          <p class="lead">Members, fees and WhatsApp reminders in one app.</p>
           <div class="actions">
-            <a class="btn" href="#start">Start free for 30 days</a>
+            <a class="btn" href="/start">Start free for 30 days</a>
             <a class="btn quiet" href="#prices">See prices</a>
           </div>
+          <p class="small-print">30 days free. Then ₹4,000 for 12 months.</p>
+          <a class="tell" href="#website"><b>New</b> Get your gym its own website</a>
         </div>
 
-        <div class="desk">
-          <div class="register">
-            <div class="register-title"><span id="register-name">December fees</span><span class="hint">Tap a line to see it in GymScribe</span></div>
-            <div role="tablist" aria-orientation="vertical" aria-labelledby="register-name">
-              <button class="row" role="tab" id="r1" aria-controls="a1" aria-selected="true"><span>Sneha Iyer</span> <span class="plan">1 month</span> <span class="note"><s>1200</s> 500 given, rest later</span></button>
-              <button class="row" role="tab" id="r2" aria-controls="a2" aria-selected="false" tabindex="-1"><span>Rahul Sharma</span> <span class="plan">3 months</span> <span class="note">over?? ask him</span></button>
-              <button class="row" role="tab" id="r3" aria-controls="a3" aria-selected="false" tabindex="-1"><span>Priya Patel</span> <span class="plan">6 months</span> <span class="note">renew when?</span></button>
-              <button class="row" role="tab" id="r4" aria-controls="a4" aria-selected="false" tabindex="-1"><span>Arjun Reddy</span> <span class="plan">1 month</span> <span class="note">not renewed, call</span></button>
-              <button class="row" role="tab" id="r5" aria-controls="a5" aria-selected="false" tabindex="-1"><span>Neha K.</span> <span class="plan">1 month</span> <span class="note">left? 800 pending</span></button>
-            </div>
-          </div>
-
-          <div class="answer">
-            <div role="tabpanel" id="a1" aria-labelledby="r1">
-              <p class="who">Sneha Iyer <span class="tag">₹700 due</span></p>
-              <h2>Sneha still has ₹700 to pay</h2>
-              <dl class="facts">
-                <div><dt>1 Month plan</dt><dd>₹1,200</dd></div>
-                <div><dt>Paid on 8 December</dt><dd>₹500</dd></div>
-                <div><dt>Still due</dt><dd>₹700</dd></div>
-              </dl>
-              <div class="sent"><p class="bubble">Hello Sneha, this is a reminder from Iron Temple Fitness that a balance of ₹700 for your 1 Month membership is still pending.</p><p>Sent on WhatsApp by GymScribe, 15 days after the plan started</p></div>
-            </div>
-            <div role="tabpanel" id="a2" aria-labelledby="r2" hidden>
-              <p class="who">Rahul Sharma <span class="tag bad">Ends today</span></p>
-              <h2>Rahul’s plan ends today</h2>
-              <dl class="facts">
-                <div><dt>3 Months plan</dt><dd>₹3,000</dd></div>
-                <div><dt>Paid</dt><dd>In full</dd></div>
-                <div><dt>Last day</dt><dd>23 December</dd></div>
-              </dl>
-              <div class="sent"><p class="bubble">Hello Rahul, your gym membership access at Iron Temple Fitness is expiring today. Please stop by the reception desk today to renew your plan.</p><p>Sent on WhatsApp by GymScribe, on the last day</p></div>
-            </div>
-            <div role="tabpanel" id="a3" aria-labelledby="r3" hidden>
-              <p class="who">Priya Patel <span class="tag">3 days left</span></p>
-              <h2>Priya should renew by 26 December</h2>
-              <dl class="facts">
-                <div><dt>6 Months plan</dt><dd>₹5,500</dd></div>
-                <div><dt>Paid</dt><dd>In full</dd></div>
-                <div><dt>Last day</dt><dd>26 December</dd></div>
-              </dl>
-              <div class="sent"><p class="bubble">Hello Priya, this is a quick reminder that your gym membership at Iron Temple Fitness will conclude in 3 days. Please visit the front desk to renew your plan.</p><p>Sent on WhatsApp by GymScribe, 3 days before the end</p></div>
-            </div>
-            <div role="tabpanel" id="a4" aria-labelledby="r4" hidden>
-              <p class="who">Arjun Reddy <span class="tag bad">Overdue</span></p>
-              <h2>Arjun is 2 days overdue</h2>
-              <dl class="facts">
-                <div><dt>1 Month plan</dt><dd>₹1,200</dd></div>
-                <div><dt>Last day</dt><dd>21 December</dd></div>
-                <div><dt>On your overdue list</dt><dd>Yes</dd></div>
-              </dl>
-              <div class="sent"><p class="bubble">Hello Arjun, your gym membership at Iron Temple Fitness expired 2 days ago. Your gate entry access is currently paused until payment is completed at the reception counter.</p><p>Sent on WhatsApp by GymScribe, 2 days after the end</p></div>
-            </div>
-            <div role="tabpanel" id="a5" aria-labelledby="r5" hidden>
-              <p class="who">Neha Kulkarni <span class="tag">₹800 due</span></p>
-              <h2>Neha has left, and still owes ₹800</h2>
-              <dl class="facts">
-                <div><dt>Status</dt><dd>Left gym</dd></div>
-                <div><dt>Still due</dt><dd>₹800</dd></div>
-                <div><dt>Automatic reminders</dt><dd>Stopped</dd></div>
-              </dl>
-              <div class="sent"><p>Mark someone as left and the reminders stop. What they owe stays on your list until it’s paid.</p></div>
-            </div>
-          </div>
+        <div class="flow" data-play role="img" aria-label="Sneha has ₹700 left to pay. GymScribe sends her a WhatsApp reminder. She pays, and the ₹700 is marked paid.">
+          <div class="card one"><span class="face">S</span><p><b>Sneha</b>₹700 not paid</p><span class="tag bad">Not paid</span></div>
+          <i class="wire w1"></i>
+          <div class="card two"><svg viewBox="0 0 24 24" width="28" height="28" class="chat-icon"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.500L3 21l4.6-1.200A9 9 0 1 0 12 3Z"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><p><b>GymScribe sends a reminder</b>You do nothing</p></div>
+          <i class="wire w2"></i>
+          <div class="card three"><span class="face">S</span><p><b>Sneha</b>₹700 paid</p><span class="tag good">Paid</span></div>
         </div>
       </div>
     </section>
 
     <section class="band" id="messages">
-      <div class="wrap thread-grid">
-        <div class="stick">
-          <h2>Six WhatsApp messages you never have to type</h2>
-          <p class="lead">Each one goes out by itself on the right day, with your gym’s name in it. This is what one member could get on a 1 Month plan.</p>
+      <div class="wrap">
+        <h2>6 WhatsApp messages. You type none.</h2>
+        <p class="lead">Each one goes on the right day, with your gym’s name.</p>
+        <div class="auto" data-at="5">
+          <div class="days" role="group" aria-label="When a message goes. Choose one to see it.">
+            <button type="button" aria-pressed="false"><span>Joins</span> <small>First day</small></button>
+            <button type="button" aria-pressed="false"><span>Pays</span> <small>Same day</small></button>
+            <button type="button" aria-pressed="false"><span>Money left</span> <small>After 15 days</small></button>
+            <button type="button" aria-pressed="false"><span>Ending soon</span> <small>3 days before</small></button>
+            <button type="button" aria-pressed="false"><span>Last day</span> <small>That morning</small></button>
+            <button type="button" aria-pressed="true"><span>Not renewed</span> <small>2 days after</small></button>
+          </div>
+          <div class="phone">
+            <p class="phone-top"><span class="face">G</span>Iron Temple Fitness</p>
+            <div class="chat">
+              <p class="bubble">Welcome to Iron Temple Fitness!</p>
+              <p class="bubble"><span class="file">Receipt</span>₹500 paid. Here is your receipt.</p>
+              <p class="bubble">₹700 is still to pay.</p>
+              <p class="bubble">Your plan ends in 3 days.</p>
+              <p class="bubble">Your plan ends today.</p>
+              <p class="bubble">Your plan is over. Please renew.</p>
+            </div>
+          </div>
         </div>
+        <details class="full"><summary>Read the full messages</summary>
         <ol class="thread">
           <li>
             <div><h3>They join</h3><p class="time">Right away</p></div>
@@ -174,127 +139,124 @@
             <p class="bubble">Hello Sneha, your gym membership at Iron Temple Fitness expired 2 days ago. Your gate entry access is currently paused until payment is completed at the reception counter.</p>
           </li>
         </ol>
+        </details>
       </div>
     </section>
 
     <section class="band" id="app">
       <div class="wrap">
-        <h2>Open it and you know where your gym stands</h2>
+        <h2>Know who paid and who didn’t</h2>
+        <p class="lead">Open the app. See it in one look.</p>
+        <ul class="shows">
+          <li><div class="show pay" data-play role="img" aria-label="Tap Paid next to Sneha, and her ₹700 is added to today’s money.">
+              <p class="line"><span class="face">S</span>Sneha <span class="swap"><b class="was">₹700 left</b><b class="now">Paid</b></span><i class="finger"></i></p>
+              <p class="line"><span class="face">R</span>Rahul <span class="tag good">Paid</span></p>
+              <p class="line"><span class="face">A</span>Arjun <span class="tag bad">₹800 left</span></p>
+              <p class="total">Today <span class="swap"><b class="was">₹1,200</b><b class="now">₹1,900</b></span></p>
+            </div><h3>Member paid? Tap once.</h3></li>
+          <li><div class="show ends" data-play role="img" aria-label="Each member’s plan runs down: Priya has 20 days left, Rahul 3 days, and Arjun’s plan is over.">
+              <p class="line"><span class="face">P</span>Priya <span class="tag good">20 days</span><i class="life" style="--to:66%"></i></p>
+              <p class="line"><span class="face">R</span>Rahul <span class="tag">3 days</span><i class="life amber" style="--to:10%"></i></p>
+              <p class="line"><span class="face">A</span>Arjun <span class="tag bad">Over</span><i class="life red" style="--to:0%"></i></p>
+            </div><h3>See whose plan is ending</h3></li>
+          <li><div class="show money" data-play role="img" aria-label="Bars show the money that came in for six months. This month is the highest, ₹11,400.">
+              <p class="sumup"><b>₹11,400</b>this month</p><div class="bars"><i style="--h:38%"></i><i style="--h:52%"></i><i style="--h:46%"></i><i style="--h:64%"></i><i style="--h:72%"></i><i style="--h:96%"></i></div>
+            </div><h3>See your money every month</h3></li>
+          <li><div class="show slip" data-play role="img" aria-label="A receipt with your gym’s logo is made and sent on WhatsApp.">
+              <div class="paper"><span class="face">G</span><b>Your gym</b><i></i><i></i><p>Paid <b>₹1,200</b></p></div><span class="tag good went">Sent on WhatsApp</span>
+            </div><h3>Receipt with your logo, sent for you</h3></li>
+        </ul>
+        <h3 class="real">This is the real app</h3>
         <ul class="screens" tabindex="0" aria-label="Pictures of the app">
           <li>
             <img src="/assets/screens/dashboard-360.webp" srcset="/assets/screens/dashboard-360.webp 360w, /assets/screens/dashboard-640.webp 640w" sizes="(min-width: 64rem) 16rem, 17rem" width="360" height="779" loading="lazy" decoding="async" alt="Home screen: 24 members, ₹11,400 collected this month and ₹2,400 pending.">
-            <h3>Your gym today</h3>
-            <p>Members, money collected and money still to come.</p>
+            <h3>Today</h3>
           </li>
           <li>
             <img src="/assets/screens/renewals-360.webp" srcset="/assets/screens/renewals-360.webp 360w, /assets/screens/renewals-640.webp 640w" sizes="(min-width: 64rem) 16rem, 17rem" width="360" height="779" loading="lazy" decoding="async" alt="Renewals screen: seven plans ending in the next 7 days, each with WhatsApp and Renew buttons.">
-            <h3>Who to ask this week</h3>
-            <p>Everyone whose plan is ending, with a button to renew it.</p>
+            <h3>Who to renew</h3>
           </li>
           <li>
             <img src="/assets/screens/pending-360.webp" srcset="/assets/screens/pending-360.webp 360w, /assets/screens/pending-640.webp 640w" sizes="(min-width: 64rem) 16rem, 17rem" width="360" height="779" loading="lazy" decoding="async" alt="Pending payments screen: three members with ₹800 due each, and a button to record a payment.">
-            <h3>Who still owes you</h3>
-            <p>Part payments are counted for you, down to the last rupee.</p>
+            <h3>Money left to pay</h3>
           </li>
           <li>
             <img src="/assets/screens/reports-360.webp" srcset="/assets/screens/reports-360.webp 360w, /assets/screens/reports-640.webp 640w" sizes="(min-width: 64rem) 16rem, 17rem" width="360" height="779" loading="lazy" decoding="async" alt="Reports screen: ₹11,400 collected this month, with a bar chart of the last six months.">
-            <h3>Is business growing?</h3>
-            <p>What came in this month, next to the last five.</p>
+            <h3>Your reports</h3>
           </li>
         </ul>
       </div>
     </section>
 
+    <section class="band own" id="website">
+      <div class="wrap">
+        <div>
+          <h2>Get a website like this for your gym</h2>
+          <p class="lead">People search on their phone before they join. Show them your photos, prices, timings and map.</p>
+          <form class="named" action="/build-your-website/plate">
+            <label for="own-gym">See it with your gym’s name</label>
+            <div>
+              <input id="own-gym" name="gym" maxlength="28" autocomplete="organization" enterkeyhint="go" placeholder="Your gym’s name" required>
+              <button class="btn">Show my website</button>
+            </div>
+          </form>
+          <p class="cost"><b>₹4,999 once</b> with the 12-month GymScribe plan. No yearly website fee. It stays live while your plan is active.</p>
+          <a class="more" href="/build-your-website">See all 8 websites</a>
+        </div>
+        <div class="phones">
+          <a class="left" href="/build-your-website/iron">
+            <img src="/assets/screens/website-iron-300.webp" srcset="/assets/screens/website-iron-300.webp 300w, /assets/screens/website-iron-600.webp 600w" sizes="(min-width: 64rem) 17rem, 45vw" width="300" height="583" loading="lazy" decoding="async" alt="Open a sample gym website called Iron, in black and orange">
+          </a>
+          <a class="front" href="/build-your-website/plate">
+            <img src="/assets/screens/website-plate-300.webp" srcset="/assets/screens/website-plate-300.webp 300w, /assets/screens/website-plate-600.webp 600w" sizes="(min-width: 64rem) 17rem, 45vw" width="300" height="583" loading="lazy" decoding="async" alt="Open a sample gym website called Plate, with a red weight plate that carries the gym’s name">
+          </a>
+          <a class="right" href="/build-your-website/steel">
+            <img src="/assets/screens/website-steel-300.webp" srcset="/assets/screens/website-steel-300.webp 300w, /assets/screens/website-steel-600.webp 600w" sizes="(min-width: 64rem) 17rem, 45vw" width="300" height="583" loading="lazy" decoding="async" alt="Open a sample gym website called Steel, in dark blue with heavy dumbbells">
+          </a>
+        </div>
+      </div>
+    </section>
+
     <section class="band" id="prices">
       <div class="wrap">
-        <h2>One app, three lengths</h2>
-        <p class="lead">Every plan has everything, for any number of members. The longer you take, the less each month costs.</p>
+        <h2>Simple prices</h2>
+        <p class="lead">Every plan has everything. Add as many members as you want.</p>
         <div class="rack">
           <div class="plate"><h3>3 months</h3><p class="big">₹1,199</p><p>₹400 a month</p></div>
           <div class="plate"><h3>6 months</h3><p class="big">₹2,099</p><p>₹350 a month</p></div>
           <div class="plate"><h3>12 months</h3><p class="big">₹4,000</p><p>₹333 a month</p></div>
         </div>
+        <p class="addon">With 12 months you can also <a href="#website">get your gym its own website</a> for ₹4,999 once.</p>
         <div class="price-foot">
-          <p class="lead">Your first 30 days are free, and you don’t need a card to start.</p>
-          <a class="btn" href="#start">Start free for 30 days</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="band" id="sum" data-year-price="4000">
-      <div class="wrap sum">
-        <header>
-          <h2>See what it does for your gym</h2>
-          <p class="lead">Move the three handles to match your gym.</p>
-        </header>
-        <div class="panel glass">
-          <div>
-            <div class="field">
-              <label for="members">How many members do you have? <output id="members-out" for="members">100</output></label>
-              <input type="range" id="members" min="10" max="1000" step="10" value="100">
-            </div>
-            <div class="field">
-              <label for="fee">What does one month cost at your gym? <output id="fee-out" for="fee">₹1,000</output></label>
-              <input type="range" id="fee" min="300" max="5000" step="100" value="1000">
-            </div>
-            <div class="field">
-              <label for="late">How many pay late each month? <output id="late-out" for="late">20</output></label>
-              <input type="range" id="late" min="0" max="100" value="20">
-            </div>
-          </div>
-          <div class="result">
-            <p aria-live="polite"><strong class="big" id="sent">240</strong> WhatsApp messages a month that you don’t have to type.</p>
-            <dl>
-              <div><dt>Receipts, one for each payment</dt><dd id="n-receipts">100</dd></div>
-              <div><dt>Reminders 3 days before a plan ends</dt><dd id="n-before">100</dd></div>
-              <div><dt>Reminders on the last day</dt><dd id="n-today">20</dd></div>
-              <div><dt>Reminders 2 days after it ended</dt><dd id="n-after">20</dd></div>
-              <div><dt>Late fees those reminders ask for</dt><dd id="late-total">₹20,000</dd></div>
-              <div><dt>GymScribe, on the 12 month plan</dt><dd id="cost">₹333 a month</dd></div>
-            </dl>
-            <p class="fine">This counts every member on a 1 month plan. With longer plans, fewer messages are needed.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="band" id="everything">
-      <div class="wrap">
-        <h2>Everything you get</h2>
-        <div class="all">
-          <div class="glass"><h3>Members</h3><ul>
-            <li>Name, phone, photo and address</li><li>Search by name or phone</li><li>See who is active, overdue or has left</li><li>Every plan and payment they ever had</li></ul></div>
-          <div class="glass"><h3>Money</h3><ul>
-            <li>Full, part and later payments</li><li>Discounts</li><li>Dues, even from people who left</li><li>Six months of collections</li></ul></div>
-          <div class="glass"><h3>Renewals</h3><ul>
-            <li>Who ends today, tomorrow and this week</li><li>Everyone who is overdue</li><li>Renew early without losing paid days</li><li>Open a member’s chat in one tap</li></ul></div>
-          <div class="glass"><h3>Receipts</h3><ul>
-            <li>Your logo and signature</li><li>Your address and your own note</li><li>Sent as a PDF on WhatsApp</li><li>Your own plans, prices and lengths</li></ul></div>
+          <p class="lead">First 30 days are free. No card needed.</p>
+          <a class="btn" href="/start">Start free for 30 days</a>
         </div>
       </div>
     </section>
 
     <section class="band" id="switch">
       <div class="wrap">
-        <h2>Moving from your register</h2>
+        <h2>Start in 3 steps</h2>
         <ol class="steps">
-          <li><h3>Message us on WhatsApp</h3><p>We’ll help you get GymScribe on your Android phone.</p></li>
-          <li><h3>Add your gym and plans</h3><p>Sign in with your email. We send you a code each time, so there’s no password to remember.</p></li>
-          <li><h3>Add your members</h3><p>Start with plans that end this week, then add a page of the register at a time.</p></li>
+          <li><h3>Enter your email</h3><p>We send you a code.</p></li>
+          <li><h3>Add your gym and prices</h3><p>It takes 2 minutes.</p></li>
+          <li><h3>Add your members</h3><p>GymScribe does the rest.</p></li>
         </ol>
+        <h3 class="real">You also get</h3>
+        <ul class="chips"><li>Member photo and phone</li><li>Search by name</li><li>Half payments</li><li>Discounts</li><li>Members who left</li><li>All old payments</li><li>Your own plans</li><li>Your logo and sign</li></ul>
       </div>
     </section>
 
     <section class="band" id="questions">
       <div class="wrap faq">
-        <h2>Questions owners ask</h2>
+        <h2>Questions</h2>
         <div>
-          <details><summary>Do the messages really send themselves?</summary><p>Yes. You add the member and record the payment, and GymScribe sends the rest from 9 in the morning on the right day. You can also open a member’s chat and write to them yourself.</p></details>
-          <details><summary>Which number do the messages come from?</summary><p>From GymScribe’s WhatsApp number, with your gym’s name in the message. Your own WhatsApp stays free for your chats.</p></details>
-          <details><summary>Will my current members get a message when I add them?</summary><p>Yes, if you add their phone number. They get a welcome message, and a receipt when you record a payment. Let them know first, and ask if they are happy to get WhatsApp messages from your gym.</p></details>
-          <details><summary>What happens after the 30 free days?</summary><p>Choose a 3, 6 or 12 month plan to carry on. If you don’t, you can still sign in and see your records, but you can’t add or change anything.</p></details>
+          <details><summary>Do messages really go by themselves?</summary><p>Yes. Add the member and their payment. GymScribe sends the messages from 9 in the morning.</p></details>
+          <details><summary>Which number do they come from?</summary><p>From GymScribe’s WhatsApp number, with your gym’s name. Your own WhatsApp is not used.</p></details>
+          <details><summary>Will my old members get a message?</summary><p>Yes, if you add their phone number. They get a welcome message, and a receipt when you add a payment. Tell them first, and ask if WhatsApp messages are okay.</p></details>
+          <details><summary>What happens after 30 free days?</summary><p>Choose a plan to continue. If you don’t, you can still see your members, but you can’t add or change anything.</p></details>
           <details><summary>Does it work on iPhone?</summary><p>Not yet. GymScribe is an Android app today.</p></details>
-          <details><summary>Can other gyms see my members?</summary><p>No. Each gym’s records are kept apart from every other gym’s. You can also delete your account and its data yourself.</p></details>
+          <details><summary>Can other gyms see my members?</summary><p>No. Only you can see your gym. You can delete your account and data any time.</p></details>
         </div>
       </div>
     </section>
@@ -303,24 +265,18 @@
       <div class="wrap contact">
         <div>
           <h2>Start your free 30 days</h2>
-          <p class="lead">Tell us about your gym. WhatsApp opens with the message ready, and you press send.</p>
+          <p class="lead">Only your email is needed. No card. No password.</p>
+          <a class="btn" href="/start">Start free with your email</a>
+        </div>
+        <div>
+          <h3>Any doubt? Call us</h3>
           <div class="ways">
             <a href="tel:+919502713510">Call +91 95027 13510</a>
             <a href="tel:+918185045624">Call +91 81850 45624</a>
+            <a href="https://wa.me/919502713510?text=Hi%2C%20I%20have%20a%20question%20about%20GymScribe." target="_blank" rel="noopener">Message us on WhatsApp<span class="sr"> (in a new tab)</span></a>
             <a href="mailto:gymscribee@gmail.com?subject=GymScribe%20for%20my%20gym">Email gymscribee@gmail.com</a>
           </div>
         </div>
-        <form id="hello" action="https://wa.me/919502713510" target="_blank">
-          <div class="two">
-            <div class="field"><label for="f-name">Your name</label><input id="f-name" autocomplete="name" maxlength="60"></div>
-            <div class="field"><label for="f-gym">Gym name</label><input id="f-gym" autocomplete="organization" maxlength="80"></div>
-          </div>
-          <div class="field"><label for="f-size">How many members do you have?</label>
-            <select id="f-size"><option value="">Choose one</option><option>under 50</option><option>50 to 150</option><option>150 to 300</option><option>more than 300</option></select></div>
-          <div class="field"><strong>Your message</strong><p class="bubble" id="preview" aria-live="polite">Hi, I’d like to try GymScribe free for 30 days.</p></div>
-          <input type="hidden" name="text" id="text" value="Hi, I'd like to try GymScribe free for 30 days.">
-          <button class="btn">Open WhatsApp<span class="sr"> in a new tab</span></button>
-        </form>
       </div>
     </section>
   </main>

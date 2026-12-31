@@ -12,41 +12,106 @@ async function signIn(page: Page, kind = "owner") {
   await page.waitForURL(kind === "new" ? "**/onboarding" : "**/dashboard");
 }
 const main = (page: Page) => page.getByRole("main");
+/** Adding a member shows everything once more before it is saved. */
+const reviewAndSave = async (page: Page) => {
+  await page.getByRole("button", { name: "Review" }).click();
+  await page.getByRole("button", { name: "Confirm and save" }).click();
+};
+/** The 3D barbell takes seconds a picture without a graphics card. screens.spec.ts opens the page with it. */
+const without3D = (page: Page) => page.route("**/assets/scene.js", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
 const openMember = async (page: Page, name: string) => {
   await page.goto(`/members?q=${encodeURIComponent(name)}`);
   await main(page).getByRole("table").getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 };
 
-test("public website: home page leads to sign in, prices and WhatsApp", async ({ page, context }) => {
+test("public website: home page leads to sign in, prices and signing up", async ({ page }) => {
+  await without3D(page);
   const errors: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto("/");
   await expect(page.locator("#prices")).toContainText("₹1,199");
-  await page.getByRole("tab").nth(1).click();
-  await expect(page.getByRole("tab").nth(1)).toHaveAttribute("aria-selected", "true");
-
-  const sum = page.locator("#sum");
-  await sum.getByLabel(/How many members/).fill("50");
-  await sum.getByLabel(/one month cost/).fill("500");
-  await sum.getByLabel(/pay late/).fill("80"); // can't be more than the members
-  for (const text of ["200 WhatsApp messages", "₹25,000", "₹333 a month"]) await expect(sum).toContainText(text);
-  await sum.getByLabel(/pay late/).fill("0");
-  for (const text of ["100 WhatsApp messages", "₹0"]) await expect(sum).toContainText(text);
+  // A moving picture waits until someone scrolls to it, and then ends on "Paid"
+  const paid = page.locator(".pay .line .now");
+  await expect(paid).toHaveCSS("opacity", "0");
+  await page.locator(".pay").scrollIntoViewIfNeeded();
+  await expect(paid).toHaveCSS("opacity", "1");
+  // The six messages go by themselves, and any of them can be chosen
+  const messages = page.locator("#messages");
+  await messages.getByRole("button", { name: /Money left/ }).click();
+  await expect(messages.getByRole("button", { name: /Money left/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(messages.locator(".chat .bubble:not(.later)")).toHaveCount(3);
+  await messages.getByRole("button", { name: /Not renewed/ }).click();
+  await expect(messages.getByText("Your plan is over. Please renew.")).toBeVisible();
+  await messages.getByText("Read the full messages").click();
+  await expect(messages.getByText(/expired 2 days ago/)).toBeVisible();
   await expect(page.locator("body")).not.toContainText("40 days");
-
-  await context.route("https://wa.me/**", (route) => route.fulfill({ body: "Chat opened" }));
-  await page.getByLabel("Your name").fill("Asha");
-  const popup = page.waitForEvent("popup");
-  await page.getByRole("button", { name: /Open WhatsApp/ }).click();
-  await expect((await popup).getByText("Chat opened")).toBeVisible();
-  expect((await popup).url()).toContain("Asha");
 
   await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Sign in to your gym" })).toBeVisible();
   await page.getByRole("link", { name: "GymScribe" }).first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("The gym register");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Premium gym management");
   expect(errors).toEqual([]);
+});
+
+test("home page: an owner sees a website with their own gym's name", async ({ page }) => {
+  await without3D(page);
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "New Get your gym its own website" }).click();
+  await expect(page.getByRole("heading", { name: "Get a website like this for your gym" })).toBeInViewport();
+  await expect(page.locator("#website")).toContainText("₹4,999 once with the 12-month GymScribe plan");
+  await page.getByLabel("See it with your gym’s name").fill("Shakti <b> Gym");
+  await page.getByRole("button", { name: "Show my website" }).click();
+  await expect(page).toHaveURL(/\/build-your-website\/plate\?gym=/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Shakti <b> Gym", { timeout: 20_000 }); // set by the page's 3D file, which is large
+  await page.goto("/");
+  for (const width of [320, 768, 900, 960, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 760 });
+    const bar = (await page.locator(".top .wrap").boundingBox())!, button = (await page.getByRole("banner").getByRole("link", { name: "Start free" }).boundingBox())!;
+    expect(button.x + button.width, `Start free fits in the bar at ${width}`).toBeLessThanOrEqual(bar.x + bar.width);
+  }
+});
+
+test("home page: people who ask for less motion see every picture finished", async ({ page }) => {
+  await without3D(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#messages .chat .bubble.later")).toHaveCount(0);
+  await expect(page.locator("[data-play].set")).toHaveCount(0);
+  await expect(page.locator(".pay .now").first()).toHaveCSS("opacity", "1");
+});
+
+test("a tap on Send code before the page works loses nothing", async ({ browser }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  for (const path of ["/start", "/login"]) {
+    await page.goto(path);
+    await page.getByLabel("Email").fill("asha@example.com");
+    await expect(page.getByRole("button", { name: "Send code" })).toBeDisabled();
+    await page.getByLabel("Email").press("Enter");
+    await expect(page.getByLabel("Email")).toHaveValue("asha@example.com");
+    expect(page.url()).not.toContain("asha");
+  }
+});
+
+test("Start free: a new gym signs up with only an email, and is in", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto("/");
+  for (const link of await page.getByRole("link", { name: /^Start free/ }).all()) await expect(link).toHaveAttribute("href", "/start");
+  await page.getByRole("link", { name: "Start free with your email" }).click();
+  await expect(page.getByRole("heading", { name: "Start your free 30 days" })).toBeVisible();
+  await page.getByLabel("Email").fill(`new-${randomUUID()}@example.com`);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Gym name").fill("Fresh Gym");
+  await page.getByLabel("Your name").fill("Asha");
+  await page.getByLabel("Mobile number").fill("9000000001");
+  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Fresh Gym" })).toBeVisible();
+  // Someone who is already in doesn't sign up again
+  await page.goto("/start");
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("public website: legal pages, old links and the marketer page", async ({ page }) => {
@@ -133,12 +198,13 @@ test("adding a member: photo, totals, a mistake, then success", async ({ page })
   await page.getByLabel("Discount").fill("200");
   await page.getByLabel("Paid now").fill("500");
   await expect(main(page).getByText("Total ₹1,000, still due ₹500")).toBeVisible();
-  await page.getByRole("button", { name: "Add member" }).click();
+  await reviewAndSave(page);
   await expect(page.getByText("Another member already uses this phone number.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("New Person");
 
   await page.getByLabel("Phone").fill("+91 98888 77777");
-  await page.getByRole("button", { name: "Add member" }).click();
+  await reviewAndSave(page);
   await expect(page.getByRole("heading", { level: 1, name: "New Person" })).toBeVisible();
   await expect(page.getByText("₹500 still to collect")).toBeVisible();
   const photo = main(page).locator("img").first();
@@ -229,7 +295,7 @@ test("a long gap can't be charged with a plan that would already be over", async
   await page.getByLabel("Phone").fill("9111111111");
   await page.getByRole("button", { name: "Paid in full" }).click();
   await page.getByLabel("Start date").fill(addDays(new Date().toISOString().slice(0, 10), -100));
-  await page.getByRole("button", { name: "Add member" }).click();
+  await reviewAndSave(page);
   await expect(page.getByRole("heading", { level: 1, name: "Long Gone" })).toBeVisible();
 
   await page.getByRole("link", { name: "Renew", exact: true }).click();
@@ -375,7 +441,7 @@ test("a normal pending payment never gets a concession", async ({ page }) => {
   await page.getByLabel("Phone").fill("9222222222");
   await page.getByLabel("Paid now").fill("1000"); // ₹200 of the plan stays unpaid
   await page.getByLabel("Start date").fill(addDays(new Date().toISOString().slice(0, 10), -40));
-  await page.getByRole("button", { name: "Add member" }).click();
+  await reviewAndSave(page);
   await expect(page.getByRole("heading", { level: 1, name: "Owes Both" })).toBeVisible();
   await leaveWithExtraDays(page, "300");
 
@@ -548,7 +614,7 @@ test.describe("on a phone", () => {
     await page.goto("/members/new");
     await page.getByLabel("Name").fill("Asha");
     await page.getByLabel("Phone").fill("12");
-    await main(page).getByRole("button", { name: "Add member" }).click();
+    await main(page).getByRole("button", { name: "Review" }).click();
     await expect(page.getByLabel("Phone")).toBeFocused();
     const [field, bar] = await Promise.all([page.getByLabel("Phone").boundingBox(), page.getByRole("banner").boundingBox()]);
     expect(field!.y).toBeGreaterThan(bar!.y + bar!.height);
@@ -589,6 +655,8 @@ test("the owner can pick the white or dark theme, and it is kept", async ({ page
 test("the theme can be changed even when the script in the page never ran", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await signIn(page);
+  // Chrome doesn't know where a page handed over by a test came from, so it asks before letting it read from this computer.
+  await page.context().grantPermissions(["local-network-access"]);
   // React can build the page again without a full load, and then the browser skips the script.
   await page.route("**/settings", async (route) => {
     const response = await route.fetch();

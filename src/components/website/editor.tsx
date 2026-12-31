@@ -284,13 +284,13 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
       {offer && <div {...only("pay")}><BuyWebsite {...offer} keep={keep} /></div>}
 
       {/* On the last step it stays below, so it never covers the Pay button. */}
-      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-card border p-3 pl-5 ${step === "pay" ? "border-line" : "sticky bottom-24 z-20 border-line-strong bg-raised shadow-float md:bottom-4"}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-card border p-3 pl-5 ${step === "pay" ? "border-line" : "sticky bottom-[calc(6rem+var(--badge))] z-20 border-line-strong bg-raised shadow-float md:bottom-[calc(1rem+var(--badge))]"}`}>
         <span className="text-sm">{!changed ? (draft ? "Saved" : "Everything is saved") : draft ? "Saving…" : "You have changes to save"}</span>
         <div className="ml-auto flex gap-2">
           {draft && step !== "look" && <Button variant="secondary" onClick={() => go(step === "photos" ? "look" : step === "details" ? "photos" : "details")}>Back</Button>}
-          {!draft ? <Button type="submit" disabled={pending || !changed}>{pending ? "Saving…" : "Update website"}</Button>
+          {!draft ? <Button type="submit" busy={pending} disabled={!changed}>{pending ? "Saving…" : "Update website"}</Button>
             : step === "pay" ? null
-            : step === "details" ? <Button type="submit" disabled={pending}>{pending ? "Opening…" : "See my website"}</Button>
+            : step === "details" ? <Button type="submit" busy={pending}>{pending ? "Opening…" : "See my website"}</Button>
             : <Button type="submit">Next: {next === "photos" ? "Photos" : "Gym details"}</Button>}
         </div>
         {error && <div className="w-full"><FormError>{error}</FormError></div>}

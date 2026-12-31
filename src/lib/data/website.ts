@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { updateTag } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { requireGym } from "@/lib/data/gym";
 import { getSupabase } from "@/lib/supabase/server";
@@ -35,3 +36,9 @@ export async function getWebsiteState() {
   }
 }
 export type WebsiteState = NonNullable<Awaited<ReturnType<typeof getWebsiteState>>>;
+
+/** The gym's public website is kept ready-made. After a change to the gym, its plans or its payments, this makes it again at once. */
+export async function showOnWebsite() {
+  const site = await getWebsite().catch(() => null);
+  if (site?.slug) updateTag(`gym-site-${site.slug}`);
+}

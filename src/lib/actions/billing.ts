@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { getGymProfile } from "@/lib/data/gym";
+import { showOnWebsite } from "@/lib/data/website";
 import { getSupabase, getUser } from "@/lib/supabase/server";
 
 type Order = { key: string; order_id: string; amount: number; plan_name: string };
@@ -38,6 +39,9 @@ export async function checkPayment(orderId: string): Promise<PaymentResult> {
     body: { action: "confirm", order_id: orderId },
   });
   if (error || !data) return "waiting";
-  if (data.result === "paid") revalidatePath("/", "layout");
+  if (data.result === "paid") {
+    await showOnWebsite();
+    refresh();
+  }
   return data.result;
 }

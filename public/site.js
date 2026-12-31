@@ -1,63 +1,29 @@
-const $ = (id) => document.getElementById(id);
-const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// The register: each handwritten line opens its answer.
-const rows = [...document.querySelectorAll(".row")];
-function open(row) {
-  for (const other of rows) {
-    const on = other === row;
-    other.setAttribute("aria-selected", on);
-    other.tabIndex = on ? 0 : -1;
-    $(other.getAttribute("aria-controls")).hidden = !on;
-  }
+// The moving pictures run when they come into view, and again the next time.
+const seen = (box, show, hide, much = 0.45) => new IntersectionObserver((all) => all.forEach((one) => {
+  if (one.intersectionRatio >= much) show();
+  else if (!one.isIntersecting) hide();
+}), { threshold: [0, much] }).observe(box);
+if (!still) for (const box of document.querySelectorAll("[data-play]")) {
+  box.classList.add("set");
+  seen(box, () => box.classList.add("go"), () => { box.classList.remove("set", "go"); void box.offsetWidth; box.classList.add("set"); });
 }
-rows.forEach((row, i) => {
-  row.addEventListener("click", () => {
-    open(row);
-    // On phones the answer sits under the register and may be off the screen.
-    document.querySelector(".answer").scrollIntoView({ block: "nearest" });
-  });
-  row.addEventListener("keydown", (event) => {
-    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    const next = rows[(to + rows.length) % rows.length];
-    open(next);
-    next.focus();
-  });
-});
 
-// The sum: one month at a gym where everyone is on a 1 month plan. Each member pays once (a receipt) and is
-// reminded 3 days before the end. Those who pay late are also reminded on the last day and 2 days after it.
-const yearPrice = +$("sum").dataset.yearPrice;
-const count = (n) => n.toLocaleString("en-IN");
-function sum() {
-  const members = +$("members").value;
-  const fee = +$("fee").value;
-  $("late").max = members; // no more late payers than members
-  const late = +$("late").value;
-  $("members-out").value = count(members);
-  $("fee-out").value = rupees(fee);
-  $("late-out").value = count(late);
-  for (const slider of ["members", "fee", "late"].map($)) slider.style.setProperty("--at", `${(100 * (slider.value - slider.min)) / (slider.max - slider.min)}%`);
-  $("sent").textContent = count(2 * members + 2 * late);
-  $("n-receipts").textContent = $("n-before").textContent = count(members);
-  $("n-today").textContent = $("n-after").textContent = count(late);
-  $("late-total").textContent = rupees(fee * late);
-  $("cost").textContent = `${rupees(Math.round(yearPrice / 12))} a month`;
+// The six messages: goes from day to day by itself, once, until someone chooses a day.
+const auto = document.querySelector(".auto"), days = [...auto.querySelectorAll(".days button")], bubbles = [...auto.querySelectorAll(".bubble")];
+let timer, chosen = false;
+function day(at) {
+  auto.style.setProperty("--at", at);
+  days.forEach((button, i) => { button.setAttribute("aria-pressed", i === at); button.classList.toggle("done", i < at); });
+  bubbles.forEach((bubble, i) => bubble.classList.toggle("later", i > at));
 }
-$("sum").addEventListener("input", sum);
-sum();
-
-// The WhatsApp message, written as you type.
-function write() {
-  const name = $("f-name").value.trim();
-  const gym = $("f-gym").value.trim();
-  const size = $("f-size").value;
-  const who = name && gym ? `I’m ${name} from ${gym}.` : name ? `I’m ${name}.` : gym ? `I run ${gym}.` : "";
-  const message = ["Hi,", who, size && `We have ${size} members.`, "I’d like to try GymScribe free for 30 days."].filter(Boolean).join(" ");
-  $("preview").textContent = message;
-  $("text").value = message;
-}
-$("hello").addEventListener("input", write);
-write();
+days.forEach((button, i) => button.addEventListener("click", () => { chosen = true; clearInterval(timer); day(i); }));
+auto.classList.add("on");
+day(still ? days.length - 1 : 0);
+if (!still) seen(auto, () => {
+  if (chosen || timer) return;
+  let at = 0;
+  day(at);
+  timer = setInterval(() => { day(++at); if (at === days.length - 1) clearInterval(timer); }, 1500);
+}, () => { clearInterval(timer); timer = undefined; }, 0.35);
