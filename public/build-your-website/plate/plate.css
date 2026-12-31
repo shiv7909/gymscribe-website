@@ -1,11 +1,3 @@
-/* Plate: everything in the middle, the way a plate sits on a bar. The name is under the plates. */
-:root { --bg: #1b1a19; --raised: #292725; --display: Archivo, "Arial Black", sans-serif; --d-round: .75rem; --round: 99rem; }
-h1, h2, h3, .name, dd, .btn { font-weight: 900; letter-spacing: -.03em; } .btn { letter-spacing: 0; font-weight: 800; } h2 { font-size: clamp(2rem, 1.2rem + 3vw, 4rem); line-height: .98; }
-.hero { align-items: center; padding-bottom: 5.5rem; background: linear-gradient(transparent 42%, rgb(27 26 25 / .88) 66%); text-align: center; } h1 { width: 100%; font-size: min(calc(86vw / var(--word) / .72), 9.5svh); line-height: .9; }
-@media (min-width: 62rem) { h1 { font-size: min(calc(86vw / var(--all) / .62), 18svh); white-space: nowrap; } .about { justify-items: start; } .plans { justify-items: end; } .visit { justify-items: start; } }
-.under { justify-items: center; margin-top: 1rem; } .go { justify-items: center; } .hero .deal, .hero .row, .hero .quick.quick { justify-content: center; text-align: center; }
-.panel { border-radius: 1.5rem; } #plan button { border-radius: .75rem; }
-.cover > section > h2 { text-align: center; } .offers:not(.pick) ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; } .offers li { padding: 2rem 1.75rem; border-radius: 1.25rem; background: var(--raised); text-align: center; }
-.questions > div, .rules ul, .store > div, .film :is(a, iframe) { margin-inline: auto; } .store, .team li { text-align: center; } .team .face { margin-inline: auto; border-radius: 50%; } .quotes figure { border-radius: 1.25rem; } blockquote { font: 800 1.25rem/1.3 var(--display); } .shots img, .more img { border-radius: 1rem; }
-.no3d body { background: var(--bg) url(/build-your-website/img/plate-hero.webp) center / cover fixed; }
-@media (max-width: 61.99rem) { .hero { background: linear-gradient(transparent 24%, rgb(27 26 25 / .88) 46%); } }
+/* Plate: a warm dark room and round corners, like the plates. */
+:root { --bg: #1b1a19; --box: #2a2826; --field: #121110; --round: 1rem; --heavy: 900; --tight: -.03em; }
+.btn { border-radius: 99rem; font-weight: 700; }

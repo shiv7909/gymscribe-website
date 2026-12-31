@@ -200,3 +200,7 @@ dialog::backdrop {
   @page { margin: 16mm; }
   html { color-scheme: light; background: #fff; }
 }
+
+/* The small arrows in a number box change it by one step, so a slip could change an amount. */
+input[type="number"] { appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }

@@ -97,6 +97,33 @@ export async function recordPayment(memberId: string, form: FormData): Promise<A
   return { notice: `Payment of ${formatMoney(value)} recorded`, href: `/members/${memberId}` };
 }
 
+/**
+ * Deletes a member for good: their photo, WhatsApp message history, and then the member, which takes their memberships,
+ * payments, corrections and training plans along. The database lets an owner delete only their own gym's members.
+ */
+export async function deleteMember(id: string): Promise<ActionResult> {
+  const { gym_id } = await requireGym();
+  const supabase = await getSupabase();
+  const { data: member, error: missing } = await supabase.from("members").select("name, profile_url").eq("id", id).eq("gym_profile_id", gym_id).maybeSingle();
+  if (missing) return { error: friendlyError(missing) };
+  if (!member) return { error: "This member is already deleted." };
+
+  // The photo goes first. Once the member is gone, nothing would say which photo was theirs.
+  // The phone app has used more than one folder, so the storage rules decide what is this gym's own.
+  const photo = storageRef(member.profile_url, SUPABASE_URL);
+  if (photo?.bucket === "members") {
+    const { error } = await supabase.storage.from("members").remove([photo.path]);
+    if (error) return { error: "Couldn't delete the photo, so nothing was deleted. Try again." };
+  }
+  // The history doesn't go along with the member by itself, and it would stop the delete.
+  const history = await supabase.from("message_logs").delete().eq("member_id", id).eq("gym_profile_id", gym_id);
+  if (history.error) return { error: friendlyError(history.error) };
+  const { data: gone, error } = await supabase.from("members").delete().eq("id", id).eq("gym_profile_id", gym_id).select("id");
+  if (error) return { error: friendlyError(error) };
+  if (!gone.length) return { error: "Couldn't delete this member. Try again." };
+  return { notice: `${member.name} deleted`, href: "/members" };
+}
+
 /** Changes a wrong payment, or removes one that was never made. */
 export async function correctPayment(memberId: string, paymentId: string, form: FormData): Promise<ActionResult> {
   const remove = text(form, "fix") === "remove";

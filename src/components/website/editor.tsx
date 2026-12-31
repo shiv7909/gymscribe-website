@@ -6,22 +6,28 @@ import { flushSync } from "react-dom";
 import { useToast } from "@/components/toast";
 import { Button, Card, Field, FormError, Select, TextArea, textLinkClass } from "@/components/ui";
 import { BuyWebsite, type Offer } from "@/components/website/buy";
-import { LookPicker, TrialChoice, type Look } from "@/components/website/look";
+import { Guide, Ready } from "@/components/website/guide";
+import { GymName } from "@/components/website/gym-name";
+import type { Known } from "@/components/website/live";
+import { ColorPicker, LookPicker, TrialChoice, TryLook, type Look } from "@/components/website/look";
 import { LogoPicker, ManyPhotos, marked, OnePhoto, PhotoMap, PhotoPicker } from "@/components/website/photos";
-import { Part, Stepper, STEPS, useStep, type Step } from "@/components/website/steps";
+import { EDIT, isEdit, isQuestion, Part, QUESTIONS, Tabs, useStep, type Step } from "@/components/website/steps";
 import { WhyWebsite } from "@/components/website/why";
 import { saveDraft, updateWebsite } from "@/lib/actions/website";
-import { DAYS, FACILITIES, HEADLINE, LIMITS, PAY, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
+import { DAYS, FACILITIES, LIMITS, PAY, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
 
 const never = () => () => {};
 type Fallback = { address: string; city: string; phone: string };
 
-const EDIT: Step[] = ["look", "photos", "details"];
-const DRAFT: Step[] = [...EDIT, "pay"];
+const TABS = EDIT.map(([id]) => id);
+const DRAFT: Step[] = [...QUESTIONS, ...TABS, "ready", "pay"];
 
-/** Where an owner makes their website, a step at a time. With an `offer` it isn't bought yet: they fill it in, see it, and then pay. */
-export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, plans, offer, why }: {
-  template: Template; color: number; saved: Content; gymId: string; gym: string; fallback: Fallback; plans: string[]; offer?: Offer;
+/**
+ * Where an owner makes their website. With an `offer` it isn't bought yet: they answer a few questions, see it, and then pay.
+ * The full editor is for adding more, before or after that.
+ */
+export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallback, plans, offer, why }: {
+  template: Template; color: number; saved: Content; gymId: string; gym: string; known: Known; fallback: Fallback; plans: string[]; offer?: Offer;
   /** Opens on why a gym needs a website, and the maker comes after it. */
   why?: { address: string; begun: boolean; price: string };
 }) {
@@ -47,14 +53,14 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
 
   // Until it is bought nobody else sees it, so it saves by itself. A live website changes only when the owner says so.
   const draft = !!offer;
-  const [step, setStep, chosen] = useStep(draft ? DRAFT : EDIT);
+  const [step, setStep, chosen] = useStep(draft ? DRAFT : TABS);
   useEffect(() => {
     if (!draft || !changed) return;
     const later = setTimeout(async () => {
       const result = await saveDraft(look, content).catch(() => undefined);
       if (!result?.saved) return;
       setKept({ look, content });
-      if (location.search) history.replaceState(null, "", location.pathname + (location.hash || "#look")); // the look in the link was only the first choice
+      if (location.search) history.replaceState(null, "", location.pathname + (location.hash || `#${QUESTIONS[0]}`)); // the look in the link was only the first choice
     }, 1200);
     return () => clearTimeout(later);
   }, [draft, changed, look, content]);
@@ -67,7 +73,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
     name: key, value: content[key], maxLength, optional: true, onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
   });
   /** The first box that still needs something, even one inside a closed part. */
-  const unfinished = () => form.current!.querySelector<HTMLInputElement>("input:invalid, textarea:invalid, select:invalid");
+  const unfinished = () => form.current!.querySelector<HTMLInputElement>("[data-step] :is(input, textarea, select):invalid");
   const stepOf = (box: HTMLElement) => box.closest<HTMLElement>("[data-step]")!.dataset.step as Step;
 
   /** Takes the owner to the box and says what is missing. */
@@ -82,8 +88,24 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
 
   function go(next: Step) {
     setError(undefined);
-    if (next === "preview") return save();
-    if (DRAFT.indexOf(next) < DRAFT.indexOf(step) || !draft || finished()) setStep(next);
+    const ahead = DRAFT.indexOf(next) > DRAFT.indexOf(step);
+    if (!draft || !isEdit(step) || !ahead || finished()) setStep(next);
+  }
+
+  /** From the list at the end, straight to one card of the full editor. */
+  function open(next: Step, part: string) {
+    flushSync(() => setStep(next));
+    const card = part ? document.getElementById(`part-${part}`) : null;
+    if (!card) return;
+    if (card instanceof HTMLDetailsElement) card.open = true;
+    card.scrollIntoView();
+    card.querySelector<HTMLElement>("summary, input, button")?.focus({ preventScroll: true });
+  }
+
+  /** Someone who comes back goes on from the first question they left empty. */
+  function begin() {
+    const empty = { name: false, kind: false, hours: !content.hours, shots: !content.photos.length, has: !content.has.length, trial: false };
+    setStep(why?.begun ? (QUESTIONS.find((q) => empty[q]) ?? "ready") : QUESTIONS[0]);
   }
 
   function save() {
@@ -107,33 +129,61 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
   /** Just before paying. The website opens with exactly this. */
   async function keep(slug: string) {
     const box = unfinished();
-    if (box) return `Something in “${STEPS.find(([id]) => id === stepOf(box))![1]}” is only half filled in. Go back and finish it, or remove it.`;
+    if (box) return `Something in “${EDIT.find(([id]) => id === stepOf(box))![1]}” is only half filled in. Go back and finish it, or remove it.`;
     const result = await saveDraft(look, content, slug);
     if (result.saved) setKept({ look, content });
     return result.error;
   }
 
-  const next = step === "look" ? "photos" : "details";
   const only = (id: Step) => ({ "data-step": id, hidden: step !== id, className: "space-y-4" });
 
-  if (why && !chosen) return <WhyWebsite {...why} template={look.template} start={() => setStep("look")} />;
+  if (why && !chosen) return <WhyWebsite {...why} template={look.template} start={begin} />;
   return (
-    <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); if (draft && step !== "details") go(next); else save(); }} aria-busy={pending}>
+    <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); if (isQuestion(step)) go(QUESTIONS[QUESTIONS.indexOf(step) + 1] ?? "ready"); else if (draft) go("ready"); else save(); }} aria-busy={pending}>
       <fieldset disabled={!ready} className="min-w-0 space-y-4">
-      <Stepper step={step} live={!draft} go={go} />
+      {isEdit(step) && <Tabs step={step} go={go} />}
+      {isQuestion(step) && <Guide {...{ step, look, content, gymId, known, setLook, set, go }} setPhotos={change("photos")} saved={changed ? "Saving…" : "Saved"} />}
+      {step === "ready" && <Ready {...{ content, gymId, known, look, open }} busy={pending} see={save} pay={() => go("pay")} />}
 
       <div {...only("look")}>
         <Card title={draft ? "Choose how it looks" : "Look"}>
-          <LookPicker look={look} trial={draft ? undefined : content.trial} onChange={setLook} />
+          <LookPicker look={look} onChange={setLook} />
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-4"><ColorPicker look={look} onChange={setLook} />{!draft && <TryLook look={look} trial={content.trial} />}</div>
         </Card>
       </div>
 
       <div {...only("photos")}>
         <PhotoMap gymId={gymId} gym={gym} template={look.template} color={look.color} content={content} />
-        <Card title={marked(1, "Logo")}>
+        <div id="part-gym-photos" className="scroll-mt-24">
+        <Card title={marked(1, "Gym photos")}>
+          <PhotoPicker gymId={gymId} photos={content.photos} onChange={change("photos")} />
+        </Card>
+        </div>
+        <div id="part-logo" className="scroll-mt-24">
+        <Card title={marked(2, "Logo")}>
           <LogoPicker gymId={gymId} gym={gym} logo={content.logo} onChange={(logo) => set({ logo })} />
         </Card>
-        <Card title={marked(2, "Owner")}>
+        </div>
+        <div id="part-trainers" className="scroll-mt-24">
+        <Card title={marked(3, "Trainers")}>
+          <p className="mb-4 text-sm text-muted">The photo shows above the trainer&apos;s name, cut to a square. You can leave the photo out.</p>
+          <Pairs<Person> label="Trainer" items={content.coaches} max={LIMITS.coaches} onChange={change("coaches")} first={["Name", 50, ""]} second={["What they teach", 120, "Muscle building, 8 years"]} gymId={gymId} />
+        </Card>
+        </div>
+        <div id="part-results" className="scroll-mt-24">
+        <Card title={marked(4, "Member results")}>
+          <p className="mb-4 text-sm text-muted">Add many before and after photos together. Each is cut to a square. Names are not a must. Real results only, and ask the member first.</p>
+          <Pairs<Person> label="Result" items={content.results} max={LIMITS.results} onChange={change("results")} first={["Member's first name", 50, "Kiran"]} second={["Their result", 120, "Lost 14 kg in 8 months"]} gymId={gymId} loose />
+        </Card>
+        </div>
+        <div id="part-awards" className="scroll-mt-24">
+        <Card title={marked(5, "Achievements")}>
+          <p className="mb-4 text-sm text-muted">Trophies, certificates and competitions your gym or members won. Photos are cut to a square.</p>
+          <Pairs<Person> label="Achievement" items={content.awards} max={LIMITS.awards} onChange={change("awards")} first={["What was won", 80, "Mr. Telangana 2024"]} second={["Who, or which place", 120, "Arif Khan, 2nd place"]} gymId={gymId} loose />
+        </Card>
+        </div>
+        <div id="part-owner" className="scroll-mt-24">
+        <Card title={marked(6, "Owner")}>
           <p className="mb-4 text-sm text-muted">People like to know who runs the gym. Leave it empty if you don&apos;t want this.</p>
           <OnePhoto gymId={gymId} photo={content.owner.photo} of="the owner" onChange={(photo) => setOwner({ photo })} />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -141,27 +191,14 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             <TextArea label="Message to new members" name="owner-text" maxLength={240} optional rows={2} placeholder="I train here every morning. Ask me anything." value={content.owner.text} onChange={(e) => setOwner({ text: e.target.value })} />
           </div>
         </Card>
-        <Card title={marked(3, "Gym photos")}>
-          <PhotoPicker gymId={gymId} template={look.template} photos={content.photos} onChange={change("photos")} />
-        </Card>
-        <Card title={marked(4, "Member results")}>
-          <p className="mb-4 text-sm text-muted">Add many before and after photos together. Each is cut to a square. Names are not a must. Real results only, and ask the member first.</p>
-          <Pairs<Person> label="Result" items={content.results} max={LIMITS.results} onChange={change("results")} first={["Member's first name", 50, "Kiran"]} second={["Their result", 120, "Lost 14 kg in 8 months"]} gymId={gymId} loose />
-          </Card>
-          <Card title={marked(5, "Achievements")}>
-            <p className="mb-4 text-sm text-muted">Trophies, certificates and competitions your gym or members won. Photos are cut to a square.</p>
-            <Pairs<Person> label="Achievement" items={content.awards} max={LIMITS.awards} onChange={change("awards")} first={["What was won", 80, "Mr. Telangana 2024"]} second={["Who, or which place", 120, "Arif Khan, 2nd place"]} gymId={gymId} loose />
-        </Card>
-        <Card title={marked(6, "Trainers")}>
-          <p className="mb-4 text-sm text-muted">The photo shows above the trainer&apos;s name, cut to a square. You can leave the photo out.</p>
-          <Pairs<Person> label="Trainer" items={content.coaches} max={LIMITS.coaches} onChange={change("coaches")} first={["Name", 50, ""]} second={["What they teach", 120, "Muscle building, 8 years"]} gymId={gymId} />
-        </Card>
+        </div>
       </div>
 
       <div {...only("details")}>
         <p className="px-1 text-sm text-muted">Fill in what your gym has. Empty parts are left out of the website, and you can add them any day.</p>
-        <Part title="Address and timings" about="Where you are and when you are open" added={!!content.hours} open>
+        <Part id="part-place" title="Address and timings" about="Your gym's name, where you are and when you are open" added={!!content.hours} open>
           <div className="space-y-5">
+            <GymName name={gym} />
             <TextArea label="Address" {...text("address", 200)} rows={2} />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="City" {...text("city", 40)} />
@@ -193,9 +230,9 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             </div>
           </div>
         </Part>
-        <Part title="First words and offer" about="What people read first, free trial, offer now" added={!!(content.headline || content.intro || content.deal || content.trial)}>
+        <Part id="part-words" title="First words and offer" about="What people read first, free trial, offer now" added={!!(content.headline || content.intro || content.deal || content.trial)}>
           <div className="space-y-5">
-            {HEADLINE.includes(look.template) && <Field label="Big line at the top" {...text("headline", 60)} placeholder={look.template === "bloom" ? "Feel fit and strong" : look.template === "rope" ? "Get strong. Get fit." : "Get fit with us"} />}
+            <Field label="Line under your gym's name" {...text("headline", 60)} placeholder="Get strong. Get fit." />
             <TextArea label="One or two lines about your gym" {...text("intro", 200)} rows={2} placeholder="A bodybuilding gym in Kondapur. Trainers are on the floor all day." />
             <TrialChoice checked={content.trial} onChange={(trial) => set({ trial })} />
             <div className="grid gap-5 sm:grid-cols-[2fr_1fr]">
@@ -204,7 +241,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
             </div>
           </div>
         </Part>
-        <Part title="Prices" about="Your plans, joining fee, personal training" added={!!(plans.length || content.joining || content.training)}>
+        <Part id="part-prices" title="Prices" about="Your plans, joining fee, personal training" added={!!(plans.length || content.joining || content.training)}>
           <p>
             {plans.length ? `Your website shows ${plans.join(", ")}.` : "You have no plans on sale, so the website shows none."}{" "}
             <Link href="/plans" className={textLinkClass}>{plans.length ? "Change your plans" : "Add a plan"}</Link>. The website follows within five minutes.
@@ -226,7 +263,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
           </fieldset>
           <div className="mt-5"><TextArea label="All plans include" {...text("includes", 300)} rows={2} placeholder="Cardio, Zumba, Diet plan" hint="Shown under your prices. Put a comma between them." /></div>
         </Part>
-        <Part title="Facilities and machines" about="AC, parking, lockers, dumbbells" added={!!(content.has.length || content.machines)}>
+        <Part id="part-facilities" title="Facilities and machines" about="AC, parking, lockers, dumbbells" added={!!(content.has.length || content.machines)}>
           <fieldset>
             <legend className="mb-3 text-sm text-muted">Tick what your gym has</legend>
             <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -241,7 +278,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
           <div className="mt-5"><Field label="Anything else your gym has" {...text("has_more", 200)} placeholder="Sauna, Boxing ring" hint="Put a comma between them." /></div>
           <div className="mt-5"><TextArea label="Machines and weights" {...text("machines", 500)} rows={4} placeholder={"Dumbbells up to 50 kg\n6 squat racks\n8 treadmills"} hint="Write each one on a new line." /></div>
         </Part>
-        <Part title="What you offer" about="Muscle building, weight loss, personal training" added={content.offers.length > 0}>
+        <Part id="part-offers" title="What you offer" about="Muscle building, weight loss, personal training" added={content.offers.length > 0}>
           <Pairs label="Service" items={content.offers} max={LIMITS.offers} onChange={change("offers")} first={["Name", 40, "Weight loss"]} second={["Short description", 240, "Cardio, weights and a diet plan with normal home food."]} long />
         </Part>
         <Part title="Classes" about="Yoga, Zumba and others, with their times" added={content.week.some(Boolean)}>
@@ -258,7 +295,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
         <Part title="Questions and answers" about="What people ask before they join" added={content.questions.length > 0}>
           <Pairs label="Question" items={content.questions} max={LIMITS.questions} onChange={change("questions")} first={["Question", 120, "Can I pause my plan?"]} second={["Answer", 400, "Yes, once in 6 months, for up to 15 days."]} long />
         </Part>
-        <Part title="Reviews" about="Your Google rating, and what your members say" added={!!(content.reviews.length || content.rating)}>
+        <Part id="part-reviews" title="Reviews" about="Your Google rating, and what your members say" added={!!(content.reviews.length || content.rating)}>
           <div className="mb-5 grid gap-5 sm:grid-cols-2">
             <Field label="Google rating" {...text("rating", 3)} inputMode="decimal" placeholder="4.8" hint="Copy it from your gym on Google Maps." />
             <Field label="How many ratings" {...text("rated_by", 9)} inputMode="numeric" placeholder="210" />
@@ -272,7 +309,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
         <Part title="Gym rules" about="Towel, shoes, no refund" added={!!content.rules}>
           <TextArea label="Your rules" {...text("rules", 800)} rows={4} placeholder={"Bring a towel and clean shoes\nFees once paid are not refunded"} hint="Write each one on a new line." />
         </Part>
-        <Part title="About your gym" about="Your story, and numbers like 350 members" added={!!(content.about || content.facts.length)}>
+        <Part id="part-about" title="About your gym" about="Your story, and numbers like 350 members" added={!!(content.about || content.facts.length)}>
           <div className="space-y-5">
             <Field label="Heading" {...text("about_title", 80)} placeholder="About us" />
             <TextArea label="Who started it, and what makes it different" {...text("about", 1200)} rows={5} />
@@ -281,20 +318,20 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, fallback, pl
         </Part>
       </div>
 
-      {offer && <div {...only("pay")}><BuyWebsite {...offer} keep={keep} /></div>}
+      {offer && <div {...only("pay")}><BuyWebsite key={gym} {...offer} keep={keep} /></div>}
 
-      {/* On the last step it stays below, so it never covers the Pay button. */}
-      <div className={`flex flex-wrap items-center justify-between gap-3 rounded-card border p-3 pl-5 ${step === "pay" ? "border-line" : "sticky bottom-[calc(6rem+var(--badge))] z-20 border-line-strong bg-raised shadow-float md:bottom-[calc(1rem+var(--badge))]"}`}>
-        <span className="text-sm">{!changed ? (draft ? "Saved" : "Everything is saved") : draft ? "Saving…" : "You have changes to save"}</span>
-        <div className="ml-auto flex gap-2">
-          {draft && step !== "look" && <Button variant="secondary" onClick={() => go(step === "photos" ? "look" : step === "details" ? "photos" : "details")}>Back</Button>}
-          {!draft ? <Button type="submit" busy={pending} disabled={!changed}>{pending ? "Saving…" : "Update website"}</Button>
-            : step === "pay" ? null
-            : step === "details" ? <Button type="submit" busy={pending}>{pending ? "Opening…" : "See my website"}</Button>
-            : <Button type="submit">Next: {next === "photos" ? "Photos" : "Gym details"}</Button>}
+      {step === "pay" && <Button variant="secondary" onClick={() => go("ready")}>Back</Button>}
+      {isEdit(step) && (
+        <div className="sticky bottom-[calc(6rem+var(--badge))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-strong bg-raised p-3 pl-5 shadow-float md:bottom-[calc(1rem+var(--badge))]">
+          <span className="text-sm">{!changed ? (draft ? "Saved" : "Everything is saved") : draft ? "Saving…" : "You have changes to save"}</span>
+          <div className="ml-auto flex gap-2">
+            {draft && <Button variant="secondary" busy={pending} onClick={save}>{pending ? "Opening…" : "See my website"}</Button>}
+            {draft ? <Button type="submit">Done</Button> : <Button type="submit" busy={pending} disabled={!changed}>{pending ? "Saving…" : "Update website"}</Button>}
+          </div>
+          {error && <div className="w-full"><FormError>{error}</FormError></div>}
         </div>
-        {error && <div className="w-full"><FormError>{error}</FormError></div>}
-      </div>
+      )}
+      {step === "ready" && error && <FormError>{error}</FormError>}
       </fieldset>
     </form>
   );

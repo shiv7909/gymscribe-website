@@ -3,9 +3,15 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
-/** The preview is a page of its own, so it is a step you leave for. */
-export const STEPS = [["look", "Look"], ["photos", "Photos"], ["details", "Gym details"], ["preview", "Preview"], ["pay", "Pay"]] as const;
-export type Step = (typeof STEPS)[number][0];
+/** The questions a new website starts with, one at a time. */
+export const QUESTIONS = ["name", "kind", "hours", "shots", "has", "trial"] as const;
+export type Question = (typeof QUESTIONS)[number];
+/** The full editor. A live website has only these. */
+export const EDIT = [["look", "Look"], ["photos", "Photos"], ["details", "Gym details"]] as const;
+type Edit = (typeof EDIT)[number][0];
+export type Step = Question | Edit | "ready" | "pay";
+export const isQuestion = (step: Step): step is Question => QUESTIONS.includes(step as Question);
+export const isEdit = (step: Step): step is Edit => EDIT.some(([id]) => id === step);
 
 const listen = (call: () => void) => {
   addEventListener("popstate", call);
@@ -15,39 +21,34 @@ const listen = (call: () => void) => {
 /** The step is kept in the address (#photos), so a phone's back button goes one step back and nothing typed is lost. */
 export function useStep(allowed: readonly Step[]): [step: Step, go: (step: Step) => void, chosen: boolean] {
   const hash = useSyncExternalStore(listen, () => location.hash.slice(1), () => "");
-  return [allowed.find((s) => s === hash) ?? "look", (step) => {
+  return [allowed.find((s) => s === hash) ?? allowed[0], (step) => {
     history.pushState(null, "", `#${step}`);
     dispatchEvent(new Event("hashchange"));
     scrollTo({ top: 0 });
   }, hash !== ""];
 }
 
-export function Stepper({ step, live, go }: { step: Step; live: boolean; go: (step: Step) => void }) {
-  const steps = live ? STEPS.slice(0, 3) : STEPS;
-  const at = steps.findIndex(([id]) => id === step);
-  return (
-    <nav aria-label={live ? "Parts of your website" : "Steps"}>
-      {!live && <p className="mb-2 text-sm text-ink sm:hidden">Step {at + 1} of {steps.length}: <b>{steps[at][1]}</b></p>}
-      <ol className={`grid gap-1.5 ${live ? "grid-cols-3" : "grid-cols-5"}`}>
-        {steps.map(([id, label], i) => (
-          <li key={id}>
-            <button
-              type="button" aria-current={i === at ? "step" : undefined} onClick={() => go(id)}
-              className="group flex min-h-11 w-full flex-col justify-center gap-2 text-left text-sm text-muted hover:text-ink aria-[current]:font-bold aria-[current]:text-ink"
-            >
-              <span className={`h-1.5 w-full rounded-full transition-colors duration-300 ${i === at || (!live && i < at) ? "bg-link" : "bg-surface group-hover:bg-line-strong"}`} />
-              <span className={live ? "" : "max-sm:sr-only"}>{!live && `${i + 1}. `}{label}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
+export const Tabs = ({ step, go }: { step: Step; go: (step: Step) => void }) => (
+  <nav aria-label="Parts of your website">
+    <ol className="grid grid-cols-3 gap-1.5">
+      {EDIT.map(([id, label]) => (
+        <li key={id}>
+          <button
+            type="button" aria-current={id === step ? "step" : undefined} onClick={() => go(id)}
+            className="group flex min-h-11 w-full flex-col justify-center gap-2 text-left text-sm text-muted hover:text-ink aria-[current]:font-bold aria-[current]:text-ink"
+          >
+            <span className={`h-1.5 w-full rounded-full transition-colors duration-300 ${id === step ? "bg-link" : "bg-surface group-hover:bg-line-strong"}`} />
+            {label}
+          </button>
+        </li>
+      ))}
+    </ol>
+  </nav>
+);
 
 /** One part of the details, closed until it is needed, so the page stays short on a phone. */
-export const Part = ({ title, about, added, open, children }: { title: string; about: string; added: boolean; open?: boolean; children: ReactNode }) => (
-  <details open={open} className="group min-w-0 rounded-card border border-line bg-panel">
+export const Part = ({ id, title, about, added, open, children }: { id?: string; title: string; about: string; added: boolean; open?: boolean; children: ReactNode }) => (
+  <details id={id} open={open} className="group scroll-mt-24 min-w-0 rounded-card border border-line bg-panel">
     <summary className="flex min-h-18 cursor-pointer list-none items-center gap-4 rounded-card px-5 py-3 lg:px-7 [&::-webkit-details-marker]:hidden">
       <span className="min-w-0 flex-1">
         <span className="block text-lg text-ink">{title}</span>

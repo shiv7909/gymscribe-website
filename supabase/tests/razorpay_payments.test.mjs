@@ -49,7 +49,7 @@ const LIVE = `set timezone = 'Asia/Kolkata';
   end $f$;
   create trigger t after insert or update of status on platform_payments for each row execute function apply_platform_payment();
   insert into subscription_plans (plan_name, plan_type, duration_days, price, is_active) values
-    ('3 Months','Quarterly',90,1199,true), ('12 Months','Yearly',365,4000,true), ('Old','Old',30,1,false);`;
+    ('3 Months','Quarterly',90,1199,true), ('6 Months','HalfYearly',180,2099,true), ('12 Months','Yearly',365,4000,true), ('Old','Old',30,1,false);`;
 
 const SECRET = "webhook-secret";
 let db, server, handler, base;
@@ -122,6 +122,7 @@ beforeEach(async () => {
   await db.exec(read("../migrations/20261223020000_razorpay_payments.sql"));
   await db.exec(read("../migrations/20261223040000_gym_websites.sql"));
   await db.exec(read("../migrations/20261229020000_more_website_templates.sql"));
+  await db.exec(read("../migrations/20261231000000_website_with_any_paid_plan.sql"));
   Object.assign(env, { RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "key-secret", RAZORPAY_WEBHOOK_SECRET: SECRET, RAZORPAY_TEST_GYMS: "" });
   bank = new Map();
   down = false;
@@ -362,22 +363,37 @@ test("website: goes off 7 days after the plan ends, and comes back on renewal", 
   assert.equal((await visit("balajipower")).slug, "balajipower");
 });
 
-test("website: only 12-month members can buy it alone", async () => {
+test("website: any paid plan can buy it alone, a month into the plan too, but not the free trial", async () => {
   assert.equal((await offer()).yearly, false);
-  assert.equal((await buy("website")).error, "YEARLY_NEEDED", "free week");
+  assert.equal((await buy("website")).error, "YEARLY_NEEDED", "free trial");
+  for (const [user, days] of [[2, 90], [3, 180], [4, 365]]) {
+    const id = await addGym(user, -1);
+    await webhook("order.paid", pay(await order(user, await one("select id from subscription_plans where duration_days = $1", [days]))));
+    // A month later
+    await db.query("update yearly_members set until = until - 30 where gym_profile_id = $1", [id]);
+    await db.query("update gym_profiles set subscription_expiry_date = subscription_expiry_date - 30 where id = $1", [id]);
+    assert.equal((await offer(user)).yearly, true, `${days} days`);
+    assert.equal((await buy("both", user)).error, "YEARLY_ALREADY");
+    const bought = await buy("website", user);
+    assert.equal(bought.amount, 499900);
+    await webhook("order.paid", pay(bought.order_id));
+    assert.equal(await left(id), days - 30, "the plan itself doesn't change");
+    const slug = await one("select slug from gym_websites where gym_profile_id = $1", [id]);
+    assert.equal((await visit(slug)).folder, id);
+    // On for 7 days after the plan's last day, off on the 8th
+    const ended = (ago) => db.query("update gym_profiles set subscription_expiry_date = current_date - $2::int where id = $1", [id, ago]);
+    await ended(7); assert.equal((await visit(slug)).folder, id);
+    await ended(8); assert.equal((await visit(slug)).off, true);
+    await webhook("order.paid", pay(await order(user)));
+    assert.equal((await visit(slug)).folder, id, "back after renewing, without paying for it again");
+  }
+});
+
+test("website: a paid plan that has run out doesn't count", async () => {
   await webhook("order.paid", pay(await order()));
-  assert.equal((await buy("website")).error, "YEARLY_NEEDED", "3 months");
-  await webhook("order.paid", pay(await order(1, await yearlyPlan())));
-  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 20 + 90 + 365]);
-  // Adding a shorter plan later takes nothing away, and doesn't stretch it either
-  await webhook("order.paid", pay(await order()));
-  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 20 + 90 + 365]);
-  assert.equal((await buy("both")).error, "YEARLY_ALREADY");
-  await webhook("order.paid", pay((await buy("website")).order_id));
-  // The year is over and only a short plan is left: the website stays on
-  await db.query("update yearly_members set until = current_date - 1");
-  assert.equal((await visit("balajipowergym")).folder, gym);
-  assert.equal((await save(1, null, { template: "rope" })).live, true);
+  assert.equal(await one("select until - current_date from yearly_members"), 110);
+  await db.exec("update yearly_members set until = current_date - 1");
+  assert.equal((await offer()).yearly, false);
 });
 
 test("website: 12 months and the website in one payment, and one refund takes both back", async () => {
@@ -392,26 +408,28 @@ test("website: 12 months and the website in one payment, and one refund takes bo
   assert.deepEqual([await visit("balajipower"), await left(), await paidRows(), (await offer()).yearly], [null, 20, 0, false]);
 });
 
-test("website: refunding 12 months takes the right away, unless another 12 months is still paid for", async () => {
-  const first = pay(await order(1, await yearlyPlan())); await webhook("order.paid", first);
+test("website: refunding a plan takes the right away, unless another plan is still paid for", async () => {
+  const first = pay(await order()); await webhook("order.paid", first);
   const second = pay(await order(1, await yearlyPlan())); await webhook("order.paid", second);
   await webhook("refund.processed", { ...second, amount_refunded: second.amount });
-  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 385]);
-  await webhook("order.paid", pay(await order())); // a 3-month plan on top must not keep it
+  assert.deepEqual([(await offer()).yearly, await one("select until - current_date from yearly_members")], [true, 110]);
   await webhook("refund.processed", { ...first, amount_refunded: first.amount });
-  assert.deepEqual([(await offer()).yearly, await left()], [false, 110]);
+  assert.deepEqual([(await offer()).yearly, await left()], [false, 20], "only free days are left");
+  await webhook("order.paid", pay(await order()));
+  assert.equal((await offer()).yearly, true);
 });
 
-test("website: gyms already on 12 months, or given longer, count from the first day", async () => {
+test("website: gyms already on a paid plan, or given longer, count from the first day", async () => {
   const fresh = new PGlite();
   await fresh.exec(LIVE); await fresh.exec(read("../migrations/20261223020000_razorpay_payments.sql"));
   await fresh.exec(`insert into gym_profiles (user_id, gym_name, subscription_tier, subscription_expiry_date) values
-    ('${uuid(1)}', 'year', 'Yearly', current_date + 30), ('${uuid(2)}', 'gift', 'Trial', current_date + 9000), ('${uuid(3)}', 'week', 'Trial', current_date + 7),
-    ('${uuid(4)}', 'over', 'Yearly', current_date - 1), ('${uuid(5)}', 'short', 'Quarterly', current_date + 80)`);
+    ('${uuid(1)}', 'year', 'Yearly', current_date + 30), ('${uuid(2)}', 'gift', 'Trial', current_date + 9000), ('${uuid(3)}', 'trial', 'Trial', current_date + 7),
+    ('${uuid(4)}', 'over', 'Yearly', current_date - 1), ('${uuid(5)}', 'short', 'Quarterly', current_date + 80), ('${uuid(6)}', 'half', 'HalfYearly', current_date + 9)`);
   await fresh.exec(read("../migrations/20261223040000_gym_websites.sql"));
+  await fresh.exec(read("../migrations/20261231000000_website_with_any_paid_plan.sql"));
   const { rows } = await fresh.query("select gym_name from yearly_members join gym_profiles on id = gym_profile_id order by 1");
   await fresh.close();
-  assert.deepEqual(rows.map((r) => r.gym_name), ["gift", "year"]);
+  assert.deepEqual(rows.map((r) => r.gym_name), ["gift", "half", "short", "year"]);
 });
 
 test("website: a gym with no active plan can't buy one", async () => {

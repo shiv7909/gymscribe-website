@@ -10,9 +10,7 @@ export function steelScene(canvas, { color = "#3f8cff", gl: options } = {}) {
   const paint = () => { const c = art.getContext("2d"); c.fillStyle = tint; c.fillRect(0, 0, 512, 512); c.fillStyle = "#0c0f13"; c.beginPath(); c.arc(256, 256, 206, 0, 7); c.fill(); c.fillStyle = "#f4f6f8"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = '400 290px "League Gothic", Impact, sans-serif'; c.fillText(kilos, 256, 236); c.font = '400 92px "League Gothic", Impact, sans-serif'; c.fillText("KG", 256, 394); face.needsUpdate = true; };
   const rubber = gloss(0x1c2025, { roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.5 }), cap = new MeshStandardMaterial({ map: face, roughness: 0.45 });
   const pair = [[0, 0, 0.62, 2.15], [1.5, -3.9, 0.3, 2.15]].map(([x, z, turn, size]) => { const bell = dumbbell(rubber, size); for (const s of [1, -1]) { const disc = new Mesh(new CircleGeometry(0.5, 64), cap); const rim = new Mesh(new CylinderGeometry(0.5, 0.5, 0.12, 64).rotateZ(Math.PI / 2), rubber); rim.position.x = s * 1.505; bell.add(rim); disc.position.x = s * 1.568; disc.rotation.y = s * Math.PI / 2; bell.add(disc); } bell.position.set(x, 1.38, z); bell.rotation.y = turn; scene.add(bell); return { bell, turn, size }; });
-  const walk = route(camera,
-    [[[-5.6, 3.3, 12.5], [-3.9, 2.3, 0]], [[-7, 2.4, 9.5], [-3.9, 1.8, 0]], [[-4.4, 3.4, 11.5], [-3.9, 1.9, 0]], [[-6, 4.2, 14], [4.6, 2.6, 0]]],
-    [[[-7, 4.2, 20], [0.1, 0, 0]], [[-7, 3.4, 13], [0.2, -1.5, 0]], [[-6.4, 3.6, 13.5], [0.2, -1.8, 0]], [[-6, 4.6, 16], [0.2, -2.2, 0]]], { fov: [32, 40] });
+  const walk = route(camera, [[[-4.6, 3.2, 14.5], [-1.4, 2.1, 0]], [[-7, 2.4, 9.5], [-3.9, 1.8, 0]], [[-4.4, 3.4, 11.5], [-3.9, 1.9, 0]], [[-6, 4.2, 14], [4.6, 2.6, 0]]], { fov: 32 });
   let want = 1, size = 1, drop = 1, speed = 0, height = 0; paint();
   return {
     gl, scene, camera, resize(w, h, px) { height = px ?? h; return walk.size(w, h); }, dress(_, next) { tint = next; world.tint(next); paint(); },

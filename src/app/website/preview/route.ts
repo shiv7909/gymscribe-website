@@ -5,7 +5,7 @@ import type { WebsiteOffer } from "@/lib/data/website";
 import { SUPABASE_URL } from "@/lib/env";
 import { formatMoney } from "@/lib/format";
 import { isColor, isTemplate } from "@/lib/website/content";
-import { gymSite, render } from "@/lib/website/site";
+import { gymSite, render, websitePlans } from "@/lib/website/site";
 
 const buyLabel = ({ yearly, price, plan }: WebsiteOffer) => (yearly || !plan ? formatMoney(price) : `${formatMoney(price + plan.price)} with 12 months`);
 
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       template: isTemplate(template) ? template : (saved?.template ?? "iron"),
       color: isColor(color) ? color : (saved?.color ?? 0),
       content: { ...(saved?.content as object), ...(trial !== null && { trial: trial === "1" }) },
-      plans: plans.toSorted((a, b) => a.duration_months - b.duration_months || a.price - b.price),
+      plans: websitePlans(plans),
     },
     SUPABASE_URL, "preview",
   );

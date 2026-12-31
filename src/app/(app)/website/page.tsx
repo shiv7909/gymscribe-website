@@ -7,7 +7,7 @@ import { getGymProfile, getPlans, requireGym } from "@/lib/data/gym";
 import { getWebsite, getWebsiteOffer } from "@/lib/data/website";
 import { addDays, formatDate, formatMoney, plural, todayInIndia } from "@/lib/format";
 import { cleanContent, isColor, isTemplate, slugFrom } from "@/lib/website/content";
-import { addressParts, shownUrl, siteUrl } from "@/lib/website/site";
+import { addressParts, shownUrl, siteUrl, websitePlans } from "@/lib/website/site";
 
 export const metadata: Metadata = { title: "Your website" };
 
@@ -19,7 +19,9 @@ export default async function WebsitePage({ searchParams }: PageProps<"/website"
     color: asked.color !== undefined && isColor(Number(asked.color)) && !saved?.paid_at ? Number(asked.color) : (saved?.color ?? 0),
   } as const;
 
+  const known = { gym_name: gym.gym_name, phone: gym.phone, address: gym.address, city: gym.city, plans: websitePlans(plans) };
   const editor = {
+    known,
     ...chosen, saved: content, gymId: gym.id, gym: gym.gym_name.trim(), plans: plans.map((p) => p.plan_name),
     fallback: { address: gym.address ?? "", city: gym.city ?? "", phone: gym.phone },
   };
@@ -36,11 +38,11 @@ export default async function WebsitePage({ searchParams }: PageProps<"/website"
       address: shownUrl(offer.address), begun: !!saved,
       price: yearly
         ? `${offer.website} once. No yearly website fee. Pay only after you see your website.`
-        : `${offer.website} once, with the 12-month GymScribe plan. No yearly website fee. Pay only after you see your website.`,
+        : `${offer.website} once, with any paid GymScribe plan. No yearly website fee. Pay only after you see your website.`,
     };
     return (
       <>
-        <PageHeader title={`A website for ${gym.gym_name.trim()}`} description={yearly ? "Make it, see it, and pay only if you like it." : "Make it and see it free. Putting it live needs the 12-month GymScribe plan."} />
+        <PageHeader title={`A website for ${gym.gym_name.trim()}`} description={yearly ? "Make it, see it, and pay only if you like it." : "Make it and see it free. Putting it live needs a paid GymScribe plan."} />
         {status.is_expired ? (
           <Card title="Renew your GymScribe plan first">
             <p className="mb-5">A gym website works together with an active GymScribe plan.{saved && " What you made so far is kept."}</p>
@@ -73,6 +75,9 @@ export default async function WebsitePage({ searchParams }: PageProps<"/website"
             </div>
           )}
         </div>
+        {!status.is_expired && (
+          <p className="mt-4 text-sm">Your GymScribe plan ends on {formatDate(status.expiry_date)}. If you don&apos;t renew, your website goes off on {formatDate(off)}.</p>
+        )}
         {status.is_expired && (
           <p className="mt-4">
             Your GymScribe plan has ended. <Link href="/settings/billing" className={textLinkClass}>Renew it</Link>{" "}

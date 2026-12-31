@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound, useParams, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -14,7 +15,7 @@ import { planEnded } from "@/components/plan-ended";
 import { ShallowLink } from "@/components/shallow-link";
 import { ChatLink } from "@/components/chat-link";
 import { Avatar, Badge, ButtonLink, Card, DataList, EmptyState, Field, PageHeader, statusTone, textLinkClass } from "@/components/ui";
-import { correctMembership, correctPayment, markLeft, recordPayment, rejoinMember, renewMember } from "@/lib/actions/members";
+import { correctMembership, correctPayment, deleteMember, markLeft, recordPayment, rejoinMember, renewMember } from "@/lib/actions/members";
 import { addDays, daysLeftLabel, formatDate, formatMoney, statusLabel, todayInIndia } from "@/lib/format";
 import { isRunning, weekNumber } from "@/lib/training";
 import type { MemberDetails, MemberSubscription } from "@/lib/types";
@@ -44,7 +45,7 @@ export function MemberView() {
   return (
     <>
       <PageHeader title={member.name} back={{ href: "/members", label: "Members" }}>
-        <ButtonLink off={off} href={`${path}/edit`} variant="secondary" small>Edit</ButtonLink>
+        <ButtonLink off={off} href={`${path}/edit`} variant="secondary"><Pencil size={18} aria-hidden="true" />Edit profile</ButtonLink>
       </PageHeader>
 
       <div className="grid items-start gap-4 lg:grid-cols-[22rem_1fr]">
@@ -78,7 +79,7 @@ export function MemberView() {
             </div>
           </section>
 
-          <Card title="Details">
+          <Card title="Details" action={!off && <Link href={`${path}/edit`} aria-label="Change details" className={`${textLinkClass} inline-flex min-h-11 items-center text-sm`}>Edit</Link>}>
             <DataList
               rows={[
                 ["Gender", member.gender ?? "Not set"],
@@ -162,6 +163,11 @@ export function MemberView() {
         </div>
       </div>
 
+      {/* Last on the page, away from the buttons used every day. */}
+      <ShallowLink href={`${path}?dialog=delete`} className="mt-8 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-bad px-6 font-bold text-bad-active hover:bg-bad hover:text-white sm:w-fit">
+        <Trash2 size={18} aria-hidden="true" />Delete member
+      </ShallowLink>
+
       {dialog === "photo" && photo && (
         <Dialog title={member.name} closeHref={path}>
           {/* Signed links change every hour, so the image optimizer would never reuse one. */}
@@ -175,6 +181,7 @@ export function MemberView() {
           {planEnded.action}
         </Dialog>
       )}
+      {dialog === "delete" && <DeleteDialog details={details} path={path} />}
       {!off && dialog === "pay" && <PayDialog details={details} subId={sub} path={path} />}
       {!off && dialog === "renew" && <RenewDialog details={details} path={path} />}
       {!off && dialog === "inactive" && actions.can_make_inactive && <LeftDialog details={details} path={path} />}
@@ -278,6 +285,25 @@ function LeftDialog({ details: { member, actions, subscriptions }, path }: { det
           />
         ) : null}
       </ActionForm>
+    </Dialog>
+  );
+}
+
+/** Works after the gym's own plan has ended too: a member can ask for their data to be removed on any day. */
+function DeleteDialog({ details: { member, summary, actions }, path }: { details: MemberDetails; path: string }) {
+  const paid = Number(summary.total_paid);
+  return (
+    <Dialog title={`Delete ${member.name}?`} closeHref={path}>
+      <p>This removes everything about them, here and in the phone app:</p>
+      <ul className="my-4 list-disc space-y-1 pl-5">
+        <li>name, phone number, photo and notes</li>
+        <li>all memberships, payments and receipts</li>
+        <li>training plans and WhatsApp message history</li>
+      </ul>
+      {paid > 0 && <p className="mb-4 rounded-control bg-warn-tint px-4 py-3 text-ink">The {formatMoney(paid)} they paid also goes out of your reports.</p>}
+      {actions.can_make_inactive && <p className="mb-4">Did they only stop coming? Use <ShallowLink replace href={`${path}?dialog=inactive`} className={textLinkClass}>Mark as left</ShallowLink>. It keeps their payments.</p>}
+      <p className="mb-6 font-bold text-ink">This can&apos;t be undone.</p>
+      <ActionForm action={deleteMember.bind(null, member.id)} submitLabel="Delete forever" pendingLabel="Deleting…" variant="danger" cancelLabel="Keep member">{null}</ActionForm>
     </Dialog>
   );
 }

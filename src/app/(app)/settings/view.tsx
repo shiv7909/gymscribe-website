@@ -18,7 +18,7 @@ const links = [
   ["/plans", "Plans", "What members can buy"],
   ["/training", "Personal training", "Weekly workouts for each member"],
   ["/settings/invoice", "Receipts", "Logo, signature and footer"],
-  ["/website", "Your website", "For gyms on the 12-month GymScribe plan"],
+  ["/website", "Your website", "For gyms on any paid GymScribe plan"],
   ["/settings/billing", "GymScribe plan", "Your own subscription"],
 ];
 

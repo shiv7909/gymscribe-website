@@ -8,21 +8,21 @@ export const WORDS = {
   offers: "What we offer", facilities: "Facilities", plans: "Plans and prices", photos: "Gym photos", results: "Member results",
   awards: "Our achievements", store: "Supplements", includes: "All plans include", rules: "Gym rules",
   reviews: "What our members say", coaches: "Our trainers", classes: "Classes this week",
-  first: "Your first day", questions: "Questions people ask", video: "See the gym",
+  first: "Your first day", know: "Good to know", video: "See the gym",
 };
 /** The small button at the top, the big one, and the heading above the form. */
 export const ask = (s: Site) => (s.trial ? { top: "Free trial", main: "Book a free trial", form: "Book a free trial" } : { top: "Contact", main: "Message us", form: "Visit our gym" });
 
-/** The offer for now, and the two big buttons. */
-export const buttons = (s: Site, plans: string, quiet = "soft") => h`
-        <div class="go">${s.deal && h`<p class="deal"><b>${s.deal}</b>${s.deal_until && h` <span>Till ${s.deal_until}</span>`}</p>`}
-        <div class="row"><a class="btn big" href="#visit">${ask(s).main}</a>${s.plans.length > 0 && h`<a class="btn big ${quiet}" href="#${plans}">See prices</a>`}</div>${quick(s)}</div>`;
+/** The offer for now, whether the gym is open and well rated, and one big button. */
+export const buttons = (s: Site) => h`${quick(s)}${s.deal && h`
+        <p class="deal"><b>${s.deal}</b>${s.deal_until && h` <span>Till ${s.deal_until}</span>`}</p>`}
+        <p class="go"><a class="btn big" href="#visit">${ask(s).main}</a></p>`;
 
-/** Two things people look for first: is it good, and is it open now. The page's script fills in the second. */
+/** Two things people look for first: is it open now, and is it good. The page's script turns the timings into "Open now, till 10 pm". */
 const quick = (s: Site) => {
   const stars = s.rating && h`<b>${s.rating}</b> on Google${s.rated_by && `, ${Number(s.rated_by).toLocaleString("en-IN")} ratings`}`, way = s.mode !== "sample" && directions(s);
   return (stars || s.hours) && h`
-        <p class="quick">${stars && (way ? h`<a href="${way}" target="_blank" rel="noopener">${stars}</a>` : h`<span>${stars}</span>`)}${s.hours && h`<span data-hours="${s.hours}" data-sunday="${s.sunday}" hidden></span>`}</p>`;
+        <p class="quick">${s.hours && h`<span data-hours="${s.hours}" data-sunday="${s.sunday}">${s.hours}</span>`}${stars && (way ? h`<a href="${way}" target="_blank" rel="noopener">${stars}</a>` : h`<span>${stars}</span>`)}</p>`;
 };
 
 export const facts = (s: Site) => s.facts.length > 0 && h`
@@ -35,22 +35,16 @@ export const hasAbout = (s: Site) => !!s.about || s.facts.length > 0 || !!s.owne
 export const owner = (s: Site) => s.owner.title && h`
         <figure class="owner">${s.owner.photo && h`<img src="${s.owner.photo}" width="600" height="600" loading="lazy" alt="${s.owner.title}">`}<div>${s.owner.text && h`<p>${s.owner.text}</p>`}<figcaption>${s.owner.title}</figcaption></div></figure>`;
 
-/** Steps, so they are counted. Someone who never went to a gym reads this one twice. */
-export const firstDay = (s: Site): Html | false => !!s.first_day && h`
-      <section class="first" id="first">
-        <h2>${WORDS.first}</h2>
-        <ol>${items(s.first_day, /\n+/).map((one) => h`<li>${one}</li>`)}</ol>
-      </section>`;
-
-export const questions = (s: Site): Html | false => s.questions.length > 0 && h`
+/** Long answers stay closed until someone wants them, so the page stays short on a phone. */
+export const goodToKnow = (s: Site): Html | false => (s.questions.length > 0 || !!s.first_day || !!s.rules) && h`
       <section class="questions" id="questions">
-        <h2>${WORDS.questions}</h2>
-        <div>${s.questions.map((q) => h`<details><summary>${q.title}</summary>${paragraphs(q.text)}</details>`)}</div>
+        <h2>${WORDS.know}</h2>
+        <div>${s.first_day && h`<details class="first"><summary>${WORDS.first}</summary><ol>${items(s.first_day, /\n+/).map((one) => h`<li>${one}</li>`)}</ol></details>`}${s.questions.map((q) => h`<details><summary>${q.title}</summary>${paragraphs(q.text)}</details>`)}${s.rules && h`<details class="rules"><summary>${WORDS.rules}</summary><ul>${items(s.rules, /\n+/).map((one) => h`<li>${one}</li>`)}</ul></details>`}</div>
       </section>`;
 
 /** Nothing comes from YouTube until someone presses play. Without script it is a plain link. */
 export const video = (s: Site): Html | false => {
-  const id = videoId(s.youtube), still = s.photos[0]?.src;
+  const id = videoId(s.youtube), still = (s.photos[1] ?? s.photos[0])?.src;
   return !!id && h`
       <section class="film" id="video">
         <h2>${WORDS.video}</h2>
@@ -86,8 +80,8 @@ export const classes = (s: Site): Html | false => s.week.some(Boolean) && h`
 const cards = (id: "results" | "awards", list: Site["results"]): Html | false => list.length > 0 && h`
       <section class="results" id="${id}">
         <h2>${WORDS[id]}</h2>
-        <ul>${list.map((r, i) => h`
-          <li data-in>${r.photo && h`<img src="${r.photo}" width="900" height="900" loading="lazy" alt="${r.title || `${WORDS[id]}, photo ${i + 1}`}">`}${r.title && h`<h3>${r.title}</h3>`}${r.text && h`<p>${r.text}</p>`}</li>`)}
+        <ul class="cards people">${list.map((r, i) => h`
+          <li>${r.photo && h`<img src="${r.photo}" width="900" height="900" loading="lazy" alt="${r.title || `${WORDS[id]}, photo ${i + 1}`}">`}${r.title && h`<h3>${r.title}</h3>`}${r.text && h`<p>${r.text}</p>`}</li>`)}
         </ul>
       </section>`;
 export const results = (s: Site) => cards("results", s.results);
@@ -97,12 +91,6 @@ export const store = (s: Site): Html | false => !!s.store && h`
       <section class="store" id="store">
         <h2>${WORDS.store}</h2>
         <div>${paragraphs(s.store)}${s.phone && h`<a class="btn" ${s.mode === "sample" ? h`href="#visit"` : h`href="https://wa.me/91${s.phone}?text=${encodeURIComponent("Hi! Which supplements do you have?")}" target="_blank" rel="noopener"`}>Ask on WhatsApp</a>`}</div>
-      </section>`;
-
-export const rules = (s: Site): Html | false => !!s.rules && h`
-      <section class="rules" id="rules">
-        <h2>${WORDS.rules}</h2>
-        <ul>${items(s.rules, /\n+/).map((one) => h`<li>${one}</li>`)}</ul>
       </section>`;
 
 export const face = (c: Site["coaches"][number]) => c.photo && h`<img class="face" src="${c.photo}" width="600" height="600" loading="lazy" alt="${c.title}">`;

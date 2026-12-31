@@ -5,7 +5,7 @@
  *
  * Sign in with any email and the code 123456. Use new@example.com to see the
  * first-time setup, expired@example.com for a gym whose plan has ended, and
- * year@example.com for a 12-month member, who can buy a website.
+ * year@example.com for a 12-month member and three@example.com for a 3-month one, who can buy a website.
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -104,8 +104,9 @@ function createUser(email) {
       gym_name: "Iron Temple Fitness", owner_name: "Test Owner", phone: "9000000000", address: "42 Example Street",
       city: "Bengaluru", invoice_footer_note: "Thank you for training with us.",
     },
-    email.startsWith("expired") ? -3 : email.startsWith("year") ? 340 : 25,
+    email.startsWith("expired") ? -3 : email.startsWith("year") ? 340 : email.startsWith("three") ? 60 : 25,
   );
+  if (email.startsWith("three")) Object.assign(user.gym, { yearly: true, paid_plan: "3 Months" });
   if (email.startsWith("year")) Object.assign(user.gym, { yearly: true, paid_plan: "12 Months" });
   const plans = [["1 Month", 1, 1200], ["3 Months", 3, 3000], ["6 Months", 6, 5400], ["12 Months", 12, 9600]].map((p) => addPlan(user, ...p));
   const names = [
@@ -200,7 +201,7 @@ function razorpay(u, { action, plan_id, order_id, product }) {
       u.website.paid_at = new Date().toISOString();
       if (u.order.plan.product === "website") return { result: "paid" };
     }
-    if (u.order.plan.duration_days === 365) g.yearly = true;
+    g.yearly = true; // any paid plan
     if (g.subscription_expiry_date < today()) g.subscription_expiry_date = g.subscription_start_date = today();
     g.subscription_expiry_date = addDays(g.subscription_expiry_date, u.order.plan.duration_days);
     g.paid_plan = u.order.plan.plan_name;
@@ -471,7 +472,8 @@ function publicWebsite(slug) {
 const trainingRows = (u) => u.training.toReversed().map(({ marks, ...t }) => ({
   ...t, members: (({ name, status }) => ({ name, status }))(memberOf(u, t.member_id)), training_marks: Object.entries(marks).map(([day, done]) => ({ day, done })),
 }));
-const tables = { training_plans: trainingRows, gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs };
+const tables = { training_plans: trainingRows, gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs,
+  members: (u) => u.members.map((m) => ({ ...m, gym_profile_id: u.gym.id })), message_logs: () => [] };
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 function session(user) {
@@ -530,6 +532,14 @@ async function handle(req, url, raw) {
         return true;
       }),
     );
+    if (req.method === "DELETE") {
+      // Like the real tables, what belongs to a member goes with them
+      if (path.endsWith("/members")) for (const { id } of rows) {
+        user.members = user.members.filter((m) => m.id !== id);
+        for (const list of ["subs", "payments", "training"]) user[list] = user[list].filter((r) => r.member_id !== id);
+      }
+      return rows;
+    }
     if (req.method === "PATCH") return rows.forEach((row) => Object.assign(row, body())) ?? null;
     if (req.method === "POST") {
       const plan = body();

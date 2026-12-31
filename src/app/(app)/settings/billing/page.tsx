@@ -36,11 +36,6 @@ export default async function BillingPage() {
                 <span className="num">
                   <span className="block font-bold text-ink">{plan.plan_name}</span>
                   <span className="text-sm text-muted">{formatMoney(plan.price_per_month)} a month</span>
-                  {plan.duration_days >= 365 && website && !website.site?.live && (
-                    <span className="mt-1 block max-w-64 text-sm text-muted">
-                      You can also get your <Link href="/website" className={textLinkClass}>own gym website</Link> for {formatMoney(website.offer.price)} once
-                    </span>
-                  )}
                 </span>
                 <PayButton
                   item={{ plan_id: plan.plan_id }} name={plan.plan_name} price={formatMoney(plan.price)} description={`GymScribe for ${plan.plan_name.toLowerCase()}`}
@@ -49,6 +44,11 @@ export default async function BillingPage() {
               </li>
             ))}
           </ul>
+          {website && !website.site?.live && (
+            <p className="mt-5 text-sm text-muted">
+              With any of these plans you can also get your <Link href="/website" className={textLinkClass}>own gym website</Link> for {formatMoney(website.offer.price)} once.
+            </p>
+          )}
           <p className="my-5">
             {gym.is_expired
               ? "Your new plan starts the day you pay."

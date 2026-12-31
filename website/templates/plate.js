@@ -9,12 +9,10 @@ export function plateScene(canvas, { gym = "", color = "#d42f26", gl: options } 
   const world = night(canvas, { dark: 0x1b1a19, color, options }), { gl, scene, camera } = world; let disks = [], worn, waiting = 0, tint = color, out = 4, height = 0, full = true;
   const load = (name) => {
     worn = name; const old = disks; for (const d of old) { d.group.removeFromParent(); d.group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
-    disks = PLACES.map(([x, z, size, kind], i) => { const group = plate({ color: new Color(tint), ink: "#fff", ...kind, size, name: name.toUpperCase(), font: "Archivo" }); group.rotation.order = "YXZ"; group.rotation.y = -Math.PI / 2 + [0.16, -0.1, 0.3, -0.22][i]; scene.add(group); return { group, i, x, z, r: 2.25 * size, at: old[i]?.at ?? (i ? 0.92 : 1) }; });
+    disks = PLACES.map(([x, z, size, kind], i) => { const group = plate({ color: new Color(tint), ink: "#fff", ...kind, size, name: name.toUpperCase(), font: "Archivo" }); group.rotation.order = "YXZ"; group.rotation.y = -Math.PI / 2 + [0.16, -0.1, 0.3, -0.22][i]; scene.add(group); return { group, i, x, z, r: 2.25 * size, at: old[i]?.at ?? 1 }; });
   };
   load(gym);
-  const walk = route(camera,
-    [[[-1.4, 2.8, 17], [0.5, 0.5, 0]], [[-3, 2.6, 12.5], [-4.4, 2.3, 0]], [[-1, 3, 15], [4.6, 2.5, 0]], [[-2, 3.6, 17], [-4.8, 2.8, 0]]],
-    [[[-1, 3, 24], [0.3, -3.1, 0]], [[-1, 3, 18], [0.3, -2, 0]], [[-1, 3.2, 20], [0.8, -2.8, 0]], [[-1, 4, 21], [0.6, -3.4, 0]]], { fov: [32, 40] });
+  const walk = route(camera, [[[-1.6, 3, 14], [0, 2.5, 0]], [[-3, 2.6, 12.5], [-4.4, 2.3, 0]], [[-1, 3, 15], [4.6, 2.5, 0]], [[-2, 3.6, 17], [-4.8, 2.8, 0]]], { fov: 32 });
   return {
     gl, scene, camera, resize(w, h, px) { height = px ?? h; return walk.size(w, h); }, plan: ({ i }) => (out = shown(i, PLACES.length)),
     // A new name is moulded once the typing stops; a new colour is only paint

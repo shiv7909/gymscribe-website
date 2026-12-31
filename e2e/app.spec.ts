@@ -60,7 +60,7 @@ test("home page: an owner sees a website with their own gym's name", async ({ pa
   await page.goto("/");
   await page.getByRole("link", { name: "New Get your gym its own website" }).click();
   await expect(page.getByRole("heading", { name: "Get a website like this for your gym" })).toBeInViewport();
-  await expect(page.locator("#website")).toContainText("₹4,999 once with the 12-month GymScribe plan");
+  await expect(page.locator("#website")).toContainText("₹4,999 once with any paid GymScribe plan");
   await page.getByLabel("See it with your gym’s name").fill("Shakti <b> Gym");
   await page.getByRole("button", { name: "Show my website" }).click();
   await expect(page).toHaveURL(/\/build-your-website\/plate\?gym=/);
@@ -508,12 +508,44 @@ test("search, filters and pages live in the address", async ({ page }) => {
 test("editing a member keeps the rest of their details", async ({ page }) => {
   await signIn(page);
   await openMember(page, "Priya Patel");
-  await page.getByRole("link", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "Edit profile" }).click();
   await page.getByLabel("Address").fill("12 MG Road");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).not.toHaveURL(/edit/);
   await expect(page.getByText("12 MG Road")).toBeVisible();
   await expect(page.getByText("Female")).toBeVisible();
+});
+
+test("deleting a member takes everything about them along, and nobody else", async ({ page, request }) => {
+  await signIn(page);
+  await page.goto("/training");
+  await openMember(page, "Priya Patel");
+  await page.getByRole("link", { name: "Edit profile" }).click();
+  await page.getByLabel("Change photo").or(page.getByLabel("Add photo")).setInputFiles("public/icon-512.png");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).not.toHaveURL(/edit/);
+  const photo = await main(page).locator("img").first().getAttribute("src");
+  expect((await request.get(photo!)).status()).toBe(200);
+  const path = new URL(page.url()).pathname;
+
+  await page.getByRole("link", { name: "Delete member" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete Priya Patel?" });
+  await expect(dialog).toContainText("they paid also goes out of your reports");
+  await dialog.getByRole("button", { name: "Keep member" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "Delete member" }).click();
+  await dialog.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByText("Priya Patel deleted")).toBeVisible();
+  await expect(page).toHaveURL(/\/members$/);
+  await expect(main(page).getByRole("table").getByRole("link", { name: "Sneha Iyer" })).toBeVisible();
+  await expect(main(page).getByRole("table").getByRole("link", { name: "Priya Patel" })).toHaveCount(0);
+  expect((await request.get(photo!)).status()).not.toBe(200);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Priya Patel");
+  await expect(page.getByText("Priya Patel")).toHaveCount(0);
+  // The phone number is free again
+  await page.goto("/members?q=priya");
+  await expect(main(page).getByRole("table")).toHaveCount(0);
 });
 
 test("plans can be edited and turned off", async ({ page }) => {
@@ -560,7 +592,7 @@ test("an ended GymScribe plan blocks changes and explains why", async ({ page })
   await expect(main(page).getByRole("link", { name: /WhatsApp/ }).first()).toBeVisible();
 
   await openMember(page, "Vikram Singh");
-  for (const name of ["Edit", "Renew", "Mark as left"]) await expect(main(page).getByRole("button", { name, exact: true })).toBeDisabled();
+  for (const name of ["Edit profile", "Renew", "Mark as left"]) await expect(main(page).getByRole("button", { name, exact: true })).toBeDisabled();
   await expect(main(page).getByRole("link", { name: "Receipt" }).first()).toBeVisible();
 
   await page.screenshot({ path: "test-results/screens/ended-member.png" });
@@ -695,4 +727,41 @@ test("unknown members and pages show a clear message", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "We couldn't find that" })).toBeVisible();
   }
+});
+
+test("scrolling or the arrow keys never change an amount that was typed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await signIn(page);
+  await page.goto("/members/new");
+  const paid = page.getByLabel("Paid now (₹)");
+  await paid.fill("1200");
+  await paid.hover();
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, 100);
+  await page.waitForTimeout(300);
+  await expect(paid).toHaveValue("1200");
+  await paid.focus();
+  for (const key of ["ArrowDown", "ArrowUp", "ArrowUp"]) await page.keyboard.press(key);
+  await expect(paid).toHaveValue("1200");
+  // Typing still works as before
+  await paid.fill("999.50");
+  await expect(paid).toHaveValue("999.50");
+});
+
+test("a member's row never covers the tabs or Add member, even where a table row can't hold its own cover", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signIn(page);
+  for (const name of ["Women", "Left gym", "Overdue", "Add member"]) {
+    await page.goto("/members");
+    await main(page).getByRole("table").waitFor();
+    await page.addStyleTag({ content: "tr { position: static !important }" }); // Safari 17 ignores position on a table row
+    await page.waitForTimeout(1500); // the list has slid into place
+    const box = (await main(page).getByRole("link", { name, exact: true }).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name === "Add member" ? "Add member" : "Members");
+    await expect(page).toHaveURL(name === "Add member" ? /\/members\/new$/ : /\/members\?/);
+  }
+  // Tapping anywhere on a row still opens that member
+  await page.goto("/members");
+  await main(page).getByRole("row", { name: /Aditya Rao/ }).getByRole("cell").last().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Aditya Rao" })).toBeVisible();
 });

@@ -12,10 +12,10 @@ export function WebsiteCard({ state, gym }: { state: WebsiteState; gym: string }
   const [title, text, button] = site?.live
     ? ["Your website is live", shownUrl(site.slug!), ""]
     : site
-      ? ["Your website is waiting for you", offer.yearly ? `Everything you added is saved. Pay ${price} once to put it live.` : "Everything you added is saved. It can go live with the 12-month GymScribe plan.", "Continue"]
+      ? ["Your website is waiting for you", offer.yearly ? `Everything you added is saved. Pay ${price} once to put it live.` : "Everything you added is saved. It can go live with a paid GymScribe plan.", "Continue"]
       : offer.yearly
-        ? ["You can get your own gym website", `You are a 12-month member. Make it, see it, and pay ${price} once only if you like it.`, "Make my website"]
-        : ["Get your own gym website", `For gyms on the 12-month GymScribe plan, ${price} once. Making it and seeing it is free.`, "See how it looks"];
+        ? ["You can get your own gym website", `Make it, see it, and pay ${price} once only if you like it.`, "Make my website"]
+        : ["Get your own gym website", `For gyms on any paid GymScribe plan, ${price} once. Making it and seeing it is free.`, "See how it looks"];
 
   return (
     <section aria-label="Your website" className="mt-3 grid overflow-hidden rounded-card border border-line bg-panel sm:grid-cols-[13rem_1fr]">
@@ -31,7 +31,7 @@ export function WebsiteCard({ state, gym }: { state: WebsiteState; gym: string }
             <ShareLink url={siteUrl(site.slug!)} gym={gym} short />
           </div>
         ) : (
-          <ButtonLink href={site ? "/website#look" : "/website"} variant={offer.yearly || site ? "primary" : "secondary"}>{button}</ButtonLink>
+          <ButtonLink href={site ? "/website#ready" : "/website"} variant={offer.yearly || site ? "primary" : "secondary"}>{button}</ButtonLink>
         )}
       </div>
     </section>

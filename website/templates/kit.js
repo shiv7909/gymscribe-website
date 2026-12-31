@@ -1,16 +1,15 @@
-// What the gym website templates share: the 3D set-up, the equipment, and the small page behaviours.
+// What the 3D pictures share: the set-up, the equipment and the camera. A picture lives in the box at the top of the page.
 import {
   ACESFilmicToneMapping, AdditiveBlending, BufferAttribute, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial,
   NormalBlending, PCFShadowMap, PMREMGenerator, Points, ShaderMaterial, Shape, SphereGeometry, Vector3, WebGLRenderer,
 } from "three";
-import { openNow } from "./open.js";
+import { listen, no3d } from "./page.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 export const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const mix = (a, b, k) => a + (b - a) * k;
-const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
 // ------------------------------------------------------------------ 3D
 export function renderer(canvas, options = {}) {
@@ -68,29 +67,19 @@ export function stage(canvas, gl, camera, { draw, resize, scene }) {
   };
   const frame = (now) => {
     if (!going) return; if (tired && !held && now > rest) return void (going = false);
-    requestAnimationFrame(frame); const real = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(tired ? 0.1 : 0.05, real); last = now;
-    // Too slow: fewer dots, then no shadows, and at last a picture that only moves with the page
+    requestAnimationFrame(frame); const real = clamp((now - last) / 1000, 0, 0.25) /* the first frame can be dated before the start */, dt = Math.min(tired ? 0.1 : 0.05, real); last = now;
+    // Too slow: fewer dots, then no shadows, and at last a still picture
     slow = mix(slow, real, 0.06); if (!tired && now - began > 2500 && slow > 0.034) { slow = 0; began = now - 1500; if (sharp > 1) { sharp = Math.max(1, sharp - 0.375); fit(); } else if (gl.shadowMap.enabled) { gl.shadowMap.enabled = false; scene?.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } else if (sharp > 0.7) { sharp = 0.7; fit(); } else { tired = true; going = held; } }
     draw(now / 1000, dt);
   };
   const go = () => { const on = shown && !document.hidden && !calm && (!tired || held); if (on && !going) { going = true; last = performance.now(); requestAnimationFrame(frame); } else if (!on) going = false; };
   new ResizeObserver(fit).observe(canvas); addEventListener("visibilitychange", go); fit(); go(); canvas.classList.add("on");
-  let asked = 0; addEventListener("scroll", () => { if ((calm || tired) && shown && !asked) asked = requestAnimationFrame(() => { asked = 0; draw(performance.now() / 1000, calm ? 1 : 0.05); }); }, { passive: true });
+  new IntersectionObserver((all) => { shown = all.at(-1).isIntersecting; go(); }).observe(canvas);
   // A button someone holds must answer on every phone: a resting picture wakes for it, a still one shows the result
   const wake = (on) => { held = on; if (calm) draw(performance.now() / 1000, 1); else if (!on) rest = performance.now() + 1500; else go(); };
-  return { wake, show(on) { if (on !== shown) { shown = on; go(); } }, redraw: () => !going && draw(performance.now() / 1000, 1) };
+  return { wake, redraw: () => !going && draw(performance.now() / 1000, 1) };
 }
 
-/** Where the reader is among the [data-stop] sections: 0 at the first, 1 at the second, 1.5 half way to the third. */
-export function stops() {
-  const marks = $$("[data-stop]"), values = marks.map((m) => +m.dataset.stop); let middles = []; // a gym may leave a section out, so each says which place it is
-  const measure = () => { middles = marks.map((m) => { const b = m.getBoundingClientRect(); return b.top + scrollY + Math.min(b.height, innerHeight * 1.2) / 2; }); };
-  new ResizeObserver(measure).observe(document.body); measure();
-  return () => {
-    const at = scrollY + innerHeight / 2; let i = middles.findLastIndex((m) => m <= at); if (i < 0) return values[0]; if (i === middles.length - 1) return values[i];
-    return mix(values[i], values[i + 1], smooth(((at - middles[i]) / (middles[i + 1] - middles[i]) - 0.15) / 0.7));
-  };
-}
 export function pointer() {
   const p = { x: 0, y: 0, px: 0, py: 0, on: false, moved: 0 };
   addEventListener("pointermove", (e) => { p.px = e.clientX; p.py = e.clientY; p.x = (e.clientX / innerWidth) * 2 - 1; p.y = 1 - (e.clientY / innerHeight) * 2; p.on = true; p.moved = performance.now(); }, { passive: true });
@@ -98,72 +87,14 @@ export function pointer() {
   document.documentElement.addEventListener("pointerleave", () => (p.on = false)); return p;
 }
 
-// ------------------------------------------------------------------ the page
-const KEY = "gymscribe-website-preview";
-const saved = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
-const keep = (more) => { try { sessionStorage.setItem(KEY, JSON.stringify({ ...saved(), ...more })); } catch { /* private window: nothing is kept */ } };
-
-/** What the server says about this page: see page() in src/lib/website/html.ts. */
-const site = JSON.parse(document.documentElement.dataset.site ?? "{}");
-
-/** Dresses the page. A sample also gets the strip where an owner tries their own name and colour; a real website never does. */
-export function dress(change) {
-  const { template, name, colors } = site;
-  if (site.mode !== "sample") return change({ gym: name, color: colors[site.color][1] });
-  const asked = new URLSearchParams(location.search).get("gym")?.slice(0, 28).trim(); if (asked) keep({ gym: asked });
-  const now = { gym: saved().gym || name, color: saved()[template] ?? 0 }; if (!colors[now.color]) now.color = 0;
-  const bar = document.createElement("aside");
-  const paint = () => {
-    for (const el of $$("[data-gym]")) { el.textContent = now.gym; el.style.setProperty("--word", Math.max(...now.gym.split(/\s+/).map((w) => w.length))); el.style.setProperty("--all", now.gym.length); }
-    document.title = `${now.gym}: sample gym website`; const [, main, on] = colors[now.color]; const root = document.documentElement.style; root.setProperty("--accent", main); root.setProperty("--on-accent", on);
-    buy.href = `/website?${new URLSearchParams({ template, color: now.color, ...(saved().gym && { gym: saved().gym }) })}`;
-    change({ gym: now.gym, color: main });
-  };
-  bar.className = "try"; bar.setAttribute("aria-label", "Try this website with your gym");
-  bar.innerHTML = `<a href="/build-your-website#templates" aria-label="Back to all templates">←</a><label><span>Your gym’s name</span><input maxlength="28" autocomplete="organization" enterkeyhint="done"></label><fieldset><legend>Colour</legend></fieldset><a class="buy">Get this<i> website</i></a>`;
-  const buy = bar.querySelector(".buy");
-  const input = bar.querySelector("input"); input.value = saved().gym ?? ""; input.placeholder = name;
-  input.addEventListener("input", () => { now.gym = input.value.trim() || name; keep({ gym: input.value.trim() }); paint(); });
-  input.addEventListener("keydown", (e) => e.key === "Enter" && input.blur());
-  colors.forEach(([label, main], i) => { const dot = document.createElement("label"); dot.className = "dot"; dot.style.setProperty("--dot", main); dot.innerHTML = `<input type="radio" name="colour"><span class="sr">${label}</span>`; const radio = dot.firstChild; radio.checked = i === now.color; radio.addEventListener("change", () => { now.color = i; keep({ [template]: i }); paint(); }); bar.querySelector("fieldset").append(dot); });
-  document.body.append(bar); paint();
-}
-
-/** Things come in as they are reached. Without script, or with less motion, they are simply there. */
-export function reveal() {
-  // Today, in the week’s classes
-  const today = document.querySelector(`[data-day="${(new Date().getDay() + 6) % 7}"]`); if (today) { today.classList.add("today"); const list = document.querySelector(".week"); list.scrollLeft = today.offsetLeft - list.offsetLeft - 16; }
-  for (const el of $$("[data-hours]")) { const now = openNow(el.dataset.hours, el.dataset.sunday); if (now) { el.textContent = now.text; el.classList.toggle("open", now.open); el.hidden = false; } }
-  for (const link of $$("[data-video]")) link.addEventListener("click", (e) => { e.preventDefault(); const film = Object.assign(document.createElement("iframe"), { src: `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0`, title: "Video of the gym", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); link.replaceWith(film); film.focus(); });
-  if (calm) return; document.documentElement.classList.add("moving");
-  const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } }, { rootMargin: "0px 0px -12% 0px" });
-  for (const el of $$("[data-in]")) seen.observe(el);
-  const count = new IntersectionObserver((all) => { for (const { isIntersecting, target } of all) { if (!isIntersecting) continue; count.unobserve(target); const end = +target.dataset.count, start = performance.now(); const step = (n) => { const k = clamp((n - start) / 1400); target.textContent = Math.round(end * (1 - (1 - k) ** 4)).toLocaleString("en-IN"); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } });
-  for (const el of $$("[data-count]")) count.observe(el);
-}
-
-/** The free trial form writes the WhatsApp message as it is filled in. */
-export function trial() {
-  const form = document.getElementById("trial"), out = form.querySelector("output"), get = (n) => form.elements[n]?.value.trim();
-  const write = () => { const name = get("name"); out.textContent = `Hi! ${name ? `I’m ${name}. ` : ""}I’d like ${site.trial ? "a free trial" : "to visit"}${get("goal") ? ` for ${get("goal")}` : ""}${site.trial || get("goal") ? "," : ""} ${get("when")}.${get("plan") ? ` I’m looking at the ${get("plan")} plan.` : ""}`; };
-  form.addEventListener("input", write); form.addEventListener("submit", (e) => {
-    e.preventDefault(); if (site.mode === "live" && site.phone) { const to = `https://wa.me/91${site.phone}?text=${encodeURIComponent(out.textContent)}`; open(to, "_blank", "noopener"); form.querySelector("[role=status]").textContent = "WhatsApp opens with your message. Press send there."; return; }
-    form.querySelector("[role=status]").textContent = "This is a sample. On your website, this opens your own WhatsApp with the message ready.";
-  }); write(); return (plan) => { form.elements.plan.value = plan; write(); };
-}
-/** Tabs or cards where one is chosen. */
-export function choose(group, then) {
-  if (!group) return; // the gym left this part out
-  const all = $$("button", group); const pick = (i, first) => { all.forEach((b, n) => b.setAttribute("aria-pressed", n === i)); then(i, all[i], first); };
-  all.forEach((b, i) => b.addEventListener("click", () => pick(i))); pick(Math.max(0, all.findIndex((b) => b.getAttribute("aria-pressed") === "true")), true); return pick;
-}
-
-// ------------------------------------------------------------------ the newer templates
-/** Moves the camera between the places of the page. Each view is [from, towards]; phones held upright have their own. */
-export function route(camera, wide, tall, { fov = [32, 40], sway = 0.6 } = {}) {
-  let views = wide; const eye = new Vector3(), look = new Vector3(), a = new Vector3(), lean = { x: 0, y: 0 };
+// ------------------------------------------------------------------ the camera and the start
+/** The pictures are composed for a box of 16 by 10. A narrower box sees as much from side to side. */
+export const lens = (fov, w, h) => (Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, (1.6 * h) / w)) * 360) / Math.PI;
+/** The camera's places, each [from, towards]. The website uses the first. The still pictures (stills.js) use the others too. */
+export function route(camera, views, { fov = 32, sway = 0.6 } = {}) {
+  const eye = new Vector3(), look = new Vector3(), a = new Vector3(), lean = { x: 0, y: 0 };
   return {
-    look, size(w, h) { const flat = w / h > 0.95; views = flat ? wide : tall; camera.fov = flat ? fov[0] : fov[1]; return !flat; },
+    look, size(w, h) { camera.fov = lens(fov, w, h); },
     go(at, dt, t, mouse) {
       const i = Math.min(views.length - 2, Math.floor(at)), k = at - i; eye.fromArray(views[i][0]).lerp(a.fromArray(views[i + 1][0]), k); look.fromArray(views[i][1]).lerp(a.fromArray(views[i + 1][1]), k);
       const ease = 1 - Math.exp(-dt * 3); lean.x = mix(lean.x, mouse?.x ?? 0, ease); lean.y = mix(lean.y, mouse?.y ?? 0, ease);
@@ -171,24 +102,18 @@ export function route(camera, wide, tall, { fov = [32, 40], sway = 0.6 } = {}) {
     },
   };
 }
-/** Starts a page: the scene, the choices on the page that move it, and the trial form. */
+/** Starts a page with its 3D picture. Without 3D, the still picture under it stays. */
 export async function launch(make, { font, extra } = {}) {
+  const canvas = document.getElementById("scene"), look = {}; let world, show; const redraw = () => show?.redraw();
+  listen((now) => { Object.assign(look, now); world?.dress(look.gym, look.color, redraw); redraw(); });
   if (font) await Promise.race([document.fonts.load(font, "AZaz"), new Promise((done) => setTimeout(done, 2500))]).catch(() => {});
-  const canvas = document.getElementById("scene"), root = document.documentElement, look = {}; let world, show; const redraw = () => show?.redraw();
-  dress((now) => { Object.assign(look, now); world?.dress(look.gym, look.color, redraw); redraw(); });
-  const say = trial(); reveal();
-  try { world = make(canvas, look); } catch { root.classList.add("no3d"); }
-  const texts = $$("[data-offer]"), chosen = document.getElementById("chosen");
-  choose(document.getElementById("offer"), (i, b) => { texts.forEach((p, n) => (p.hidden = n !== i)); world?.offer?.(i, b.textContent); redraw(); });
-  choose(document.getElementById("plan"), (i, b, first) => { const { plan: name, months, price } = b.dataset; world?.plan?.({ i, name, months: Math.max(1, +months || 1), price }); redraw(); if (!first) { chosen.textContent = name; say(name); } });
-  if (!world) return;
-  const where = stops(), mouse = pointer(); show = stage(canvas, world.gl, world.camera, { scene: world.scene, resize: world.resize, draw: (t, dt) => world.draw(t, dt, where(), mouse) });
-  const covered = new Map(), cover = new IntersectionObserver((all) => { for (const e of all) covered.set(e.target, e.boundingClientRect.top <= 0 && e.boundingClientRect.bottom >= innerHeight); show.show(![...covered.values()].some(Boolean)); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); $$(".cover").forEach((c) => cover.observe(c));
-  extra?.(world, redraw, show.wake);
+  try { world = make(canvas, look); } catch { return no3d(); }
+  extra?.before?.(world);
+  const mouse = pointer(); show = stage(canvas, world.gl, world.camera, { scene: world.scene, resize: world.resize, draw: (t, dt) => world.draw(t, dt, 0, mouse) });
+  extra?.after?.(world, canvas, show.wake);
 }
-/** A button that works while it is held, with a finger or the keyboard. */
-export function hold(button, change, wake) {
-  const set = (on) => () => { if (on === button.classList.contains("held")) return; button.classList.toggle("held", on); change(on); wake(on); };
-  button.addEventListener("pointerdown", set(true)); for (const e of ["pointerup", "pointercancel", "pointerleave", "blur"]) button.addEventListener(e, set(false));
-  button.addEventListener("keydown", (e) => (e.key === " " || e.key === "Enter") && !e.repeat && set(true)()); button.addEventListener("keyup", set(false)); button.addEventListener("contextmenu", (e) => e.preventDefault());
+/** Something that works while it is pressed. */
+export function hold(el, change, wake) {
+  const set = (on) => () => { if (on === el.classList.contains("held")) return; el.classList.toggle("held", on); change(on); wake(on); };
+  el.addEventListener("pointerdown", set(true)); for (const e of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(e, set(false)); el.addEventListener("contextmenu", (e) => e.preventDefault());
 }

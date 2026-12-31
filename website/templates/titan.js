@@ -41,9 +41,7 @@ export function titanScene(canvas, { color = "#b8862b", gl: options } = {}) {
     const foot = new Mesh(new BoxGeometry(4.3, 0.35, 4.3), stone), body = new Mesh(new CylinderGeometry(1.62, 1.75, 2, 64), stone), lid = new Mesh(new CylinderGeometry(1.95, 1.85, 0.28, 64), stone); foot.position.y = 0.17; body.position.y = 1.3; lid.position.y = 2.4;
     for (const part of [foot, body, lid]) { part.position.x = x; part.castShadow = part.receiveShadow = true; scene.add(part); } spot.position.set(x, 2.54, 0); spot.add(thing); scene.add(back, spot); return { spot, turn: [-0.5, 0.45, 0.5][i], spin: 0 };
   });
-  const walk = route(camera,
-    [[[0, 3.6, 21], [0, 5.4, 0]], [[10.6, 4, 15.5], [9.6, 4.6, 0]], [[21, 4.4, 16.5], [30.6, 4.5, 0]], [[10, 5, 31], [18.5, 4.6, 0]]],
-    [[[0, 4, 25], [0, 4.1, 0]], [[13, 4.6, 24], [13, 1.7, 0]], [[25, 4.6, 24], [26, 1.4, 0]], [[13, 5, 40], [13, 0.5, 0]]], { fov: [30, 36] });
+  const walk = route(camera, [[[-1, 4.2, 15], [0, 4.2, 0]], [[10.6, 4, 15.5], [9.6, 4.6, 0]], [[21, 4.4, 16.5], [30.6, 4.5, 0]], [[10, 5, 31], [18.5, 4.6, 0]]], { fov: 32 });
   let gold = 0.12, was = 0;
   return {
     gl, scene, camera, dress: (_, tint) => uniforms.metal.value.set(tint), plan: ({ months }) => (gold = 0.05 + 0.27 * Math.min(1, months / 12) ** 0.8), resize: (w, h) => walk.size(w, h),

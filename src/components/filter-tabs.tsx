@@ -19,8 +19,20 @@ export function FilterTabs({ label, tabs, wrap }: { label: string; tabs: Tab[]; 
     row.scrollLeft += inner.left + inner.width / 2 - (outer.left + outer.width / 2);
   }, [current]);
 
+  // Says whether there is more to slide to. Runs after every render, because counts that arrive later make the row wider.
+  const mark = () => {
+    const row = nav.current;
+    if (row) row.toggleAttribute("data-more", row.scrollWidth - row.clientWidth - row.scrollLeft > 4);
+  };
+  useEffect(mark);
+  useEffect(() => {
+    window.addEventListener("resize", mark);
+    return () => window.removeEventListener("resize", mark);
+  }, []);
+
+  // No scroll bar: phones draw it as a line across the row. A fade at the edge shows there is more.
   return (
-    <nav ref={nav} aria-label={label} className={wrap ? undefined : "-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0"}>
+    <nav ref={nav} aria-label={label} onScroll={mark} className={wrap ? undefined : "-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden data-more:mask-r-from-[calc(100%-3.5rem)] md:mx-0 md:px-0"}>
       <ul className={wrap ? "flex flex-wrap gap-2 py-1" : "flex w-max gap-2 py-1 md:w-auto md:flex-wrap"}>
         {tabs.map((tab) => (
           <li key={tab.href}>

@@ -1,4 +1,4 @@
-/* What the three gym website templates share: fonts, resets and the "try it" strip of the samples. */
+/* What the gym website templates share: fonts, resets and the "try it" strip of the samples. */
 @font-face { font-family: Archivo; src: url(fonts/archivo.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 @font-face { font-family: Archivo; src: url(fonts/archivo-rupee.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+20B9; }
 @font-face { font-family: Inter; src: url(fonts/inter.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
@@ -30,15 +30,8 @@ p { text-wrap: pretty; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -6rem; z-index: 60; padding: .75rem 1.25rem; background: #fff; color: #111; }
 .skip:focus { top: 1rem; }
-.name { display: flex; align-items: center; gap: .625rem; } .name img { width: 2.5rem; height: 2.5rem; border-radius: .5rem; background: #fff; object-fit: contain; }
-.more { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin-top: 2.5rem; } .more img { width: 100%; aspect-ratio: 1; object-fit: cover; }
-div + .more { margin-top: .75rem; } .more.n1 { grid-template-columns: 1fr; } .more.n1 img { aspect-ratio: 16 / 9; }
-@media (min-width: 52rem) { .more.n3 { grid-template-columns: repeat(3, 1fr); } .more.n4 { grid-template-columns: repeat(4, 1fr); } }
 .notice { display: grid; place-items: center; min-height: 100svh; padding: 1.5rem; background: #131920; color: #c3ccd6; font: 300 1.125rem/1.6 Lexend, system-ui, sans-serif; text-align: center; }
 .notice h1 { margin-bottom: 1rem; color: #fff; font-size: 2.25rem; font-weight: 300; line-height: 1.1; } .notice a { display: inline-block; margin-top: 1rem; padding: .5rem; color: #86b8ff; }
-#scene { position: fixed; inset: 0; width: 100%; height: 100lvh; opacity: 0; transition: opacity .9s; pointer-events: none; }
-#scene.on { opacity: 1; }
-
 /* The strip where an owner tries their own name. It is about the sample, so it looks like GymScribe, not like the gym. */
 .try { position: fixed; inset: auto 0 calc(.75rem + var(--badge)); z-index: 50; display: flex; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 1rem); margin-inline: auto; padding: .375rem; border-radius: 99rem; background: #131920; color: #f3f6f9; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 1rem 3rem rgb(0 0 0 / .45); font: 400 .9375rem/1.2 Lexend, system-ui, sans-serif; letter-spacing: 0; }
 .try > a { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: 99rem; color: inherit; text-decoration: none; }
