@@ -127,6 +127,55 @@ export type Database = {
           },
         ]
       }
+      training_marks: {
+        Row: {
+          day: string
+          done: boolean
+          gym_profile_id: string
+          marked_at: string
+          plan_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "training_marks_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "training_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_plans: {
+        Row: {
+          changes: Json
+          created_at: string
+          end_date: string
+          gym_profile_id: string
+          id: string
+          member_id: string
+          name: string
+          session_time: string | null
+          start_date: string
+          stopped_at: string | null
+          trainer: string | null
+          updated_at: string
+          week: Json
+          weeks: number
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "training_plans_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gym_websites: {
         Row: {
           color: number
@@ -678,6 +727,22 @@ export type Database = {
       }
     }
     Functions: {
+      mark_training: { Args: { p_day: string; p_done?: boolean; p_plan_id: string }; Returns: undefined }
+      save_training_plan: {
+        Args: {
+          p_member_id?: string
+          p_name: string
+          p_plan_id?: string
+          p_session_time?: string
+          p_start_date: string
+          p_trainer?: string
+          p_week: Json
+          p_weeks: number
+        }
+        Returns: string
+      }
+      save_training_week: { Args: { p_number: number; p_plan_id: string; p_week?: Json }; Returns: undefined }
+      stop_training: { Args: { p_plan_id: string }; Returns: undefined }
       get_my_website_offer: { Args: Record<PropertyKey, never>; Returns: Json }
       save_my_website: {
         Args: { p_color: number; p_content?: Json; p_slug: string | null; p_template: string }

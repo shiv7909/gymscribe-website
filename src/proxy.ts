@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { AFTER_SETUP } from "@/lib/safe-next";
+import { AFTER_SETUP, safeNext } from "@/lib/safe-next";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
 /** Keeps the session fresh and sends signed-out visitors to the sign-in page. */
@@ -21,24 +21,32 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const { pathname, search } = request.nextUrl;
-  if (data?.claims) {
-    // Someone new who came for a website sets up their gym first. createGym then brings them back to it.
-    if (pathname === "/website") response.cookies.set(AFTER_SETUP, pathname + search, { maxAge: 3600, httpOnly: true, sameSite: "lax" });
-    return response;
-  }
+  const go = (to: string) => {
+    const redirect = NextResponse.redirect(new URL(to, request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
 
-  const login = new URL("/login", request.url);
-  login.searchParams.set("next", pathname + search);
-  const redirect = NextResponse.redirect(login);
-  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-  return redirect;
+  if (pathname === "/login" || pathname === "/start") return data?.claims ? go(safeNext(request.nextUrl.searchParams.get("next"))) : response;
+  // Someone new who came for a website sets up their gym first. createGym then brings them back to it.
+  // The menu also loads this page ahead of a tap, which doesn't mean anyone came for it.
+  const cameForIt = request.headers.get("sec-fetch-dest") !== "empty" || request.nextUrl.searchParams.has("template");
+  if (pathname === "/website" && cameForIt) {
+    response.cookies.set(AFTER_SETUP, pathname + search, { maxAge: 3600, httpOnly: true, sameSite: "lax" });
+  }
+  if (data?.claims) return response;
+
+  return go(`/login?next=${encodeURIComponent(pathname + search)}`);
 }
 
 export const config = {
   matcher: [
+    "/login",
+    "/start",
     "/dashboard/:path*",
     "/members/:path*",
     "/renewals/:path*",
+    "/training/:path*",
     "/plans/:path*",
     "/insights/:path*",
     "/settings/:path*",

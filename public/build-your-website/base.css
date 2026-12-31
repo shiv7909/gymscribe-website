@@ -7,14 +7,18 @@
 @font-face { font-family: Lexend; src: url(/assets/fonts/lexend.woff2) format("woff2"); font-weight: 200 700; font-display: swap; }
 @font-face { font-family: Lexend; src: url(/assets/fonts/lexend-rupee.woff2) format("woff2"); font-weight: 200 700; font-display: swap; unicode-range: U+20B9; }
 
+/* On its free plan Netlify puts a badge in the bottom right corner, over everything. --badge is the room it needs, and 0 without it. */
+:root { --badge: 0rem; }
+:root:has(script[data-nf-variant="public"], #nl-badge-frame) { --badge: 3.25rem; }
+
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-body { -webkit-font-smoothing: antialiased; }
+body { padding-bottom: var(--badge); -webkit-font-smoothing: antialiased; }
 /* On both: on the body alone it passes to the window, and cards still moving in widen the page. */
 html, body { overflow-x: clip; }
-.sample { padding-bottom: 5.5rem; } /* room for the strip */
+.sample { padding-bottom: calc(5.5rem + var(--badge)); } /* room for the strip */
 img, svg { display: block; max-width: 100%; height: auto; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -36,7 +40,7 @@ div + .more { margin-top: .75rem; } .more.n1 { grid-template-columns: 1fr; } .mo
 #scene.on { opacity: 1; }
 
 /* The strip where an owner tries their own name. It is about the sample, so it looks like GymScribe, not like the gym. */
-.try { position: fixed; inset: auto 0 .75rem; z-index: 50; display: flex; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 1rem); margin-inline: auto; padding: .375rem; border-radius: 99rem; background: #131920; color: #f3f6f9; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 1rem 3rem rgb(0 0 0 / .45); font: 400 .9375rem/1.2 Lexend, system-ui, sans-serif; letter-spacing: 0; }
+.try { position: fixed; inset: auto 0 calc(.75rem + var(--badge)); z-index: 50; display: flex; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 1rem); margin-inline: auto; padding: .375rem; border-radius: 99rem; background: #131920; color: #f3f6f9; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 1rem 3rem rgb(0 0 0 / .45); font: 400 .9375rem/1.2 Lexend, system-ui, sans-serif; letter-spacing: 0; }
 .try > a { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border-radius: 99rem; color: inherit; text-decoration: none; }
 .try > a:hover { background: rgb(255 255 255 / .12); }
 .try label span, .try legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

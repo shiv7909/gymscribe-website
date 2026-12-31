@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const sizes = { phone: [320, 700], tablet: [768, 1024], laptop: [1024, 768], desktop: [1440, 900] } as const;
 const paths = [
-  "/", "/login", "/dashboard", "/members", "/members/new", "/renewals", "/renewals?view=overdue", "/renewals?view=pending", "/plans",
+  "/", "/login", "/start", "/dashboard", "/members", "/members/new", "/renewals", "/renewals?view=overdue", "/renewals?view=pending", "/plans",
   "/plans?edit=new", "/insights", "/settings", "/settings/invoice", "/settings/billing",
 ];
 

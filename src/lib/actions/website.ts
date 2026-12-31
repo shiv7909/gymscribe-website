@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { refresh, revalidatePath, updateTag } from "next/cache";
 import { requireGym } from "@/lib/data/gym";
 import { getWebsite } from "@/lib/data/website";
 import { friendlyError } from "@/lib/errors";
@@ -41,6 +41,7 @@ export async function saveDraft(look: Look, typed: Content, address?: string): P
   const { error } = await save(look, address === undefined ? null : String(address), content);
   if (error) return { saved: false, error };
   await tidy(gym_id, content);
+  refresh(); // or the back button would bring back the page as it was before this
   return { saved: true, error: problem(typed, content) };
 }
 

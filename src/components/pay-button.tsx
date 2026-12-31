@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useRefresh } from "@/components/app-data";
 import { useToast } from "@/components/toast";
 import { Button, FormError } from "@/components/ui";
 import { checkPayment, startPayment, type PayFor, type PaymentResult } from "@/lib/actions/billing";
@@ -51,6 +52,7 @@ export function PayButton({ item, name, price, description, done: success, later
 }) {
   const router = useRouter();
   const toast = useToast();
+  const refresh = useRefresh();
   const [busy, setBusy] = useState<string>();
   const [message, setMessage] = useState<string>();
 
@@ -60,6 +62,7 @@ export function PayButton({ item, name, price, description, done: success, later
     setBusy(undefined);
     if (result === "paid") {
       toast(success);
+      void refresh();
       router.refresh();
     } else if (paidInWindow) {
       setMessage(
@@ -109,7 +112,7 @@ export function PayButton({ item, name, price, description, done: success, later
 
   return (
     <>
-      <Button onClick={pay} disabled={!!busy} className="num" aria-label={busy ? undefined : `Pay ${price} for ${name}`}>
+      <Button onClick={pay} busy={!!busy} className="num" aria-label={busy ? undefined : `Pay ${price} for ${name}`}>
         {busy ?? `Pay ${price}`}
       </Button>
       {message && <div className="w-full"><FormError>{message}</FormError></div>}

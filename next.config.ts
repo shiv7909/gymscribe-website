@@ -47,8 +47,6 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
-      // The "Start free" form opens WhatsApp.
-      { source: "/", headers: addTo("form-action", "https://wa.me https://api.whatsapp.com") },
       { source: "/marketer-dashboard.html", headers: addTo("connect-src", MARKETER_BACKEND) },
     ];
   },

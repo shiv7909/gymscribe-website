@@ -22,6 +22,34 @@ const addMonths = (date, n) => {
   d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
   return d.toISOString().slice(0, 10);
 };
+/** Training counts days in India, like the real database. */
+const indiaToday = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+const mondayOf = (date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
+const trainingRow = (user, member, fields) => ({
+  id: randomUUID(), gym_profile_id: user.gym.id, member_id: member.id, trainer: null, session_time: null, changes: {}, stopped_at: null,
+  created_at: new Date().toISOString(), marks: {}, ...fields, end_date: addDays(mondayOf(fields.start_date), fields.weeks * 7 - 1),
+});
+/** Three members in training today, whatever day it is, and one who finished. */
+function addTraining(user) {
+  const now = indiaToday();
+  const free = (new Date(now).getUTCDay() + 2) % 7; // the rest day is never today
+  const titles = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Cardio", "Full body"];
+  const moves = [["Warm-up", "10 min"], ["Bench press", "4 × 10"], ["Shoulder press", "3 × 12"], ["Plank", "3 × 30 sec"]].map(([name, amount]) => ({ name, amount }));
+  const week = titles.map((title, i) => (i === free ? { title: "", moves: [] } : { title, moves }));
+  const plan = (index, name, trainer, session_time, ago, weeks, skipped) => {
+    const row = trainingRow(user, user.members[index], { name, trainer, session_time, start_date: addDays(mondayOf(now), -7 * ago), weeks, week });
+    for (let day = row.start_date, n = 0; day < now && day <= row.end_date; day = addDays(day, 1)) {
+      if (week[(new Date(day).getUTCDay() + 6) % 7].title) row.marks[day] = ++n % skipped !== 0;
+    }
+    user.training.push(row);
+  };
+  plan(0, "Muscle gain", "Coach Ravi", "06:30:00", 1, 8, 5);
+  plan(1, "Weight loss", "Coach Ravi", "07:30:00", 3, 4, 3);
+  plan(2, "Beginner", "Coach Anil", "18:00:00", 2, 12, 9);
+  plan(3, "Weight loss", "Coach Anil", null, 7, 6, 4);
+}
+const trainingOf = (u, id, live = true) => u.training.find((t) => t.id === id && !(live && t.stopped_at)) ?? (() => { throw fail("TRAINING_NOT_FOUND"); })();
+
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
 const users = new Map();
@@ -36,7 +64,7 @@ function createGym(user, fields, daysLeft) {
     subscription_start_date: addDays(today(), Math.min(0, daysLeft - 7)), subscription_expiry_date: addDays(today(), daysLeft),
     created_at: new Date().toISOString(), updated_at: null, ...fields,
   };
-  Object.assign(user, { plans: [], members: [], subs: [], payments: [] });
+  Object.assign(user, { plans: [], members: [], subs: [], payments: [], training: [] });
 }
 
 function addPlan(user, plan_name, duration_months, price) {
@@ -105,6 +133,7 @@ function createUser(email) {
       sub.is_active = false;
     }
   });
+  if (!email.startsWith("notraining")) addTraining(user);
   return user;
 }
 
@@ -392,6 +421,40 @@ const rpc = {
     }
     return rpc.renew_member(u, a);
   },
+  save_training_plan: (u, a) => {
+    active(u);
+    const old = a.p_plan_id && trainingOf(u, a.p_plan_id);
+    const member = memberOf(u, old ? old.member_id : a.p_member_id);
+    if (!old && member.status === "Inactive") throw fail("TRAINING_MEMBER_LEFT");
+    if (!a.p_name || !a.p_start_date || !(a.p_weeks >= 1 && a.p_weeks <= 52) || a.p_week.length !== 7) throw fail("TRAINING_INVALID");
+    if (!a.p_week.some((d) => d.title)) throw fail("TRAINING_EMPTY");
+    if (u.training.some((t) => t.member_id === member.id && t !== old && !t.stopped_at && t.end_date >= indiaToday())) throw fail("TRAINING_RUNNING");
+    const time = a.p_session_time ? `${a.p_session_time}:00` : null;
+    const row = trainingRow(u, member, {
+      ...old, name: a.p_name, trainer: a.p_trainer ?? null, session_time: time, start_date: a.p_start_date, weeks: a.p_weeks, week: a.p_week,
+    });
+    if (old) Object.assign(old, row);
+    else u.training.push(row);
+    return row.id;
+  },
+  save_training_week: (u, a) => {
+    active(u);
+    const t = trainingOf(u, a.p_plan_id);
+    if (!(a.p_number >= 1 && a.p_number <= t.weeks)) throw fail("TRAINING_INVALID");
+    if (a.p_week) t.changes[a.p_number] = a.p_week;
+    else delete t.changes[a.p_number];
+  },
+  mark_training: (u, a) => {
+    active(u);
+    const t = trainingOf(u, a.p_plan_id, false);
+    if (a.p_day < t.start_date || a.p_day > t.end_date || a.p_day > indiaToday()) throw fail("TRAINING_DAY");
+    if (a.p_done == null) delete t.marks[a.p_day];
+    else t.marks[a.p_day] = a.p_done;
+  },
+  stop_training: (u, a) => {
+    active(u);
+    trainingOf(u, a.p_plan_id).stopped_at = new Date().toISOString();
+  },
   delete_account: (u) => void users.delete(u.email),
 };
 
@@ -405,7 +468,10 @@ function publicWebsite(slug) {
   return { folder: u.gym.id, slug, template: u.website.template, color: u.website.color, content: u.website.content, gym_name, phone, address, city, plans };
 }
 
-const tables = { gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs };
+const trainingRows = (u) => u.training.toReversed().map(({ marks, ...t }) => ({
+  ...t, members: (({ name, status }) => ({ name, status }))(memberOf(u, t.member_id)), training_marks: Object.entries(marks).map(([day, done]) => ({ day, done })),
+}));
+const tables = { training_plans: trainingRows, gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs };
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 function session(user) {
@@ -472,7 +538,7 @@ async function handle(req, url, raw) {
       return null;
     }
     const sort = query.get("order")?.split(".")[0];
-    if (sort) rows.sort((a, b) => (a[sort] > b[sort] ? 1 : -1));
+    if (sort && sort !== "created_at") rows.sort((a, b) => (a[sort] > b[sort] ? 1 : -1));
     const start = Number(query.get("offset") ?? 0);
     const page = rows.slice(start, start + Number(query.get("limit") ?? 1000));
     return req.headers.accept?.includes("pgrst.object") ? page[0] : page;

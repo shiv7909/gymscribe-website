@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex justify-center md:bottom-8 print:hidden"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(7rem+var(--badge))] z-50 flex justify-center md:bottom-[calc(2rem+var(--badge))] print:hidden"
       >
         {toast && (
           <p key={toast.id} className="animate-[toast-in_450ms_var(--ease-glide)] rounded-full bg-ink px-6 py-4 text-sm font-bold text-page shadow-float">
