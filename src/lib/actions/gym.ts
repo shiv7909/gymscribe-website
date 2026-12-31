@@ -40,6 +40,13 @@ export async function updateGym(form: FormData): Promise<ActionResult> {
   return updateProfile({ gym_name, owner_name, phone, address: text(form, "address") || null });
 }
 
+/** Only the name, from the website maker. */
+export async function renameGym(name: string): Promise<ActionResult> {
+  const gym_name = String(name).trim().slice(0, 80);
+  if (!gym_name) return { error: "Enter the gym name." };
+  return updateProfile({ gym_name });
+}
+
 export async function updateInvoice(form: FormData): Promise<ActionResult> {
   return updateProfile({
     address: text(form, "address") || null,

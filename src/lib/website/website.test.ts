@@ -18,7 +18,8 @@ describe("a gym's website", () => {
     const page = live({ template, plans: [plan("1 Month", 1, 1500)] });
     for (const words of ["Balaji Power Gym", "42 Example Street", "1 Month", "₹1,500", "tel:+919000012345"]) expect(page).toContain(words);
     const s = samples[template];
-    for (const words of [s.gym, s.address.split("\n")[0], ...s.reviews.map((r) => r.text), ...s.coaches.map((c) => c.title), "/img/"]) expect(page).not.toContain(words);
+    for (const words of [s.gym, s.address.split("\n")[0], ...s.reviews.map((r) => r.text), ...s.coaches.map((c) => c.title)]) expect(page).not.toContain(words);
+    expect(page.match(/\/img\/[^"]+/g)).toEqual([`/img/${template}-hero.webp`]); // only the picture that waits for the gym's own photo
     for (const words of ["free", "sample", "noindex", "undefined", "[object", "null"]) expect(page.toLowerCase()).not.toContain(words);
   });
 
@@ -59,6 +60,16 @@ describe("a gym's website", () => {
     for (const words of [`${base}/storage/v1/object/public/gym_websites/gym1/photo_1.jpg`, "logo_1.png", "https://www.instagram.com/iron.temple/", "https://maps.app.goo.gl/abc", "Book a free trial"]) expect(page).toContain(words);
   });
 
+  it.each(all)("%s: the gym's own photo comes first, then the name, one button and the prices", (template) => {
+    const page = live({ template, content: { photos: ["photo_1.jpg", "photo_2.jpg"] }, plans: [plan("1 Month", 1, 1500)] });
+    const places = ["gym1/photo_1.jpg", "<h1", 'class="btn big"', 'id="plans"', "gym1/photo_2.jpg", 'id="visit"'].map((one) => page.indexOf(one, page.indexOf("<main")));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBeGreaterThan(0);
+    // The 3D is not even loaded
+    for (const words of ["-hero.webp", 'id="scene"', `/js/${template}.js`]) expect(page).not.toContain(words);
+    expect(page).toContain("/js/photo.js");
+  });
+
   it.each(all)("%s: shows what makes this gym different", (template) => {
     const content = {
       has: ["Parking", "AC", "Helicopter"], machines: "Dumbbells up to 50 kg, 6 squat racks\n8 treadmills", joining: "₹500, only once", training: "From ₹5,000 a month", who: "all",
@@ -91,7 +102,7 @@ describe("a gym's website", () => {
     const page = live({ template, content });
     for (const words of ["<b>4.8</b> on Google, 1,210 ratings", "<li>Bring a towel</li><li>Meet the trainer</li>", "Can I pause?", "Yes, once.", "UPI, Cash", "Opposite SBI bank", 'data-hours="5 am to 10 pm" data-sunday="Closed"', 'data-video="dQw4w9WgXcQ"', 'aria-label="Contact"']) expect(page).toContain(words);
     for (const words of ["No answer yet", "Bitcoin", "ytimg"]) expect(page).not.toContain(words);
-    for (const words of ["on Google", "Your first day", "Questions people ask", "You can pay by", "See the gym"]) expect(live({ template })).not.toContain(words);
+    for (const words of ["on Google", "Your first day", "Good to know", "You can pay by", "See the gym"]) expect(live({ template })).not.toContain(words);
   });
 
   it("only takes a real rating, and a link to one video", () => {

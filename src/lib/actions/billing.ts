@@ -13,8 +13,8 @@ const problems: Record<string, string> = {
   PAYMENTS_OFF: "Paying here isn't switched on yet. Ask us on WhatsApp and we'll help you.",
   ALREADY_BOUGHT: "Your website is already paid for. Reload this page.",
   PLAN_ENDED: "Your GymScribe plan has ended. Renew it first, then buy your website.",
-  YEARLY_NEEDED: "The website is for gyms on the 12-month plan. Reload this page to see the price with 12 months.",
-  YEARLY_ALREADY: "You already have the 12-month plan, so you only pay for the website. Reload this page to see the new price.",
+  YEARLY_NEEDED: "The website is for gyms on a paid GymScribe plan. Reload this page to see the price with a plan.",
+  YEARLY_ALREADY: "You already have a GymScribe plan, so you only pay for the website. Reload this page to see the new price.",
   PLAN_NOT_FOUND: "That plan is no longer available. Reload the page and choose another one.",
   TOO_MANY_TRIES: "You've started a lot of payments in the last hour. Try again later, or ask us on WhatsApp.",
 };

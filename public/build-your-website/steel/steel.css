@@ -1,11 +1,3 @@
-/* Steel: cold and tall. The name stands on the left, the dumbbells on the right. */
-@font-face { font-family: "League Gothic"; src: url(/build-your-website/fonts/league-gothic.woff2) format("woff2"); font-display: swap; }
-:root { --bg: #11151b; --raised: #1d232b; --display: "League Gothic", Impact, "Arial Narrow", sans-serif; }
-h1, h2, h3, .name, dd { font-weight: 400; } h2 { font-size: clamp(3rem, 1.9rem + 4.4vw, 6.5rem); line-height: .88; } h3 { font-size: clamp(1.875rem, 1.6rem + 1vw, 2.5rem); line-height: 1; } .btn { font-family: Inter, system-ui, sans-serif; font-weight: 600; } .name { font-size: 1.625rem; }
-h1 { font-size: min(calc(82vw / var(--word) / .4), 11.5svh); line-height: .86; }
-@media (min-width: 62rem) { .hero { justify-content: center; } h1 { max-width: 46vw; font-size: min(calc(42vw / var(--word) / .4), 26svh); margin-bottom: 1.75rem; } .plans { justify-items: start; } .visit { justify-items: end; } }
-@media (max-width: 61.99rem) { .hero { padding-top: 5.25rem; padding-bottom: 5.5rem; } h1 { margin-bottom: auto; } }
-.offers:not(.pick) ul { grid-template-columns: 1fr; gap: 0; } .offers li { display: grid; gap: .25rem 2rem; align-items: baseline; padding-block: 1.5rem; border-top: 1px solid var(--line); } .offers li h3 { font-size: clamp(2.25rem, 1.6rem + 2.6vw, 4rem); } @media (min-width: 52rem) { .offers li { grid-template-columns: 1fr 1fr; } }
-#plan :is(b, span) { font-weight: 400; font-size: 1.75rem; line-height: 1; } dd { font-size: 2.25rem; line-height: 1; } .panel h2 { font-size: clamp(2.75rem, 2rem + 2.6vw, 4.75rem); }
-blockquote { font: 400 clamp(1.75rem, 1.5rem + .9vw, 2.25rem)/1.08 var(--display); } .includes h3, .machines h3 { font-size: 1.5rem !important; } .week h3, .first li::before { font-family: var(--display); font-weight: 400; font-size: 2rem; }
-.no3d body { background: var(--bg) url(/build-your-website/img/steel-hero.webp) center / cover fixed; }
+/* Steel: cold and tall. */
+:root { --bg: #11151b; --box: #1d242d; --field: #0b0e12; --round: .25rem; --display: "League Gothic", Impact, "Arial Narrow", sans-serif; --heavy: 400; --wide: .42; --big: 1.45; --tight: 0; }
+h1 { line-height: .92; } h2, h3 { line-height: 1; }

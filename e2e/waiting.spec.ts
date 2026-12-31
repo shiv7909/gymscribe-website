@@ -100,6 +100,23 @@ test("tabs switch without asking for anything, and the last tap wins", async ({ 
   await expect(main(page).getByRole("link", { name: "Rahul Sharma", exact: true })).toHaveCount(0);
 });
 
+test("rows of filters slide sideways on a phone without a scroll bar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signIn(page);
+  for (const [path, label, last] of [["/members", "Filter by status", "Left gym"], ["/members", "Filter by gender", "Other"], ["/renewals", "Choose a list", ""]]) {
+    await page.goto(path);
+    const row = main(page).getByRole("navigation", { name: label });
+    await expect(row).toBeVisible();
+    expect(await row.evaluate((e) => getComputedStyle(e).scrollbarWidth)).toBe("none");
+    const end = last ? row.getByRole("link", { name: last }) : row.getByRole("link").last();
+    if (last !== "Other") await expect(row).toHaveAttribute("data-more");
+    await end.click();
+    await expect(end).toHaveAttribute("aria-current", "page");
+    await expect(row).not.toHaveAttribute("data-more");
+    await expect(end).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("a slow list says it is loading, and a failed one can be tried again", async ({ page }) => {
   await slow(page, "**/rpc/get_dashboard_summary", 1000);
   await askForCode(page);

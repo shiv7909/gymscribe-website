@@ -22,33 +22,24 @@
 .reel .mini { position: absolute; inset: 0; opacity: 0; scale: 1.06; transition: opacity .9s, scale 5s linear; }
 .reel .on { opacity: 1; scale: 1; }
 
-.mini { container-type: inline-size; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: .75rem; overflow: hidden; background-size: cover; background-position: center; }
-.mini > * { margin: 0 6cqw; font-style: normal; } .mini > :last-child { margin-bottom: 6cqw; } .mini small { font-size: max(.875rem, 2.8cqw); }
-.mini i { padding: .5rem 1rem; font-size: max(.8125rem, 2.4cqw); font-weight: 500; }
-.mini b { line-height: .92; overflow-wrap: anywhere; text-wrap: balance; }
-.reel .iron { background-image: linear-gradient(transparent 35%, rgb(23 25 28 / .85)), url(img/iron-hero.webp); } .iron { color: #efede8; }
-.iron b { max-width: 88%; font: 800 clamp(1.75rem, 11cqw, 5rem)/.88 Archivo, sans-serif; letter-spacing: -.045em; } .iron i { background: #ff6a2b; color: #1a0d06; }
-.pulse { justify-content: center; background-color: #e9eef6; color: #1b2333; }
-.reel .pulse { background-image: url(img/pulse-hero.webp); background-position: 60% center; }
-.pulse b { max-width: 52%; font-size: clamp(1.5rem, 8.6cqw, 4rem); font-weight: 600; letter-spacing: -.055em; } .pulse > :last-child { margin-bottom: 0; } .pulse i { border-radius: .75rem; background: #3a45ff; color: #fff; }
-.bloom { align-items: center; justify-content: flex-start; color: #fff; text-align: center; }
-.reel .bloom { background-image: linear-gradient(#2c0f3d, transparent 55%, rgb(243 161 131 / .55)), url(img/bloom-hero.webp); }
-.bloom > :first-child, .bloom img + * { margin-top: 7cqw; } .bloom > :last-child { margin-bottom: 0; } .bloom b { font: 600 clamp(1.5rem, 7.4cqw, 3.5rem)/1 Fraunces, serif; letter-spacing: -.03em; max-width: 80%; } .bloom i { border-radius: 99rem; background: #c93274; }
-
-.titan { align-items: center; justify-content: flex-start; } .titan b { margin-top: 4cqw !important; color: #5d6b66; font: 400 clamp(1.375rem, 7cqw, 3.5rem)/1 "GS Engraved", serif; text-align: center; }
-.rope { align-items: center; justify-content: flex-start; } .rope b { margin-top: 6cqw !important; color: #12302a; font-size: clamp(1.5rem, 8cqw, 4rem); font-weight: 600; letter-spacing: -.05em; }
-.steel, .disc, .bell { color: #f1f3f5; } .reel .steel { background-image: url(img/steel-hero.webp); } .steel i { background: #3f8cff; color: #04101f; }
-.steel { justify-content: center; } .steel b { max-width: 40%; font: 400 clamp(2rem, 13cqw, 6rem)/.86 "League Gothic", Impact, sans-serif; }
-.disc { align-items: center; } .disc b { font: 900 clamp(1.5rem, 8cqw, 4rem)/.9 Archivo, sans-serif; letter-spacing: -.04em; text-align: center; }
-.bell { justify-content: flex-start; } .bell b { margin-top: 5cqw !important; max-width: 90%; font: italic 700 clamp(1.5rem, 8.5cqw, 4rem)/.9 Kanit, sans-serif; letter-spacing: -.03em; }
-.looks :is(.disc, .bell)::after { content: ""; position: absolute; inset: 0; margin: 0; background: linear-gradient(transparent 45%, rgb(20 19 18 / .85)); } .looks .bell::after { background: linear-gradient(rgb(19 20 21 / .8), transparent 45%); } .looks :is(.disc, .bell) b { z-index: 1; } .looks .disc b { margin-bottom: 5cqw; }
+/* A small picture of each website: the photo first, and the name below it, like on the real ones */
+.mini { display: flex; flex-direction: column; overflow: hidden; background: #17191c; color: #f1f0ec; }
+.mini img { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
+.mini b { padding: .75rem 1.25rem; font-size: 1.375rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini i { align-self: flex-start; margin: 0 1.25rem 1.125rem; padding: .5rem 1rem; font-size: .875rem; font-style: normal; font-weight: 600; }
+.iron b { font-family: Archivo, sans-serif; font-weight: 800; } .iron i { background: #ff6a2b; color: #1a0d06; }
+.steel { background: #11151b; } .steel b { font: 400 1.875rem/1 "League Gothic", Impact, sans-serif; } .steel i { background: #3f8cff; color: #04101f; }
+.disc { background: #1b1a19; } .disc b { font-family: Archivo, sans-serif; font-weight: 900; }
+.bell { background: #131415; } .bell b { font-family: Kanit, sans-serif; font-weight: 700; font-style: italic; }
+.titan { background: #e6e9e6; color: #1d2422; } .titan b { font: 400 1.5rem/1.1 "GS Engraved", sans-serif; }
+.pulse { background: #f3f6fb; color: #1b2333; } .pulse b { font-weight: 600; } .pulse i { border-radius: .75rem; background: #3a45ff; color: #fff; }
+.rope { background: #d8f0e4; color: #12302a; } .rope b { font-weight: 700; }
+.bloom { background: #fff7f5; color: #35122f; } .bloom b { font-family: Fraunces, serif; font-weight: 600; } .bloom i { border-radius: 99rem; background: #c93274; color: #fff; }
 
 .kind { margin-top: 3.5rem; color: var(--white); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); } .kind + p { margin-top: .5rem; }
 .looks { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
 .looks a { display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: var(--round); background: var(--panel); color: var(--body); text-decoration: none; }
-.looks .mini { position: relative; aspect-ratio: 16 / 10; } .looks .mini > :not(img) { position: relative; }
-.looks .mini img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; object-fit: cover; transition: scale .8s var(--glide); } .looks a:hover img { scale: 1.04; }
-.looks .iron::after { content: ""; position: absolute; inset: 0; margin: 0; background: linear-gradient(transparent 35%, rgb(23 25 28 / .85)); } .looks .iron b { z-index: 1; margin-bottom: 6cqw; }
+.looks .mini { aspect-ratio: 16 / 12; } .looks .mini img { transition: scale .8s var(--glide); } .looks a:hover img { scale: 1.04; } .looks .mini b { position: relative; background: inherit; }
 .about { display: grid; flex: 1; grid-template-rows: auto 1fr auto; justify-items: start; gap: .625rem; padding: 1.5rem; }
 .about strong { color: var(--white); font-size: 1.75rem; font-weight: 400; } .about em { margin-top: .625rem; padding: .625rem 1.25rem; border-radius: 99rem; background: var(--blue); color: #fff; font-style: normal; font-weight: 500; transition: translate .4s var(--glide); }
 .looks a:hover em { translate: .375rem 0; }

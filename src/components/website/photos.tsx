@@ -10,13 +10,8 @@ const iconButton = "flex size-11 items-center justify-center rounded-full bg-pag
 const button = `${buttonClass("secondary", true)} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary`;
 const removeButton = "min-h-11 text-sm font-bold text-bad-active";
 
-/** The first photos have places of their own, cut as each template's css cuts them on a phone. The rest are squares. */
-const WIDE = ["col-span-2 aspect-16/10", "aspect-square", "aspect-square"];
-const PLACES: Record<Template, string[]> = {
-  iron: ["col-span-2 aspect-16/10", "row-span-2", "aspect-square", "aspect-square"],
-  titan: WIDE, rope: WIDE, pulse: WIDE, steel: WIDE, plate: WIDE, bell: WIDE,
-  bloom: ["col-span-2 aspect-square rounded-t-full", "aspect-3/4 rounded-t-full", "aspect-3/4 rounded-t-full"],
-};
+/** The main photo is at the top of the website. The next ones are squares under "Gym photos". */
+const PLACES = ["col-span-2 aspect-16/11", "aspect-square", "aspect-square"];
 const placeName = (i: number) => (i ? `Photo ${i + 1}` : "Main photo");
 
 /** Sends one picture at a time and says how it is going. */
@@ -53,6 +48,26 @@ export function OnePhoto({ gymId, photo, of, onChange }: { gymId: string; photo:
           <input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         {photo && <button type="button" className={removeButton} onClick={() => onChange("")}>Remove photo<span className="sr-only"> of {of}</span></button>}
+      </div>
+      <FormError>{error}</FormError>
+    </div>
+  );
+}
+
+/** One place to fill, as big as the photo it asks for. */
+export function PhotoSlot({ gymId, photo, what, children, onChange }: { gymId: string; photo: string; what: string; children: ReactNode; onChange: (photo: string) => void }) {
+  const { busy, error, setError, send } = useUpload(gymId, "photo", "photo");
+  return (
+    <div>
+      <label className="relative flex aspect-4/3 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-control border border-dashed border-line-strong p-3 text-center text-sm text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:border-ink hover:text-ink">
+        {/* eslint-disable-next-line @next/next/no-img-element -- already small */}
+        {photo && <img src={websitePhotoUrl(gymId, photo)} alt={what} className="absolute inset-0 size-full object-cover" />}
+        {busy ? <span className="relative rounded-full bg-page px-3 py-1 text-ink">{busy}</span> : !photo && children}
+        <input type="file" aria-label={`${photo ? "Change" : "Add"} photo: ${what}`} accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => { const file = e.target.files?.[0]; setError(undefined); if (file) void send([file], onChange); e.target.value = ""; }} />
+      </label>
+      <div className="mt-1.5 flex min-h-11 items-center justify-between gap-2 text-sm text-ink">
+        {what}
+        {photo && <button type="button" className={removeButton} onClick={() => onChange("")}>Remove<span className="sr-only"> photo: {what}</span></button>}
       </div>
       <FormError>{error}</FormError>
     </div>
@@ -104,24 +119,24 @@ export function PhotoMap({ gymId, gym, template, color, content }: { gymId: stri
     <Card title="Where your photos go">
       <div className="grid items-center gap-6 sm:grid-cols-[15rem_1fr]">
         <div aria-hidden="true" className="mx-auto w-full max-w-60 space-y-2.5 rounded-[1.25rem] border border-line-strong bg-page p-2.5 text-[0.625rem] leading-tight">
-          {row(1, <div className="flex h-6 items-center gap-1.5"><Shot src={url(content.logo)} className="size-5 shrink-0 rounded-sm" /><b className="truncate text-ink">{gym}</b></div>)}
           <div className="relative overflow-hidden rounded-lg">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a small file of our own */}
-            <img src={`/build-your-website/img/${template}-hero.webp`} alt="" className="aspect-16/10 w-full object-cover" />
-            <span className="absolute bottom-1.5 left-1.5 h-3 w-12 rounded-full" style={{ backgroundColor: accent }} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- already small */}
+            <img src={url(content.photos[0]) || `/build-your-website/img/${template}-hero.webp`} alt="" className="aspect-16/11 w-full object-cover" />
+            <span className="absolute top-1 right-1"><Mark>{1}</Mark></span>
           </div>
-          {row(2, <div className="flex h-9 items-center gap-1.5"><Shot src={url(content.owner.photo)} className="size-8 shrink-0 rounded-sm" /><span className="flex-1 space-y-1.5"><span className={`${line} w-3/4`} /><span className={`${line} w-1/2`} /></span></div>)}
-          {row(3, <div className="grid grid-cols-2 gap-1">{PLACES[template].map((place, i) => <Shot key={i} src={url(content.photos[i])} className={`block size-full min-h-0 rounded-sm ${place}`} />)}</div>)}
+          {row(2, <div className="flex h-6 items-center gap-1.5"><Shot src={url(content.logo)} className="size-5 shrink-0 rounded-sm" /><b className="truncate text-ink">{gym}</b></div>)}
+          <span className="block h-4 rounded-md" style={{ backgroundColor: accent }} />
+          {row(1, <div className="grid grid-cols-3 gap-1">{[1, 2, 3].map((i) => <Shot key={i} src={url(content.photos[i])} className="block aspect-square w-full rounded-sm" />)}</div>)}
+          {row(3, people(content.coaches))}
           {row(4, people(content.results))}
           {row(5, people(content.awards))}
-          {row(6, people(content.coaches))}
-          <span className="block h-4 rounded-md" style={{ backgroundColor: accent }} />
+          {row(6, <div className="flex h-9 items-center gap-1.5"><Shot src={url(content.owner.photo)} className="size-8 shrink-0 rounded-sm" /><span className="flex-1 space-y-1.5"><span className={`${line} w-3/4`} /><span className={`${line} w-1/2`} /></span></div>)}
         </div>
         <ol className="space-y-3 text-sm">
-          {[["Logo", "At the top, beside your gym's name."], ["Owner", "In “About us”, beside your name and message."], ["Gym photos", "In the “Gym photos” part. The main photo is the biggest."], ["Member results", "Before and after photos."], ["Achievements", "Trophies, certificates and competitions."], ["Trainers", "One photo above each trainer's name."]].map(([name, where], i) => (
+          {[["Gym photos", "The main photo is the first thing people see. The others are under “Gym photos”."], ["Logo", "Beside your gym's name."], ["Trainers", "One photo above each trainer's name."], ["Member results", "Before and after photos."], ["Achievements", "Trophies, certificates and competitions."], ["Owner", "In “About us”, beside your name and message."]].map(([name, where], i) => (
             <li key={name} className="flex gap-3"><Mark>{i + 1}</Mark><span><b className="block text-ink">{name}</b><span className="text-muted">{where}</span></span></li>
           ))}
-          <li className="border-t border-line pt-3 text-muted">The big moving picture at the top belongs to the template. Your gym&apos;s name is added to the website by itself.</li>
+          <li className="border-t border-line pt-3 text-muted">Until you add a main photo, the picture of your template is at the top.</li>
         </ol>
       </div>
     </Card>
@@ -150,9 +165,9 @@ export function LogoPicker({ gymId, gym, logo, onChange }: { gymId: string; gym:
   );
 }
 
-export function PhotoPicker({ gymId, template, photos, onChange }: { gymId: string; template: Template; photos: string[]; onChange: (next: (photos: string[]) => string[]) => void }) {
+export function PhotoPicker({ gymId, photos, onChange }: { gymId: string; photos: string[]; onChange: (next: (photos: string[]) => string[]) => void }) {
   const { busy, error, setError, send } = useUpload(gymId, "photo", "photo");
-  const places = PLACES[template];
+  const places = PLACES;
   const room = LIMITS.photos - photos.length;
 
   function add(files: File[]) {
@@ -164,7 +179,7 @@ export function PhotoPicker({ gymId, template, photos, onChange }: { gymId: stri
     <li key={name} className={`relative overflow-hidden rounded-control bg-surface ${shape}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already small */}
       <img src={websitePhotoUrl(gymId, name)} alt={`Photo ${i + 1}`} className="absolute inset-0 size-full object-cover" />
-      {i < places.length && <span className={`absolute rounded-full bg-page/85 px-2.5 py-1 text-xs font-bold text-ink ${template === "bloom" ? "top-1/3 left-1/2 -translate-x-1/2" : "top-2 left-2"}`}>{placeName(i)}</span>}
+      {i < places.length && <span className="absolute top-2 left-2 rounded-full bg-page/85 px-2.5 py-1 text-xs font-bold text-ink">{placeName(i)}</span>}
       <div className="absolute inset-x-1 bottom-1 flex justify-end gap-0.5">
         {i > 0 && <button type="button" aria-label={`Make photo ${i + 1} the main photo`} title="Make it the main photo" className={`${iconButton} mr-auto`} onClick={() => onChange((now) => [name, ...now.filter((n) => n !== name)])}><Star size={18} aria-hidden="true" /></button>}
         {i > 1 && <button type="button" aria-label={`Move photo ${i + 1} earlier`} title="Move it earlier" className={iconButton} onClick={() => onChange((now) => { const at = now.indexOf(name); return at < 1 ? now : now.with(at - 1, name).with(at, now[at - 1]); })}><ArrowLeft size={18} aria-hidden="true" /></button>}
@@ -176,17 +191,17 @@ export function PhotoPicker({ gymId, template, photos, onChange }: { gymId: stri
 
   return (
     <div>
-      <p className="mb-4 max-w-2xl text-sm text-muted">Each place below is cut just like on your website. Keep people and machines in the middle of the photo. Computers show a little more or less at the edges.</p>
+      <p className="mb-4 max-w-2xl text-sm text-muted">The main photo is at the top of your website, so use your best one. Keep people and machines in the middle of the photo.</p>
       <ul className="grid max-w-md grid-cols-2 gap-2">
         {places.map((shape, i) => photos[i] ? photo(photos[i], i, shape) : (
           <li key={i} className={`relative ${shape}`}>
-            <label htmlFor="add-photos" className={`absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border border-dashed border-line-strong text-sm text-muted hover:border-ink hover:text-ink ${template === "bloom" ? "rounded-t-full" : ""}`}>
+            <label htmlFor="add-photos" className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border border-dashed border-line-strong text-sm text-muted hover:border-ink hover:text-ink">
               <ImagePlus size={22} aria-hidden="true" />{placeName(i)}
             </label>
           </li>
         ))}
       </ul>
-      {photos.length > 0 && left > 0 && <p className="mt-3 text-sm text-ink">Add {left} more to fill these places. Until then, your website shows your photos in equal sizes.</p>}
+      {photos.length > 0 && left > 0 && <p className="mt-3 text-sm text-ink">Add {left} more to fill these places.</p>}
       {photos.length > places.length && (
         <>
           <h3 className="mt-5 mb-2 text-sm">More photos, below the first {places.length}</h3>

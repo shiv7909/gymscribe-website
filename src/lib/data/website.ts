@@ -14,7 +14,7 @@ export const getWebsite = cache(async () => {
   return data;
 });
 
-/** `yearly`: this gym is a 12-month member, so it can buy the website now. If not, `plan` is the 12 months it needs first. */
+/** `yearly`: this gym has a paid plan of any length, so it can buy the website now. If not, `plan` is the 12 months it can buy with it. */
 export type WebsiteOffer = { price: number; yearly: boolean; plan: { id: string; name: string; price: number; days: number } | null };
 
 export const getWebsiteOffer = cache(async () => {

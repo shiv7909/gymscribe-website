@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useData, usePhotos } from "@/components/app-data";
 import { FilterTabs } from "@/components/filter-tabs";
 import { Waiting } from "@/components/loading";
-import { MemberLink } from "@/components/member-link";
+import { MemberLink, MemberTableRow } from "@/components/member-link";
 import { MemberSearch } from "@/components/member-search";
 import { Avatar, Badge, ButtonLink, daysTone, EmptyState, PageHeader, statusTone } from "@/components/ui";
 import { daysLeftLabel, formatDate, formatMoney, plural, statusLabel } from "@/lib/format";
@@ -99,11 +99,11 @@ export function MembersView() {
             </thead>
             <tbody className="divide-y divide-line">
               {members.map((m) => (
-                <tr key={m.member_id} className="relative transition-colors hover:bg-raised">
+                <MemberTableRow key={m.member_id} id={m.member_id} className="cursor-pointer transition-colors hover:bg-raised">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar name={m.name} src={photos.get(m.profile_url ?? "")} />
-                      <MemberLink id={m.member_id} className="font-bold break-words text-ink after:absolute after:inset-0">{m.name}</MemberLink>
+                      <MemberLink id={m.member_id} className="font-bold break-words text-ink">{m.name}</MemberLink>
                     </div>
                   </td>
                   <td className="num px-4 py-3 max-lg:hidden">{m.phone}</td>
@@ -113,7 +113,7 @@ export function MembersView() {
                   <td className="px-4 py-3">
                     <Badge tone={rowTone(m.membership_status, m.days_remaining)}>{rowLabel(m.membership_status, m.days_remaining)}</Badge>
                   </td>
-                </tr>
+                </MemberTableRow>
               ))}
             </tbody>
           </table>

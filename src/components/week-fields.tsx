@@ -56,8 +56,11 @@ const MOST = 20;
 function Moves({ day, moves, onChange }: { day: string; moves: Move[]; onChange: (moves: Move[]) => void }) {
   const list = useRef<HTMLUListElement>(null);
   const edit = (index: number, change: Partial<Move>) => onChange(moves.map((move, i) => (i === index ? { ...move, ...change } : move)));
-  const focus = (index: number, field: "name" | "amount") =>
-    setTimeout(() => list.current?.querySelector<HTMLInputElement>(`[data-at="${index}-${field}"]`)?.focus());
+  function focus(index: number, field: "name" | "amount") {
+    const box = () => list.current?.querySelector<HTMLInputElement>(`[data-at="${index}-${field}"]`);
+    if (box()) box()!.focus(); // at once, so fast typing never lands in the box before
+    else setTimeout(() => box()?.focus()); // a new row isn't on the page yet
+  }
   function add() {
     if (moves.length >= MOST) return;
     onChange([...moves, { name: "", amount: "" }]);

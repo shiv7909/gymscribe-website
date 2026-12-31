@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { NumberInput } from "@/components/number-input";
 import { ShallowLink } from "@/components/shallow-link";
 import { initial } from "@/lib/format";
 
@@ -203,9 +204,10 @@ function FieldShell({ label, hint, optional, id, children }: FieldProps & { id: 
 
 export function Field({ label, hint, optional, ...props }: FieldProps & ComponentProps<"input"> & { name: string }) {
   const id = props.id ?? props.name;
+  const Input = props.type === "number" ? NumberInput : "input";
   return (
     <FieldShell {...{ label, hint, optional, id }}>
-      <input
+      <Input
         {...props}
         id={id}
         required={!optional}

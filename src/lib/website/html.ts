@@ -25,8 +25,8 @@ export type Site = Omit<Content, "photos" | "logo"> & {
   template: Template;
   color: number;
   gym: string;
-  /** "sample" has the strip for trying a name; "preview" is an owner looking before paying; "live" is the real one. */
-  mode: "sample" | "preview" | "live";
+  /** "sample" has the strip for trying a name; "preview" is an owner looking before paying; "embed" is that, small and still, inside the maker; "live" is the real one. */
+  mode: "sample" | "preview" | "embed" | "live";
   url?: string;
   /** What the website costs, while this owner hasn't bought it yet. */
   price?: string;
@@ -46,15 +46,10 @@ export const directions = (s: Site) => s.map || (s.address ? `https://www.google
 
 /** The font of the headings, fetched early, and the colour of the phone's own bar (empty: the gym's colour). */
 const LOOK: Record<Template, [font: string, bar: string]> = {
-  iron: ["archivo.woff2", "#17191c"], titan: ["engraved.woff", "#d5d9d6"],
+  iron: ["archivo.woff2", "#17191c"], titan: ["engraved.woff", "#e6e9e6"],
   steel: ["league-gothic.woff2", "#11151b"], plate: ["archivo.woff2", "#1b1a19"], bell: ["kanit.woff2", "#131415"],
-  pulse: ["/assets/fonts/lexend.woff2", "#e9eef6"], rope: ["/assets/fonts/lexend.woff2", "#bfe6d3"], bloom: ["fraunces.woff2", "#3b1545"],
+  pulse: ["/assets/fonts/lexend.woff2", "#f3f6fb"], rope: ["/assets/fonts/lexend.woff2", "#d8f0e4"], bloom: ["fraunces.woff2", "#fff7f5"],
 };
-/** Dark rooms like Iron's, made from parts.css and night.css. */
-const NIGHT: Template[] = ["steel", "plate", "bell"];
-/** Three templates have all their css in one file. The others share parts.css. */
-const WHOLE: Template[] = ["iron", "pulse", "bloom"];
-
 export function page(s: Site, body: Html): string {
   const live = s.mode === "live";
   const title = live ? [s.gym, s.city].filter(Boolean).join(", ") : s.mode === "sample" ? `${s.gym}: sample gym website` : `${s.gym}: how your website will look`;
@@ -66,6 +61,8 @@ export function page(s: Site, body: Html): string {
     address: s.address && { "@type": "PostalAddress", streetAddress: s.address, addressLocality: s.city || undefined, addressCountry: "IN" },
     image: s.photos[0]?.src,
   }).replace(/</g, "\\u003c");
+  // The maker shows the bar too, because it is a big part of how the website looks on a phone
+  const reach = (live || s.mode === "embed") && s.phone;
   const [, main, on] = COLORS[s.template][s.color];
   const [font, bar] = LOOK[s.template];
   return h`<!DOCTYPE html>
@@ -85,19 +82,17 @@ export function page(s: Site, body: Html): string {
   <meta name="theme-color" content="${bar || main}">
   ${s.logo ? h`<link rel="icon" href="${s.logo}">` : h`<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">`}
   <link rel="preload" href="${font.startsWith("/") ? font : `/build-your-website/fonts/${font}`}" as="font" type="font/${font.split(".").pop()}" crossorigin>
-  <link rel="stylesheet" href="/build-your-website/base.css">${!WHOLE.includes(s.template) && h`
-  <link rel="stylesheet" href="/build-your-website/parts.css">`}
-  <link rel="stylesheet" href="/build-your-website/details.css">${NIGHT.includes(s.template) && h`
-  <link rel="stylesheet" href="/build-your-website/night.css">`}
-  <link rel="stylesheet" href="/build-your-website/${s.template}/${s.template}.css">
-  <script src="/build-your-website/js/${s.template}.js" type="module"></script>
+  <link rel="stylesheet" href="/build-your-website/base.css">
+  <link rel="stylesheet" href="/build-your-website/site.css">
+  <link rel="stylesheet" href="/build-your-website/${s.template}/${s.template}.css">${s.mode !== "embed" && h`
+  <script src="/build-your-website/js/${s.mode !== "sample" && s.photos.length ? "photo" : s.template}.js" type="module"></script>`}
 </head>
-<body class="${s.mode}${live && s.phone && " reachable"}">
+<body class="${s.mode}${reach && " reachable"}"${s.mode === "embed" && " inert"}>
   <a class="skip" href="#main">Skip to the content</a>
 ${body}
-  <footer>${name(s)}<p>${live ? h`Website by <a href="https://gymscribe.in/build-your-website">GymScribe</a>` : s.mode === "sample" ? "Sample website by GymScribe. The gym, people and prices are examples." : "This is how your website will look. Only you can see this page."}</p></footer>${live && s.phone && h`
+  <footer>${name(s)}<p>${live ? h`Website by <a href="https://gymscribe.in/build-your-website">GymScribe</a>` : s.mode === "sample" ? "Sample website by GymScribe. The gym, people and prices are examples." : "This is how your website will look. Only you can see this page."}</p></footer>${reach && h`
   <nav class="reach" aria-label="Contact"><a href="tel:+91${s.phone}">Call</a><a href="https://wa.me/91${s.phone}?text=${encodeURIComponent(`Hi! I saw the ${s.gym} website.`)}" target="_blank" rel="noopener">WhatsApp</a></nav>`}${s.price && h`
-  <nav class="try mine" aria-label="Your website"><a href="/website#details">← Change it</a><a class="buy" href="/website#pay">Get it live, ${s.price}</a></nav>`}
+  <nav class="try mine" aria-label="Your website"><a href="/website#ready">← Change it</a><a class="buy" href="/website#pay">Get it live, ${s.price}</a></nav>`}
 </body>
 </html>
 `.text;
@@ -139,19 +134,6 @@ export const find = (s: Site) => {
           <p>${way && h`<a href="${way}" target="_blank" rel="noopener">Get directions</a> `}${s.phone && h`<a href="${s.mode === "sample" ? "#visit" : `tel:+91${s.phone}`}">${s.phone.slice(0, 5)} ${s.phone.slice(5)}</a> `}${s.instagram && h`<a href="https://www.instagram.com/${s.instagram}/" target="_blank" rel="noopener">Instagram</a> `}${s.youtube && h`<a href="${s.youtube}" target="_blank" rel="noopener">YouTube</a>`}</p>
         </div>`;
 };
-
-/** The designed arrangement needs `size` photos. With fewer, or for the ones after it, a plain even grid. */
-export function photos(s: Site, layout: string, size: number) {
-  const img = (p: Photo) => h`
-          <img data-in src="${p.src}" width="1200" height="900" loading="lazy" alt="${p.alt}">`;
-  const first = s.photos.length >= size ? s.photos.slice(0, size) : [];
-  const rest = s.photos.slice(first.length);
-  return h`${first.length > 0 && h`
-        <div class="${layout}">${first.map(img)}
-        </div>`}${rest.length > 0 && h`
-        <div class="more n${Math.min(rest.length, 4)}">${rest.map(img)}
-        </div>`}`;
-}
 
 /** "6 am HIIT, 7 pm Zumba" as a list of times and classes. */
 export const week = (s: Site) =>

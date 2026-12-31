@@ -1,15 +1,8 @@
 import { formatDate, formatMoney, todayInIndia } from "@/lib/format";
 import { site as gymscribe } from "@/lib/site";
-import { bell } from "./bell";
-import { bloom } from "./bloom";
 import { cleanContent, isColor, isTemplate, tenDigits } from "./content";
 import type { Site, SitePlan } from "./html";
-import { iron } from "./iron";
-import { plate } from "./plate";
-import { pulse } from "./pulse";
-import { rope } from "./rope";
-import { steel } from "./steel";
-import { titan } from "./titan";
+import { gymPage } from "./layout";
 
 /** What get_gym_website gives for a website that is on. */
 export type WebsiteRow = {
@@ -18,8 +11,7 @@ export type WebsiteRow = {
   plans: { plan_name: string; duration_months: number; price: number; description: string | null }[];
 };
 
-const templates = { iron, steel, plate, bell, titan, pulse, rope, bloom };
-export const render = (s: Site) => templates[s.template](s);
+export const render = gymPage;
 
 /**
  * Set NEXT_PUBLIC_GYM_SITES_HOST to gymscribe.in once *.gymscribe.in reaches this website. Until then every
@@ -31,6 +23,10 @@ export const siteUrl = (slug: string) => (host ? `${new URL(gymscribe.url).proto
 /** The two halves around the name, for the address box: "" and ".gymscribe.in", or "gymscribe.in/site/" and "". */
 export const addressParts = host ? (["", `.${host}`] as const) : ([sitesHost, ""] as const);
 export const shownUrl = (slug: string) => addressParts.join(slug);
+
+/** The gym's plans, shortest first, with only what a visitor may see. */
+export const websitePlans = (plans: WebsiteRow["plans"]): WebsiteRow["plans"] =>
+  plans.map(({ plan_name, duration_months, price, description }) => ({ plan_name, duration_months, price, description })).sort((a, b) => a.duration_months - b.duration_months || a.price - b.price);
 
 export function sitePlans(plans: WebsiteRow["plans"]): SitePlan[] {
   const monthly = (p: WebsiteRow["plans"][number]) => p.price / Math.max(1, p.duration_months);
@@ -47,7 +43,7 @@ export function sitePlans(plans: WebsiteRow["plans"]): SitePlan[] {
 }
 
 /** Builds a gym's page from its own data only. Nothing from the samples is ever filled in. */
-export function gymSite(row: WebsiteRow, supabaseUrl: string, mode: "live" | "preview"): Site {
+export function gymSite(row: WebsiteRow, supabaseUrl: string, mode: "live" | "preview" | "embed"): Site {
   const content = cleanContent(row.content);
   const file = (name: string) => `${supabaseUrl}/storage/v1/object/public/gym_websites/${row.folder}/${name}`;
   const withPhoto = <T extends { photo: string }>(p: T) => ({ ...p, photo: p.photo && file(p.photo) });

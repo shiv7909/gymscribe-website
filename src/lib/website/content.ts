@@ -3,26 +3,24 @@
 export const TEMPLATES = ["iron", "steel", "plate", "bell", "titan", "pulse", "rope", "bloom"] as const;
 export type Template = (typeof TEMPLATES)[number];
 
-/** The templates by the kind of gym they suit, each with what moves in it. */
-export const KINDS: { kind: string; templates: [template: Template, name: string, detail: string][] }[] = [
-  { kind: "Bodybuilding and strength", templates: [
-    ["iron", "Iron", "A heavy barbell. A longer plan adds more plates."],
-    ["steel", "Steel", "Black dumbbells. A longer plan makes them heavier."],
-    ["plate", "Plate", "Weight plates with your gym’s name on them."],
-    ["bell", "Bell", "Heavy kettlebells on a dark floor."],
-    ["titan", "Titan", "Big marble weights with gold lines."],
+/** The templates by the kind of gym they suit, each with its picture. The first of each kind is the one we pick for an owner. */
+export const KINDS: { kind: string; name: string; feel: string; templates: [template: Template, name: string, detail: string][] }[] = [
+  { kind: "Bodybuilding and strength", name: "Bodybuilding gym", feel: "Dark and heavy", templates: [
+    ["iron", "Iron", "Dark, with a heavy barbell."],
+    ["plate", "Plate", "Dark, with weight plates that carry your gym’s name."],
+    ["bell", "Bell", "Dark, with heavy kettlebells."],
+    ["titan", "Titan", "Light stone, with marble weights and gold lines."],
   ] },
-  { kind: "Fitness gyms", templates: [
-    ["pulse", "Pulse", "Bright kettlebells that move when you touch them."],
-    ["rope", "Rope", "Battle ropes that shake when you touch them."],
+  { kind: "Fitness gyms", name: "Fitness gym", feel: "Weights, machines and all kinds of members", templates: [
+    ["steel", "Steel", "Dark and cool, with black dumbbells."],
+    ["pulse", "Pulse", "White, with bright weights that move when you touch them."],
+    ["rope", "Rope", "Green, with battle ropes that shake when you touch them."],
   ] },
-  { kind: "Women’s gyms", templates: [
-    ["bloom", "Bloom", "A soft pink page with a flower that opens."],
+  { kind: "Women’s gyms", name: "Women’s gym", feel: "Light and soft", templates: [
+    ["bloom", "Bloom", "Soft pink, with a flower."],
   ] },
 ];
-
-/** These have their own big line at the top. The others show the gym's name there. */
-export const HEADLINE: Template[] = ["pulse", "rope", "bloom"];
+export const kindOf = (template: Template) => KINDS.find((k) => k.templates.some(([t]) => t === template))!;
 
 /** Name, colour, and the text colour that can be read on it. */
 export const COLORS: Record<Template, [name: string, main: string, on: string][]> = {

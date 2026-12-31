@@ -2,7 +2,7 @@
 // messages carry no login, so this function checks every caller itself.
 //
 //   Signed-in owner  { action: "order", plan_id }     -> starts a payment for a GymScribe plan
-//   Signed-in owner  { action: "order", product: "website" } -> the gym's website, for 12-month members
+//   Signed-in owner  { action: "order", product: "website" } -> the gym's website, for gyms on a paid plan
 //   Signed-in owner  { action: "order", product: "both" } -> 12 months of GymScribe and the website together
 //   Signed-in owner  { action: "confirm", order_id }  -> asks Razorpay whether it was paid
 //   Razorpay         webhook, proven by its signature -> same result if the browser was closed

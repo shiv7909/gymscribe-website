@@ -33,10 +33,17 @@ for (const sample of SAMPLES)
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`/build-your-website/${sample}?gym=Sri%20Venkateshwara%20Fitness%20Zone`);
       await expect(page.locator("#scene")).toHaveClass("on");
-      await expect(page.locator(".top .name")).toHaveText("Sri Venkateshwara Fitness Zo".slice(0, 28));
+      const name = page.getByRole("heading", { level: 1 });
+      await expect(name).toHaveText("Sri Venkateshwara Fitness Zo");
+      // The picture is first and no words are on it. The one main button can be seen at once, and prices come straight after.
+      const [picture, words] = [(await page.locator(".pic").boundingBox())!, (await page.locator(".hello").boundingBox())!];
+      if (width < 800) expect(words.y).toBeGreaterThanOrEqual(picture.y + picture.height);
+      else expect(words.x + words.width).toBeLessThanOrEqual(picture.x);
+      await expect(page.locator(".hello .btn")).toHaveCount(1);
+      expect(await page.locator(".hero + section").getAttribute("id")).toBe("plans");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.getByLabel("Your gym’s name").fill("Om Gym");
-      await expect(page.locator(".top .name")).toHaveText("Om Gym");
+      await expect(name).toHaveText("Om Gym");
       await expect(page.getByLabel("Your gym’s name")).toHaveCSS("color", "rgb(243, 246, 249)");
       await expect(page.getByRole("link", { name: "Get this" })).toHaveAttribute("href", `/website?template=${sample}&color=0&gym=Om+Gym`);
       const before = await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"));
@@ -49,31 +56,24 @@ for (const sample of SAMPLES)
       expect(errors).toEqual([]);
     });
 
-test("a longer plan can be chosen on the barbell page", async ({ page }) => {
+test("tapping a price puts that plan in the message", async ({ page }) => {
   await page.goto("/build-your-website/iron");
-  await page.getByRole("button", { name: /12 months/ }).click();
-  await expect(page.getByRole("link", { name: "Join for 12 months" })).toBeVisible();
-});
-
-test("the ropes shake while the button is held", async ({ page }) => {
-  await page.goto("/build-your-website/rope");
   await expect(page.locator("#scene")).toHaveClass("on");
-  await page.locator("#shake").hover();
-  await page.mouse.down();
-  await expect(page.locator("#shake")).toHaveClass(/held/);
-  await page.mouse.up();
-  await expect(page.locator("#shake")).not.toHaveClass(/held/);
+  await page.getByRole("link", { name: /12 months/ }).click();
+  await expect(page.getByText("You chose 12 months.")).toBeInViewport();
+  await expect(page.locator("#trial output")).toContainText("I’m looking at the 12 months plan.");
 });
 
-for (const sample of ["steel", "plate", "bell", "titan", "rope"])
-  test(`${sample} changes with the plan`, async ({ page }) => {
-    await page.goto(`/build-your-website/${sample}`);
-    const last = page.locator("#plan button").last();
-    await last.click();
-    await expect(last).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#plan [aria-pressed=true]")).toHaveCount(1);
-    await expect(page.getByRole("link", { name: `Join for ${await last.locator("b").textContent()}` })).toBeVisible();
-  });
+test("the ropes shake while the picture is pressed", async ({ page }) => {
+  await page.goto("/build-your-website/rope");
+  const picture = page.locator("#scene");
+  await expect(picture).toHaveClass("on");
+  await picture.hover();
+  await page.mouse.down();
+  await expect(picture).toHaveClass(/held/);
+  await page.mouse.up();
+  await expect(picture).not.toHaveClass(/held/);
+});
 
 test("visitors see the rating, whether the gym is open, and answers", async ({ page }) => {
   test.slow(); // eight 3D pages, drawn without a graphics card
@@ -81,8 +81,7 @@ test("visitors see the rating, whether the gym is open, and answers", async ({ p
     await page.goto(`/build-your-website/${sample}`);
     await expect(page.locator(".quick")).toContainText(/on Google, \d+ ratings/);
     await expect(page.locator(".quick [data-hours]")).toHaveText(/^(Open|Closed)/);
-    await expect(page.locator(".first li").first()).toBeVisible();
-    const question = page.locator(".questions details").first();
+    const question = page.locator(".questions details:not(.first, .rules)").first();
     await question.locator("summary").click();
     await expect(question.locator("p")).toBeVisible();
   }
@@ -95,6 +94,19 @@ test("the samples stay readable without 3D and with less motion", async ({ page 
     await page.goto(`/build-your-website/${sample}`);
     await expect(page.locator("html")).toHaveClass(/no3d/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator("[data-in]").first()).toHaveCSS("opacity", "1");
+    await expect.poll(() => page.locator(".pic img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
   }
+});
+
+test("the page works before the big 3D file has arrived", async ({ page }) => {
+  await page.route("**/build-your-website/js/shared-*.js", async (route) => {
+    const file = await route.fetch(), body = await file.body();
+    if (body.length < 100_000) await route.fulfill({ response: file, body }); // the big one never comes
+  });
+  await page.goto("/build-your-website/iron?gym=Om%20Gym", { waitUntil: "commit" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Om Gym");
+  await expect(page.locator(".quick [data-hours]")).toHaveText(/^(Open|Closed)/);
+  await page.getByRole("link", { name: /12 months/ }).click();
+  await expect(page.getByText("You chose 12 months.")).toBeVisible();
+  await expect(page.locator("#scene")).not.toHaveClass("on");
 });

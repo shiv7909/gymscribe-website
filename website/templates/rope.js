@@ -10,7 +10,7 @@ export function ropeScene(canvas, { color = "#f2601f", gl: options } = {}) {
   const ground = new Mesh(new PlaneGeometry(120, 70), new MeshStandardMaterial({ color: 0x74cba6, roughness: 0.85 })), wall = new Mesh(new PlaneGeometry(120, 40), new MeshStandardMaterial({ color: 0x9adfc0, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = wall.receiveShadow = true; wall.position.set(0, 20, -17.5); scene.add(ground, wall);
   const dark = gloss(0x17342b), main = gloss(color), put = (o, x, y, z, turn = 0) => { o.position.set(x, y, z); o.rotation.y = turn; o.traverse((m) => (m.castShadow = true)); scene.add(o); return o; };
   put(new Mesh(new CylinderGeometry(0.34, 0.34, 3.4, 32), dark), 0, 1.7, -14.6); put(new Mesh(new CylinderGeometry(1.25, 1.35, 0.22, 48), dark), 0, 0.11, -14.6); put(new Mesh(new TorusGeometry(0.42, 0.09, 12, 32), steel()), 0, 0.62, -14.15);
-  put(kettlebell(1.35, main), -6.6, 0, -13, 0.4); put(kettlebell(0.95, dark), -4.2, 0, -12.4, -0.3); put(ball(gloss(0xffffff, { roughness: 0.35 }), 1.5), 6.6, 1.5, -13.4); const step = put(new Mesh(new BoxGeometry(3.4, 2.4, 2.6), main), 10.6, 1.2, -13.6, -0.3);
+  put(kettlebell(1.35, main), -6.6, 0, -13, 0.4); put(kettlebell(0.95, dark), -4.2, 0, -12.4, -0.3); put(ball(gloss(0xffffff, { roughness: 0.35 }), 1.5), 6.6, 1.5, -13.4); put(new Mesh(new BoxGeometry(3.4, 2.4, 2.6), main), 10.6, 1.2, -13.6, -0.3);
 
   const past = new Float32Array(PAST * 4), hands = new DataTexture(past, PAST, 1, RGBAFormat, FloatType); hands.minFilter = hands.magFilter = LinearFilter;
   const shared = { hands: { value: hands }, part: { value: 0 }, tint: { value: new Color(color) }, narrow: { value: 1 }, fogColor: { value: new Color(WALL) } };
@@ -29,7 +29,7 @@ export function ropeScene(canvas, { color = "#f2601f", gl: options } = {}) {
 #include <colorspace_fragment>
         }` })); mesh.frustumCulled = false; mesh.renderOrder = flat ? 1 : 2; scene.add(mesh); };
   for (const s of [-1, 1]) { rope(s, true); rope(s, false); }
-  const walk = route(camera, [[[-0.6, 3.5, 9.6], [-4.4, 1.75, -5]], [[-3.6, 3, 8.6], [-4.6, 1.7, -4]], [[4, 3.3, 8.6], [2.6, 1.7, -5]], [[-2.4, 5, 11], [-4.8, 1.6, -5]]], [[[0, 4, 11.4], [0, 4.7, -5]], [[0, 4.4, 11], [0, -0.9, -4]], [[0, 4.4, 11], [0, -1.2, -4]], [[0, 6, 13], [0, -2.4, -4]]], { fov: [38, 48], sway: 0.5 });
+  const walk = route(camera, [[[-0.6, 3.5, 9.6], [-0.6, 1.75, -5]], [[-3.6, 3, 8.6], [-4.6, 1.7, -4]], [[4, 3.3, 8.6], [2.6, 1.7, -5]], [[-2.4, 5, 11], [-4.8, 1.6, -5]]], { fov: 38, sway: 0.5 });
   let style = 0, power = 0.5, shake = false, strong = 0, beat = 0, owed = 0, before = [0, 0]; const now = [0, 0, 0, 0];
   const tick = (dt, near, mouse) => {
     const moved = mouse?.on ? Math.min(1, Math.hypot(mouse.x - before[0], mouse.y - before[1]) / dt / 5) : 0; if (mouse) before = [mouse.x, mouse.y];
@@ -38,8 +38,8 @@ export function ropeScene(canvas, { color = "#f2601f", gl: options } = {}) {
   };
   const run = (dt, near, mouse) => { owed += dt * RATE; let any = false; while (owed >= 1) { owed -= 1; tick(1 / RATE, near, any ? null : mouse); any = true; } if (any) hands.needsUpdate = true; };
   return {
-    gl, scene, camera, dress(_, tint) { shared.tint.value.set(tint); main.color.set(tint); }, offer: (i) => (style = i), plan: ({ months }) => (power = 0.4 + 0.75 * Math.min(1, months / 12)), shake: (on) => (shake = on), resize(w, h) { shared.narrow.value = walk.size(w, h) ? 0.72 : 1; step.visible = w / h > 0.95; },
+    gl, scene, camera, dress(_, tint) { shared.tint.value.set(tint); main.color.set(tint); }, offer: (i) => (style = i), plan: ({ months }) => (power = 0.4 + 0.75 * Math.min(1, months / 12)), shake: (on) => (shake = on), resize(w, h) { walk.size(w, h); },
     draw(t, dt, at = 0, mouse) { const near = { goal: smooth(1 - Math.abs(at - 1)), plan: smooth(1 - Math.abs(at - 2)) }; if (dt >= 1) { owed = 0; for (let i = 0; i < PAST; i++) run(1 / RATE + 1e-6, near); } else run(dt, near, mouse); walk.go(at, dt, t, mouse); gl.render(scene, camera); },
   };
 }
-export const start = () => launch(ropeScene, { extra: (world, _, wake) => hold(document.getElementById("shake"), world.shake, wake) });
+export const start = () => launch(ropeScene, { extra: { after: (world, canvas, wake) => hold(canvas, world.shake, wake) } });
