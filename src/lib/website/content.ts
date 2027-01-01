@@ -34,9 +34,7 @@ export const COLORS: Record<Template, [name: string, main: string, on: string][]
   bloom: [["Lotus pink", "#c93274", "#fff"], ["Marigold", "#e07a10", "#1d0f02"], ["Jamun", "#8a3fc4", "#fff"], ["Teal", "#0a7d79", "#fff"]],
 };
 
-export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-/** `photos`: the main photo and 20 more. */
-export const LIMITS = { photos: 21, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3, questions: 8 };
+export const LIMITS = { photos: 20, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3, questions: 8 };
 /** What a gym can tick. Shown on the website in this order, with these words. */
 export const FACILITIES = ["AC", "Parking", "Changing room", "Lockers", "Shower", "Steam bath", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Supplement shop", "Power backup", "CCTV", "Music", "Wi-Fi"];
 /** How a member can pay. */
@@ -77,7 +75,6 @@ export type Content = {
   /** What the gym sells, like supplements. */
   store: string;
   /** Monday to Sunday, each like "6 am HIIT, 7 pm Zumba". */
-  week: string[];
   reviews: Pair[];
   /** From the gym's Google page: "4.8", and how many people rated it. */
   rating: string;
@@ -171,7 +168,6 @@ export function cleanContent(raw: unknown): Content {
     includes: words(from.includes, 300),
     rules: words(from.rules, 800),
     store: words(from.store, 300),
-    week: DAYS.map((_, i) => words(list(from.week)[i], 200)),
     reviews: pairs("reviews", 60, 300),
     rating: /^[1-5]([.]\d)?$/.test(words(from.rating, 3)) && Number(from.rating) <= 5 ? words(from.rating, 3) : "",
     rated_by: words(from.rated_by, 9).replace(/\D/g, "").replace(/^0+/, ""),

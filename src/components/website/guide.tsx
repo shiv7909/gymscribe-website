@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, ImagePlus } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button, Card, Field, FormError, TextArea } from "@/components/ui";
@@ -8,7 +8,7 @@ import { Logo as Mark } from "@/components/logo";
 import { GymName } from "@/components/website/gym-name";
 import { LiveWebsite, type Known } from "@/components/website/live";
 import { ColorPicker, LookPicker, type Look } from "@/components/website/look";
-import { Gallery, LogoPicker, photoCount, PhotoSlot } from "@/components/website/photos";
+import { Gallery, LogoPicker, photoCount } from "@/components/website/photos";
 import { QUESTIONS, type Question, type Step } from "@/components/website/steps";
 import { renameGym } from "@/lib/actions/gym";
 import { plural } from "@/lib/format";
@@ -25,8 +25,7 @@ const TITLES: Record<Question, [title: string, about: string]> = {
   kind: ["What kind of gym is it?", "We pick a look that suits it. You can change it any day."],
   hours: ["When are you open?", "Tap the closest one, or type your own."],
   place: ["Where is your gym?", "People get a map and directions from this."],
-  main: ["Choose your main photo", "It is the first thing people see, so use your best one. The gym floor looks good here."],
-  shots: ["Now add more gym photos", "Up to 20. You can choose many together: machines, weights, the front of the gym."],
+  shots: ["Add photos of your gym", "Up to 20. You can choose many together: machines, weights, the front of the gym."],
   has: ["What does your gym have?", "Tap everything you have."],
   trial: ["Can new people try one day free?", "Many people join after one free day."],
   contact: ["How can people contact you?", "Choose one or more. You can change it any day."],
@@ -85,8 +84,13 @@ const Hours = ({ content, set }: Props) => (
     <div>
       <h3 className="mb-2.5 text-sm">Sunday</h3>
       <div className={two} role="group" aria-label="Sunday">
-        {[...(content.hours.trim() ? [["Same as other days", content.hours.trim().slice(0, 60)]] : []), ["6 am to 12 pm", "6 am to 12 pm"], ["Closed", "Closed"]].map(([label, value]) => <Answer key={label} on={content.sunday === value} onClick={() => set({ sunday: value })}>{label}</Answer>)}
+        {[...(content.hours.trim() ? [["Same as other days", content.hours.trim().slice(0, 60)]] : []), ["Morning only", "6 am to 12 pm"], ["Evening only", "4 pm to 9 pm"], ["Closed", "Closed"]].map(([label, value]) => (
+          <Answer key={label} on={content.sunday === value} onClick={() => set({ sunday: value })}>
+            <span><span className="block">{label}</span>{/only$/.test(label) && <span className="block font-normal text-muted">{value}</span>}</span>
+          </Answer>
+        ))}
       </div>
+      <div className="mt-4"><Field label="Or type your own Sunday time" name="own-sunday" optional maxLength={60} placeholder="7 am to 11 am" value={content.sunday} onChange={(e) => set({ sunday: e.target.value })} /></div>
     </div>
     {content.who !== "women" && <Field label="Is there a ladies only time?" name="own-ladies" optional maxLength={60} placeholder="11 am to 3 pm" value={content.ladies} onChange={(e) => set({ ladies: e.target.value })} />}
   </div>
@@ -99,14 +103,6 @@ const Where = ({ content, set }: Props) => (
     <TextArea label="Address" name="own-address" optional maxLength={200} rows={2} placeholder="2nd floor, Metro Plaza, Kondapur main road" value={content.address} onChange={(e) => set({ address: e.target.value })} />
     <Field label="City" name="own-city" optional maxLength={40} value={content.city} onChange={(e) => set({ city: e.target.value })} />
     <Field label="What is near it?" name="own-landmark" optional maxLength={200} placeholder="Opposite SBI bank" value={content.landmark} onChange={(e) => set({ landmark: e.target.value })} />
-  </div>
-);
-
-const Main = ({ gymId, content, setPhotos }: Props) => (
-  <div className="max-w-md">
-    <PhotoSlot gymId={gymId} photo={content.photos[0] ?? ""} what="Main photo" onChange={(name) => setPhotos((now) => [...(name ? [name] : []), ...now.slice(1)])}>
-      <ImagePlus size={24} aria-hidden="true" />Tap to add your main photo
-    </PhotoSlot>
   </div>
 );
 
@@ -170,19 +166,18 @@ const Contact = ({ content, set }: Props) => (
 
 /** What the owner answered, said back to them in a few words. */
 function answered(step: Question, { look, content: c }: Props, name: string) {
-  const more = c.photos.length - 1;
   return {
     name, logo: c.logo ? "Logo added" : "No logo", kind: `${kindOf(look.template).name}, ${look.template[0].toUpperCase()}${look.template.slice(1)} look`,
     hours: c.hours.trim() || "I’ll add timings later", place: [c.address.trim().split("\n")[0], c.city.trim()].filter(Boolean).join(", ") || "I’ll add the address later",
-    main: c.photos.length ? "Main photo added" : "I’ll add photos later", shots: more > 0 ? plural(more, "more photo") : "No more photos for now",
+    shots: c.photos.length ? plural(c.photos.length, "gym photo") : "I’ll add photos later",
     has: c.has.length ? c.has.slice(0, 3).join(", ") + (c.has.length > 3 ? ` and ${c.has.length - 3} more` : "") : "I’ll add facilities later",
     trial: c.trial ? "Yes, one free day" : "No free trial", contact: c.contact.map((way) => WAYS[way][0]).join(", "),
   }[step];
 }
 
-const PARTS = { logo: Logo, kind: Kind, hours: Hours, place: Where, main: Main, shots: Shots, has: Has, trial: Trial, contact: Contact };
+const PARTS = { logo: Logo, kind: Kind, hours: Hours, place: Where, shots: Shots, has: Has, trial: Trial, contact: Contact };
 /** The part of the small website that each question is about. */
-const SHOWS: Partial<Record<Question, string>> = { hours: "visit", place: "visit", shots: "photos", has: "gym", contact: "visit" };
+const SHOWS: Partial<Record<Question, string>> = { hours: "find", place: "find", shots: "photos", has: "gym", contact: "visit" };
 
 /** One easy question at a time, with the website changing beside it. */
 export function Guide(props: Props) {
@@ -205,7 +200,7 @@ export function Guide(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
   // Someone using a screen reader or the keyboard is taken to the new question
   useEffect(() => { if (first.current) first.current = false; else heading.current?.focus({ preventScroll: true }); }, [step]);
-  const empty = (step === "hours" && !content.hours.trim()) || (step === "logo" && !content.logo) || (step === "place" && !content.address.trim()) || (step === "main" && !content.photos.length) || (step === "shots" && content.photos.length < 2) || (step === "has" && !content.has.length);
+  const empty = (step === "hours" && !content.hours.trim()) || (step === "logo" && !content.logo) || (step === "place" && !content.address.trim()) || (step === "shots" && !content.photos.length) || (step === "has" && !content.has.length);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">

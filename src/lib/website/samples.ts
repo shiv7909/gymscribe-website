@@ -91,7 +91,6 @@ export const samples: Record<Template, Site> = {
       ],
       has: ["AC", "Parking", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Music", "Wi-Fi"],
       joining: "No joining fee", training: "From ₹6,000 a month",
-      week: ["7 am HIIT, 7 pm Zumba", "7 am Yoga, 7 pm Boxing", "7 am HIIT, 7 pm Zumba", "7 am Yoga, 7 pm Boxing", "7 am HIIT, 7 pm Zumba", "8 am Yoga", ""],
       reviews: [
         { text: "I was scared of gyms. Here the trainers are friendly and nobody laughs at you.", title: "Aishwarya, 8 months" },
         { text: "I lost 11 kg. Now I can climb the office stairs without knee pain.", title: "Nikhil, 1 year" },
@@ -123,7 +122,6 @@ export const samples: Record<Template, Site> = {
       has: ["AC", "Parking", "Changing room", "Lockers", "Cardio machines", "Free weights", "Women trainer", "Drinking water", "Music"],
       machines: "Battle ropes\nRowing machines\nKettlebells up to 32 kg\nPunching bags",
       joining: "₹300, only once",
-      week: ["6 am Ropes, 7 pm Strength", "6 am Stretching, 7 pm Ropes", "6 am Strength, 7 pm Zumba", "6 am Stretching, 7 pm Ropes", "6 am Ropes, 7 pm Strength", "8 am Full body", ""],
       reviews: [
         { text: "The trainer called me when I missed two days. That is why I never stopped.", title: "Megha, 7 months" },
         { text: "Hard workout, but fun. I have much more energy at work now.", title: "Rohit, 1 year" },
@@ -155,7 +153,6 @@ export const samples: Record<Template, Site> = {
       ],
       has: ["AC", "Parking", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "CCTV"],
       joining: "No joining fee", training: "From ₹5,000 a month",
-      week: ["6:30 am Yoga, 6 pm Strength", "7 am Zumba, 6 pm Yoga", "6:30 am Yoga, 6 pm Strength", "7 am Zumba, 6 pm Yoga", "6:30 am Yoga, 6 pm Strength", "7 am Zumba", ""],
       reviews: [
         { text: "My back pain is gone, and I have one hour a day for myself.", title: "Swathi, member for 2 years" },
         { text: "I am 58 and I can lift 30 kg now. My family is so proud.", title: "Padma, member for 1 year" },
@@ -249,7 +246,6 @@ export const samples: Record<Template, Site> = {
       has: ["AC", "Parking", "Changing room", "Lockers", "Shower", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Music"],
       machines: "Kettlebells from 4 kg to 48 kg\n3 squat racks\n8 treadmills and 4 rowing machines\nDumbbells up to 40 kg",
       joining: "₹400, only once", training: "From ₹5,500 a month", includes: "All batches, Weights, Cardio",
-      week: ["6 am Kettlebell, 7 pm HIIT", "6 am Strength, 7 pm Kettlebell", "6 am Kettlebell, 7 pm HIIT", "6 am Strength, 7 pm Kettlebell", "6 am Kettlebell, 7 pm Strength", "7 am Full body", ""],
       first_day: "Wear something you can move in.\nLearn how to lift a kettlebell safely.\nJoin a batch at your own speed.\nTalk to the trainer about your plan.",
       questions: [{ title: "I have never used a kettlebell. Is that okay?", text: "Yes. You start with a light one, and a trainer shows you every step." }, { title: "Can I come at a different time?", text: "Yes. Join any batch that has a free place." }],
       reviews: [

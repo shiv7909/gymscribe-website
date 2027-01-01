@@ -21,13 +21,10 @@ async function shrink(file: File, type: "image/jpeg" | "image/png", side = type 
   }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("This photo can't be saved. Try another one."))),
-      type,
-      quality,
-    ),
-  );
+  // Not toBlob(): Chrome leaves that until the page is quiet, which took 7 seconds for each photo while the website beside it was changing
+  const [, data] = canvas.toDataURL(type, quality).split(",");
+  if (!data) throw new Error("This photo can't be saved. Try another one.");
+  return new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))], { type });
 }
 
 /** Uploads into the gym's own folder and returns the link stored in the database. */
@@ -45,9 +42,13 @@ export const uploadMemberPhoto = async (gymId: string, file: File) =>
 export const uploadBranding = async (gymId: string, kind: "logo" | "signature", file: File) =>
   upload("gym_branding", `${gymId}/${kind}_${Date.now()}.png`, await shrink(file, "image/png"));
 
+/** The time, but never the same twice: photos are sent a few at once, and two with one name would be one photo. */
+let last = 0;
+const stamp = () => (last = Math.max(Date.now(), last + 1));
+
 /** For the gym's website: about 150 KB each. Gives back only the file's name, which is what the website stores. */
 export async function uploadWebsitePhoto(gymId: string, file: File, kind: "photo" | "logo") {
-  const name = `${kind}_${Date.now()}.${kind === "logo" ? "png" : "jpg"}`;
+  const name = `${kind}_${stamp()}.${kind === "logo" ? "png" : "jpg"}`;
   await upload("gym_websites", `${gymId}/${name}`, kind === "logo" ? await shrink(file, "image/png", 320) : await shrink(file, "image/jpeg", 1280, 0.75));
   return name;
 }

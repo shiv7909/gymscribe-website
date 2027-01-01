@@ -34,7 +34,13 @@ export function LiveWebsite({ gymId, known, look, content, show = "main" }: {
       if (now.getAttribute("href") !== then.getAttribute("href")) now.setAttribute("href", then.getAttribute("href")!);
       page.documentElement.style.cssText = next.documentElement.style.cssText;
       page.body.className = next.body.className;
-      page.body.innerHTML = next.body.innerHTML;
+      // Pictures already on the page are kept, or 20 photos would all load again after every change
+      const loaded = new Map([...page.images].map((img) => [img.outerHTML, img]));
+      for (const img of next.images) {
+        const same = loaded.get(img.outerHTML);
+        if (same) { loaded.delete(img.outerHTML); img.replaceWith(same); }
+      }
+      page.body.replaceChildren(...next.body.childNodes);
       // Once for each question, or when its part first appears. The owner's own scrolling is left alone.
       const part = page.getElementById(show);
       if (!part) shown.current = "";

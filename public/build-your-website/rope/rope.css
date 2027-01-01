@@ -1,3 +1,3 @@
 /* Rope: a mint room, heavy round letters and thick shapes. */
-:root { --bg: #d8f0e4; --box: #f7fcf9; --ink: #12302a; --soft: #2f5147; --line: #a0cfb9; --field: #fff; --field-line: #4c7567; --round: 1.25rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 700; --wide: .66; --tight: -.045em; --tick: var(--ink); color-scheme: light; }
+:root { --come: bounce; --bg: #d8f0e4; --box: #f7fcf9; --ink: #12302a; --soft: #2f5147; --line: #a0cfb9; --field: #fff; --field-line: #4c7567; --round: 1.25rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 700; --wide: .66; --tight: -.045em; --tick: var(--ink); color-scheme: light; }
 .btn { border-radius: 99rem; }

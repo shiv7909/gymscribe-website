@@ -14,7 +14,7 @@ import { LogoPicker, ManyPhotos, marked, OnePhoto, PhotoMap, PhotoPicker } from 
 import { EDIT, isEdit, isQuestion, Part, QUESTIONS, Tabs, useStep, type Step } from "@/components/website/steps";
 import { WhyWebsite } from "@/components/website/why";
 import { saveDraft, updateWebsite } from "@/lib/actions/website";
-import { DAYS, FACILITIES, LIMITS, PAY, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
+import { FACILITIES, LIMITS, PAY, WHO, type Content, type Pair, type Person, type Template } from "@/lib/website/content";
 
 const never = () => () => {};
 type Fallback = { address: string; city: string; phone: string };
@@ -104,7 +104,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallb
 
   /** Someone who comes back goes on from the first question they left empty. */
   function begin() {
-    const empty = { name: false, logo: false, kind: false, hours: !content.hours, place: false, main: !content.photos.length, shots: false, has: !content.has.length, trial: false, contact: false };
+    const empty = { name: false, logo: false, kind: false, hours: !content.hours, place: false, shots: !content.photos.length, has: !content.has.length, trial: false, contact: false };
     setStep(why?.begun ? (QUESTIONS.find((q) => empty[q]) ?? "ready") : QUESTIONS[0]);
   }
 
@@ -283,14 +283,6 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallb
         </Part>
         <Part id="part-offers" title="What you offer" about="Muscle building, weight loss, personal training" added={content.offers.length > 0}>
           <Pairs label="Service" items={content.offers} max={LIMITS.offers} onChange={change("offers")} first={["Name", 40, "Weight loss"]} second={["Short description", 240, "Cardio, weights and a diet plan with normal home food."]} long />
-        </Part>
-        <Part title="Classes" about="Yoga, Zumba and others, with their times" added={content.week.some(Boolean)}>
-          <p className="mb-4 text-sm text-muted">No classes in your gym? Leave this empty. If you have them, write the time and the class, with a comma between them: 6 am Yoga, 7 pm Zumba</p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {DAYS.map((day, i) => (
-              <Field key={day} label={day} name={`week-${i}`} optional maxLength={200} value={content.week[i]} onChange={(e) => set({ week: content.week.map((old, n) => (n === i ? e.target.value : old)) })} />
-            ))}
-          </div>
         </Part>
         <Part title="First day" about="What a new member should bring and expect" added={!!content.first_day}>
           <TextArea label="What happens on the first day" {...text("first_day", 500)} rows={4} placeholder={"Wear sports shoes and bring a towel\nMeet the trainer and tell us your goal\nTry the machines with the trainer’s help"} hint="Write each step on a new line. They are numbered for you." />

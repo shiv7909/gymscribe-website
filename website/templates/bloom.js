@@ -1,6 +1,6 @@
 // Bloom: a lotus on still water, with loose petals on the wind.
 import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh, MeshPhysicalMaterial, PerspectiveCamera, PointLight, Scene, ShaderMaterial, SphereGeometry, Vector3 } from "three";
-import { calm, clamp, launch, lens, mix, renderer, smooth, specks, surroundings } from "./kit.js";
+import { clamp, launch, lens, mix, renderer, smooth, specks, surroundings } from "./kit.js";
 
 /** One petal: narrow at the foot, full in the middle, a soft point, cupped like a hand. */
 function petalShape(wide, long, cup) {
@@ -34,13 +34,14 @@ export function bloomScene(canvas, { color = "#e0568f", gl: options } = {}) {
   const small = petalShape(0.42, 0.62, 0.7), loose = Array.from({ length: 13 }, (_, i) => { const mesh = new Mesh(small, skin); scene.add(mesh); return { mesh, i }; });
 
   const views = [[[0, 4.4, 14.5], [0, 2.7, 0]], [[0.4, 6.2, 12.4], [0, -0.75, 0]], [[3.4, 7.4, 12.5], [3.1, 0.9, 0]]];
-  let open = 0; const eye = new Vector3(), look = new Vector3(), a = new Vector3(), lean = { x: 0, y: 0 };
+  let open = 0, shut = false, later = 0; const eye = new Vector3(), look = new Vector3(), a = new Vector3(), lean = { x: 0, y: 0 };
   return {
     gl, scene, camera, dress: (_, c) => tint.value.set(c), settle(n = 0.5) { open = n; },
     resize(w, h, px) { camera.fov = lens(30, w, h); air.material.uniforms.scale.value = px / 900; },
+    finish() { shut = false; open = 0.5; }, tap() { shut = true; clearTimeout(later); later = setTimeout(() => (shut = false), 900); },
     draw(t, dt, at = 0, mouse = { x: 0, y: 0 }) {
-      const ease = 1 - Math.exp(-dt * 2.4), goal = [0.5, 0.75, 1][Math.floor(at)] + (at % 1) * 0.25; if (dt) open = mix(open, goal, ease);
-      for (const { leaf, ring, shut, open: far, i } of petals) { const k = smooth(open * 1.5 - ring * -0.04 - (3 - ring) * 0.13); leaf.rotation.x = mix(shut, far, k) + Math.sin(t * 0.8 + i * 1.7 + ring) * 0.018; leaf.rotation.z = Math.sin(t * 0.6 + i * 2.3) * 0.012; }
+      const ease = 1 - Math.exp(-dt * 2.4), goal = shut ? 0 : [0.5, 0.75, 1][Math.floor(at)] + (at % 1) * 0.25; if (dt) open = mix(open, goal, ease);
+      for (const { leaf, ring, shut: closed, open: far, i } of petals) { const k = smooth(open * 1.5 - ring * -0.04 - (3 - ring) * 0.13); leaf.rotation.x = mix(closed, far, k) + Math.sin(t * 0.8 + i * 1.7 + ring) * 0.018; leaf.rotation.z = Math.sin(t * 0.6 + i * 2.3) * 0.012; }
       flower.rotation.y = t * 0.06 + at * 0.6; flower.position.y = Math.sin(t * 0.9) * 0.05; heart.intensity = 10 + open * 14; water.material.uniforms.time.value = t; air.material.uniforms.time.value = t;
       for (const { mesh, i } of loose) { const life = (t * 0.045 + i * 0.381) % 1, turn = i * 2.4 + t * 0.12; mesh.position.set(Math.sign(Math.cos(i * 2.4)) * (4.6 + (i % 4) * 1.1) + Math.sin(turn) * 0.7, 8.5 * (1 - life) - 0.3, Math.sin(turn * 1.7) * 1.6 - 1); mesh.rotation.set(t * 0.7 + i, t * 0.4 + i * 2, t * 0.5); mesh.scale.setScalar(smooth(life * 8) * smooth((1 - life) * 8)); }
       const i = Math.min(views.length - 2, Math.floor(at)), k = at - i; eye.fromArray(views[i][0]).lerp(a.fromArray(views[i + 1][0]), k); look.fromArray(views[i][1]).lerp(a.fromArray(views[i + 1][1]), k);
@@ -49,4 +50,4 @@ export function bloomScene(canvas, { color = "#e0568f", gl: options } = {}) {
   };
 }
 
-export const start = () => launch(bloomScene, { extra: { before: (world) => calm && world.settle(0.7) } });
+export const start = () => launch(bloomScene, { extra: { calm: (world) => world.settle(0.7) } });

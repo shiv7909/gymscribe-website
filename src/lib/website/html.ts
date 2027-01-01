@@ -1,4 +1,4 @@
-import { COLORS, DAYS, WHO, type Content, type Template } from "./content";
+import { COLORS, WHO, type Content, type Template } from "./content";
 
 /** HTML that is already safe. Everything else put into h`…` is escaped. */
 export class Html {
@@ -87,7 +87,7 @@ export function page(s: Site, body: Html): string {
   <link rel="stylesheet" href="/build-your-website/base.css">
   <link rel="stylesheet" href="/build-your-website/site.css">
   <link rel="stylesheet" href="/build-your-website/${s.template}/${s.template}.css">${s.mode !== "embed" && h`
-  <script src="/build-your-website/js/${s.mode !== "sample" && s.photos.length ? "photo" : s.template}.js" type="module"></script>`}
+  <script src="/build-your-website/js/${s.template}.js" type="module"></script>`}
 </head>
 <body class="${s.mode}${reach && " reachable"}"${s.mode === "embed" && " inert"}>
   <a class="skip" href="#main">Skip to the content</a>
@@ -148,7 +148,7 @@ const timings = (s: Site) => {
 export const find = (s: Site) => {
   const way = directions(s);
   return h`
-        <div class="find">
+        <div class="find" id="find">
           ${s.address && h`<address>${lines(s.address)}${s.city && !s.address.toLowerCase().includes(s.city.toLowerCase()) && h`<br>${s.city}`}</address>`}${s.landmark && h`
           <p class="landmark">${lines(s.landmark)}</p>`}
           ${timings(s)}${s.show_map && s.address && h`
@@ -156,11 +156,3 @@ export const find = (s: Site) => {
           <p>${way && h`<a href="${way}" target="_blank" rel="noopener">Get directions</a> `}${s.phone && s.contact.includes("call") && h`<a href="${s.mode === "sample" ? "#visit" : `tel:+91${s.phone}`}">${s.phone.slice(0, 5)} ${s.phone.slice(5)}</a> `}${s.instagram && h`<a href="https://www.instagram.com/${s.instagram}/" target="_blank" rel="noopener">Instagram</a> `}${s.youtube && h`<a href="${s.youtube}" target="_blank" rel="noopener">YouTube</a>`}</p>
         </div>`;
 };
-
-/** "6 am HIIT, 7 pm Zumba" as a list of times and classes. */
-export const week = (s: Site) =>
-  s.week.map((day, i) => day && h`
-          <li data-day="${i}"><h3>${DAYS[i]}</h3>${day.split(/[,;\n]+/).map((c) => c.trim()).filter(Boolean).map((c) => {
-            const time = /^(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm))\s+(.+)$/i.exec(c);
-            return time ? h`<p><b>${time[1]}</b>${time[2]}</p>` : h`<p>${c}</p>`;
-          })}</li>`);

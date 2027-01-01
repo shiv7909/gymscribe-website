@@ -117,3 +117,33 @@ test("the page works before the big 3D file has arrived", async ({ page }) => {
   await expect(page.getByText("You chose 12 months.")).toBeVisible();
   await expect(page.locator("#scene")).not.toHaveClass("on");
 });
+
+test("each part comes in as it is reached, and nothing is hidden from someone who wants less motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/build-your-website/pulse");
+  const visit = page.locator("#visit form");
+  await expect(visit).toHaveClass(/wait/);
+  await visit.scrollIntoViewIfNeeded();
+  await expect(visit).toHaveClass(/come/);
+  await expect(visit).toHaveCSS("opacity", "1");
+  for (let y = 0; y < 12_000; y += 500) { await page.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y); await page.waitForTimeout(40); }
+  await expect(page.locator(".wait")).toHaveCount(0); // all of it has come in by the end
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator("#scene")).toHaveClass("on");
+  await expect(page.locator(".wait, .come")).toHaveCount(0);
+});
+
+for (const template of ["iron", "plate", "bell", "steel", "titan", "bloom", "pulse", "rope"]) test(`the picture of ${template} opens without a problem and moves when it is tapped`, async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`/build-your-website/${template}`);
+  const picture = page.locator("#scene");
+  await expect(picture).toHaveClass("on");
+  await page.waitForTimeout(3000); // the opening is over, and a slow computer has let the picture rest
+  const before = await picture.screenshot();
+  await picture.click({ delay: 300 });
+  await expect.poll(async () => (await picture.screenshot()).equals(before)).toBe(false);
+  expect(problems).toEqual([]);
+});

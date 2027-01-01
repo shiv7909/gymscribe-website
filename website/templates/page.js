@@ -32,15 +32,18 @@ function dress(change) {
   document.body.append(bar); paint();
 }
 
-/** Today in the week's classes, "Open now", the video, and numbers that count up. */
+/** "Open now", the video, numbers that count up, and each part coming in. */
 function details() {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const today = document.querySelector(`[data-day="${(new Date().getDay() + 6) % 7}"]`); if (today) { today.classList.add("today"); const list = document.querySelector(".week"); list.scrollLeft = today.offsetLeft - list.offsetLeft - 16; }
   for (const el of $$("[data-hours]")) { const now = openNow(el.dataset.hours, el.dataset.sunday); if (now) { el.textContent = now.text; el.classList.add(now.open ? "open" : "shut"); } }
   for (const link of $$("[data-video]")) link.addEventListener("click", (e) => { e.preventDefault(); const film = Object.assign(document.createElement("iframe"), { src: `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1&rel=0`, title: "Video of the gym", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); link.replaceWith(film); film.focus(); });
   if (calm) return;
   const count = new IntersectionObserver((all) => { for (const { isIntersecting, target } of all) { if (!isIntersecting) continue; count.unobserve(target); const end = +target.dataset.count, start = performance.now(); const step = (n) => { const k = Math.min(1, Math.max(0, (n - start) / 1400)); target.textContent = Math.round(end * (1 - (1 - k) ** 4)).toLocaleString("en-IN"); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); } });
   for (const el of $$("[data-count]")) count.observe(el);
+  // Each part comes in when it is reached. What is on the screen already stays as it is, and without script nothing is ever hidden
+  const parts = $$("main > section:not(.hero) :is(h2, .prices > li, .shots > img, .cards > *, .has > li, .fees > li, .times > li, .questions details, .film a, form, .direct)").filter((el) => el.getBoundingClientRect().top > innerHeight);
+  const come = new IntersectionObserver((all) => { all.filter((e) => e.isIntersecting).forEach(({ target }, i) => { come.unobserve(target); target.style.animationDelay = `${Math.min(i, 6) * 70}ms`; target.classList.replace("wait", "come"); }); }, { rootMargin: "0px 0px -6% 0px" });
+  for (const el of parts) { el.classList.add("wait"); come.observe(el); }
 }
 
 /** The visitor's own words, ready for WhatsApp. */

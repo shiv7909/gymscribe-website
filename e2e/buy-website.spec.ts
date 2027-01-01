@@ -22,7 +22,7 @@ async function signIn(page: Page, email: string, to: string) {
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: "Sign in" }).click();
 }
-type Place = "name" | "logo" | "kind" | "hours" | "place" | "main" | "shots" | "has" | "trial" | "contact" | "ready" | "look" | "photos" | "details" | "pay";
+type Place = "name" | "logo" | "kind" | "hours" | "place" | "shots" | "has" | "trial" | "contact" | "ready" | "look" | "photos" | "details" | "pay";
 /** Goes straight to one place in the maker, the way its own buttons do. */
 async function step(page: Page, place: Place) {
   await page.waitForURL(/\/website(?!\/preview)/);
@@ -98,7 +98,7 @@ test("easy questions, one at a time, make the website, which changes while they 
   await signIn(page, `year-ask-${id()}@example.com`, "/website");
   await page.getByRole("button", { name: "Make my website" }).click();
   const small = page.frameLocator('iframe[title="Your website, on a phone"]');
-  await expect(page.getByText("Step 1 of 11")).toBeVisible();
+  await expect(page.getByText("Step 1 of 10")).toBeVisible();
   await expect(page.getByLabel("Gym name")).toHaveValue("Iron Temple Fitness");
   await expect(small.getByRole("heading", { level: 1 })).toHaveText("Iron Temple Fitness"); // known already, with the prices
   await expect(small.locator("#plans")).toContainText("₹9,600");
@@ -114,6 +114,13 @@ test("easy questions, one at a time, make the website, which changes while they 
 
   await page.getByRole("button", { name: "6 am to 10 pm" }).click();
   await page.getByLabel(/type your own time/).fill("5 am to 11 am, 4 pm to 10 pm");
+  await page.getByRole("button", { name: /^Morning only/ }).click();
+  await expect(small.locator(".times")).toContainText("6 am to 12 pm");
+  await page.locator('iframe[title="Your website, on a phone"]').evaluate((frame) => frame.scrollIntoView({ block: "center" })); // only the page around it
+  await expect(small.locator(".times")).toBeInViewport(); // the preview moves to what is being asked
+  await page.getByLabel(/own Sunday time/).fill("7 am to 11 am");
+  await expect(small.locator(".times")).toContainText("7 am to 11 am");
+  await page.screenshot({ path: "test-results/screens/maker-hours-375.png", fullPage: true });
   await page.getByRole("button", { name: "Closed", exact: true }).click();
   await page.getByLabel(/ladies only time/).fill("11 am to 1 pm");
   for (const words of ["5 am to 11 am, 4 pm to 10 pm", "Closed", "11 am to 1 pm"]) await expect(small.locator(".times")).toContainText(words);
@@ -124,19 +131,18 @@ test("easy questions, one at a time, make the website, which changes while they 
   await expect(small.locator(".landmark")).toHaveText("Opposite SBI bank");
   await next(page);
 
-  await page.getByLabel("Add photo: Main photo").setInputFiles(webp("iron-1"));
-  const main = (await page.getByRole("img", { name: "Main photo" }).getAttribute("src"))!;
-  await expect(small.locator(".pic img")).toHaveAttribute("src", main);
-  await next(page);
-
-  // Twenty more at once. One that is broken doesn't stop the others, and a 21st doesn't fit.
+  // Twenty at once. One that is broken doesn't stop the others, and a 21st doesn't fit.
   await page.getByLabel("Choose photos").setInputFiles([...Array.from({ length: 4 }, () => webp("iron-2")), { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") }]);
   await expect(page.getByText("1 of 5 photos didn't upload.")).toBeVisible();
   await expect(page.getByText("4 of 20 gym photos added").first()).toBeVisible();
   await page.getByLabel("Choose photos").setInputFiles(Array.from({ length: 17 }, () => webp("iron-3")));
-  await expect(page.getByText("20 of 20 gym photos added").first()).toBeVisible();
+  await expect(page.getByText("20 of 20 gym photos added").first()).toBeVisible({ timeout: 20_000 }); // three at a time
   await expect(page.getByLabel("Choose photos")).toHaveCount(0);
   await expect(small.locator("#photos img")).toHaveCount(20);
+  // Each has its own name, which is the time it was sent, and they stay in the order they were chosen
+  const names = await small.locator("#photos img").evaluateAll((all) => all.map((img) => Number(img.getAttribute("src")!.match(/photo_(\d+)/)![1])));
+  expect(names).toEqual([...new Set(names)].sort((a, b) => a - b));
+  await expect(small.locator(".pic img")).toHaveAttribute("src", /pulse-hero/); // the template's own, whatever they add
   await next(page);
 
   for (const one of ["Parking", "AC", "Wi-Fi"]) await page.getByRole("button", { name: one, exact: true }).click();
@@ -172,14 +178,14 @@ test("easy questions, one at a time, make the website, which changes while they 
   await page.getByRole("button", { name: "Put it live" }).click();
   await buy(page, slug);
 
-  // Visitors get their photo at the top, and not the big 3D file
+  // Visitors get the template's 3D picture at the top, and the gym's photos below it
   const context = await browser.newContext({ viewport: { width: 390, height: 800 } }), seen = await context.newPage();
   const scripts: string[] = [];
   seen.on("request", (r) => r.resourceType() === "script" && scripts.push(new URL(r.url()).pathname));
   seen.on("pageerror", (e) => problems.push(e.message));
   await noMap(seen);
   await seen.goto(siteAt(slug));
-  await expect(seen.locator(".pic img")).toHaveAttribute("src", main);
+  await expect(seen.locator(".pic img")).toHaveAttribute("src", /pulse-hero/);
   await expect(seen.locator(".quick [data-hours]")).toHaveText(/^(Open|Closed)/);
   await expect(seen.getByRole("navigation", { name: "Contact" }).getByRole("link")).toHaveText(["Call", "Message"]);
   await expect(seen.locator('a[href*="wa.me"]')).toHaveCount(0); // not chosen, so nowhere on the page
@@ -188,8 +194,7 @@ test("easy questions, one at a time, make the website, which changes while they 
   await seen.screenshot({ path: "test-results/screens/website-20-photos.png", fullPage: true });
   await seen.getByText("See 12 more photos").click();
   await expect(seen.locator("#photos img:visible")).toHaveCount(20);
-  expect(scripts.some((one) => one.endsWith("/photo.js"))).toBe(true);
-  expect(scripts.some((one) => one.endsWith("/pulse.js"))).toBe(false);
+  expect(scripts.some((one) => one.endsWith("/pulse.js"))).toBe(true);
   expect(problems).toEqual([]);
 });
 
@@ -204,10 +209,8 @@ test("an owner makes the website, sees it, and only then pays for exactly that",
   await tab(page, "Photos");
   await page.locator("#add-photos").setInputFiles([1, 2].map((n) => ({ name: `${n}.webp`, mimeType: "image/webp", buffer: readFileSync(`public/build-your-website/img/iron-${n}.webp`) })));
   await expect(page.getByRole("img", { name: "Photo 2" })).toBeVisible();
-  // Each photo has a place with a name, and any of them can be made the main one
-  await expect(page.getByText("Add 1 more to fill these places.")).toBeVisible();
   const second = await page.getByRole("img", { name: "Photo 2" }).getAttribute("src");
-  await page.getByRole("button", { name: "Make photo 2 the main photo" }).click();
+  await page.getByRole("button", { name: "Move photo 2 earlier" }).click();
   await expect(page.getByRole("img", { name: "Photo 1" })).toHaveAttribute("src", second!);
   await page.getByLabel("Add your logo").setInputFiles({ name: "l.webp", mimeType: "image/webp", buffer: readFileSync("public/build-your-website/img/iron-2.webp") });
   await expect(page.getByRole("img", { name: "Your logo" })).toBeVisible();
@@ -273,8 +276,8 @@ test("an owner makes the website, sees it, and only then pays for exactly that",
   await page.getByRole("textbox", { name: /Google Maps link/ }).fill("");
   await page.getByRole("button", { name: "See my website" }).click();
   await expect(page.getByText("Heavy iron in Kondapur.")).toBeVisible();
-  await expect(page.locator(".pic img")).toHaveAttribute("src", /gym_websites/, { timeout: 15_000 }); // their own photo is at the top
-  await expect(page.locator("#photos img")).toHaveCount(1);
+  await expect(page.locator(".pic img")).toHaveAttribute("src", /titan-hero/, { timeout: 15_000 });
+  await expect(page.locator("#photos img")).toHaveCount(2);
   await expect(page.getByText("Ravi", { exact: true })).toBeAttached();
   await expect(page.locator(".face")).toHaveCount(1);
   await expect(page.locator("#results img")).toHaveCount(3);
@@ -299,7 +302,7 @@ test("an owner makes the website, sees it, and only then pays for exactly that",
   await buy(page, slug);
   const seen = await visitor(browser, slug);
   await expect(seen.page.getByText("Heavier iron in Kondapur.")).toBeVisible();
-  await expect(seen.page.locator("#photos img")).toHaveCount(1);
+  await expect(seen.page.locator("#photos img")).toHaveCount(2);
   await expect(seen.page.locator(".try")).toHaveCount(0);
   expect([...errors, ...seen.errors]).toEqual([]);
   // Once it is live, a change waits for the owner to say so
@@ -340,7 +343,7 @@ test("the owner adds photos, reviews and more, and visitors see them straight aw
 
   const { page: seen, errors } = await visitor(browser, slug, 1280);
   await expect(seen.getByText("Best gym <b>ever</b>")).toBeAttached();
-  await expect(seen.locator("#photos")).toHaveCount(0); // the only photo is the main one
+  await expect(seen.locator("#photos img")).toHaveCount(1); // the other was removed
   await expect.poll(() => seen.locator(".pic img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
   await expect(seen.getByRole("link", { name: "Get directions" })).toHaveAttribute("href", "https://maps.app.goo.gl/abc123");
   await expect(seen.getByRole("heading", { name: "Book a free trial" })).toBeAttached();
@@ -491,7 +494,7 @@ test("Website in the menu opens on why a gym needs one, and then the maker", asy
   await page.goBack();
   await expect(why).toBeVisible();
   await page.getByRole("button", { name: "Continue my website" }).first().click();
-  await expect(page.getByRole("heading", { name: "Choose your main photo" })).toBeVisible(); // goes on where they stopped
+  await expect(page.getByRole("heading", { name: "Add photos of your gym" })).toBeVisible(); // goes on where they stopped
   await step(page, "kind");
   await expect(page.getByRole("button", { name: /^Women’s gym/ })).toHaveAttribute("aria-pressed", "true"); // what was chosen is still there
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Members" }).click();
@@ -523,7 +526,7 @@ test("the website pages of the app fit every screen", async ({ page }) => {
       await page.screenshot({ path: `test-results/screens/${name}-${width}.png`, fullPage: true });
     }
   };
-  for (const [place, shows] of [["name", "What is your gym’s name?"], ["kind", "What kind of gym is it?"], ["hours", "When are you open?"], ["logo", "Do you have a logo?"], ["place", "Where is your gym?"], ["main", "Choose your main photo"], ["shots", "Now add more gym photos"], ["contact", "How can people contact you?"], ["has", "What does your gym have?"], ["trial", "Can new people try one day free?"], ["ready", "Your website is ready"], ["look", "Look"], ["photos", "Where your photos go"], ["details", "Gym details"], ["pay", ""]] as [Place, string][]) {
+  for (const [place, shows] of [["name", "What is your gym’s name?"], ["kind", "What kind of gym is it?"], ["hours", "When are you open?"], ["logo", "Do you have a logo?"], ["place", "Where is your gym?"], ["shots", "Add photos of your gym"], ["contact", "How can people contact you?"], ["has", "What does your gym have?"], ["trial", "Can new people try one day free?"], ["ready", "Your website is ready"], ["look", "Look"], ["photos", "Where your photos go"], ["details", "Gym details"], ["pay", ""]] as [Place, string][]) {
     await step(page, place);
     if (shows) await expect(page.getByText(shows, { exact: true }).first()).toBeVisible();
     await fits(`website-${place}`);

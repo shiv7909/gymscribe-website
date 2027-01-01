@@ -1,3 +1,3 @@
 /* Bell: leaning heavy letters, and a bar of colour beside each heading. */
-:root { --bg: #131415; --box: #222426; --field: #0c0d0d; --round: .375rem; --display: Kanit, "Arial Black", system-ui, sans-serif; --heavy: 700; --slant: italic; --wide: .64; --big: 1.08; --tight: -.02em; }
+:root { --come: slam; --bg: #131415; --box: #222426; --field: #0c0d0d; --round: .375rem; --display: Kanit, "Arial Black", system-ui, sans-serif; --heavy: 700; --slant: italic; --wide: .64; --big: 1.08; --tight: -.02em; }
 h2 { padding-left: .875rem; border-left: .3125rem solid var(--accent); }

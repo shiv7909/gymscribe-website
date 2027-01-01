@@ -13,6 +13,7 @@ export function bellScene(canvas, { color = "#f7c51e", gl: options } = {}) {
   let out = 4, height = 0, hum = 0;
   return {
     gl, scene, camera, resize(w, h, px) { height = px ?? h; smoke.material.uniforms.scale.value = height / 900; return walk.size(w, h); }, dress(_, tint) { painted.color.set(tint); world.tint(tint); }, plan: ({ i }) => (out = shown(i, PLACES.length)),
+    enter() { for (const b of bells) { b.y = 6 + b.i * 3; b.v = 0; } }, finish() { for (const b of bells) b.y = b.v = 0; }, tap() { for (const b of bells) if (!b.y) { b.y = 0.01; b.v = 8 + b.i * 1.5; } },
     draw(t, dt, at = 0, mouse) {
       const step = Math.min(dt, 0.05); hum *= Math.exp(-dt * 7);
       for (const b of bells) {

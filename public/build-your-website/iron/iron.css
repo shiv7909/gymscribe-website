@@ -1,4 +1,4 @@
 /* Iron: dark, one hot colour, very wide heavy letters, and buttons with cut corners. */
-:root { --round: 0rem; }
+:root { --come: slam; --round: 0rem; }
 .btn, .prices a { clip-path: polygon(.625rem 0, 100% 0, 100% calc(100% - .625rem), calc(100% - .625rem) 100%, 0 100%, 0 .625rem); } :is(.btn, .prices a):focus-visible { clip-path: none; }
 .btn { font-family: Archivo, "Arial Black", sans-serif; font-weight: 800; }

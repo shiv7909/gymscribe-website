@@ -1,5 +1,5 @@
 import { videoId } from "./content";
-import { directions, h, hasForm, paragraphs, trainerTopic, week, type Html, type Site } from "./html";
+import { directions, h, hasForm, paragraphs, trainerTopic, type Html, type Site } from "./html";
 
 /** What every template shows the same way: the headings, and the details that differ from gym to gym. Styled in details.css. */
 
@@ -7,7 +7,7 @@ import { directions, h, hasForm, paragraphs, trainerTopic, week, type Html, type
 export const WORDS = {
   offers: "What we offer", facilities: "Facilities", plans: "Plans and prices", photos: "Gym photos", results: "Member results",
   awards: "Our achievements", store: "Supplements", includes: "All plans include", rules: "Gym rules",
-  reviews: "What our members say", coaches: "Our trainers", classes: "Classes this week",
+  reviews: "What our members say", coaches: "Our trainers",
   first: "Your first day", know: "Good to know", video: "See the gym",
 };
 /** The small button at the top, the big one, and the heading above the form. */
@@ -48,7 +48,7 @@ export const goodToKnow = (s: Site): Html | false => (s.questions.length > 0 || 
 
 /** Nothing comes from YouTube until someone presses play. Without script it is a plain link. */
 export const video = (s: Site): Html | false => {
-  const id = videoId(s.youtube), still = (s.photos[1] ?? s.photos[0])?.src;
+  const id = videoId(s.youtube), still = s.photos[0]?.src;
   return !!id && h`
       <section class="film" id="video">
         <h2>${WORDS.video}</h2>
@@ -72,13 +72,6 @@ export const facilities = (s: Site): Html | false => hasFacilities(s) && h`
 export const fees = (s: Site) => [(s.joining || s.training) && h`
         <ul class="fees">${s.joining && h`<li><span>Joining fee</span><b>${s.joining}</b></li>`}${s.training && h`<li><span>Personal training</span><b>${s.training}</b></li>`}</ul>`, s.includes && h`
         <div class="includes"><h3>${WORDS.includes}</h3><ul>${items(s.includes).map((one) => h`<li>${one}</li>`)}</ul></div>`];
-
-export const classes = (s: Site): Html | false => s.week.some(Boolean) && h`
-      <section class="classes" id="classes">
-        <h2>${WORDS.classes}</h2>
-        <ol class="week" tabindex="0" aria-label="Classes, scroll sideways">${week(s)}
-        </ol>
-      </section>`;
 
 /** Photos with a few words under them, or only one of the two. */
 const cards = (id: "results" | "awards", list: Site["results"]): Html | false => list.length > 0 && h`

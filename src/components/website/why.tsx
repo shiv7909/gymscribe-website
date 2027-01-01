@@ -19,8 +19,8 @@ const REASONS = [
   ["People trust what they can see", "Your owner’s name, real photos and trophies show that this is a serious gym."],
 ];
 const HAS = [
-  "Your logo and gym name", "Contact form, WhatsApp and call", "Main photo and 20 gym photos", "Plans and prices", "What all plans include", "Offers with a last day", "Free trial",
-  "Timings and ladies time", "Classes this week", "Facilities and machines", "Trainers", "Member results", "Achievements",
+  "Your logo and gym name", "Contact form, WhatsApp and call", "Up to 20 gym photos", "Plans and prices", "What all plans include", "Offers with a last day", "Free trial",
+  "Timings and ladies time", "Facilities and machines", "Trainers", "Member results", "Achievements",
   "Reviews", "Owner’s photo and message", "Supplements", "Gym rules", "Map and directions", "Instagram and YouTube",
 ];
 
