@@ -469,10 +469,21 @@ function publicWebsite(slug) {
   return { folder: u.gym.id, slug, template: u.website.template, color: u.website.color, content: u.website.content, gym_name, phone, address, city, plans };
 }
 
+/** The form on a gym's website, sent by someone who isn't signed in. */
+function sendEnquiry(a) {
+  const u = [...users.values()].find((o) => o.website?.paid_at && o.website.slug === a.p_slug);
+  if (!u || daysTo(u.gym.subscription_expiry_date) < -7) throw fail("ENQUIRY_CLOSED");
+  const name = (a.p_name ?? "").trim().replace(/\s+/g, " ").slice(0, 60), phone = (a.p_phone ?? "").replace(/\D/g, "").slice(-10);
+  if (!name || !/^[6-9]\d{9}$/.test(phone)) throw fail("ENQUIRY_INVALID");
+  u.enquiries ??= [];
+  if (u.enquiries.filter((e) => e.phone === phone).length >= 3) throw fail("ENQUIRY_TOO_MANY");
+  u.enquiries.unshift({ id: randomUUID(), gym_profile_id: u.gym.id, name, phone, topic: a.p_topic ?? "", plan: a.p_plan ?? "", message: (a.p_message ?? "").trim(), status: "new", created_at: new Date().toISOString() });
+}
+
 const trainingRows = (u) => u.training.toReversed().map(({ marks, ...t }) => ({
   ...t, members: (({ name, status }) => ({ name, status }))(memberOf(u, t.member_id)), training_marks: Object.entries(marks).map(([day, done]) => ({ day, done })),
 }));
-const tables = { training_plans: trainingRows, gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs,
+const tables = { training_plans: trainingRows, website_enquiries: (u) => u.enquiries ?? [], gym_websites: (u) => (u.website ? [u.website] : []), gym_profiles: (u) => [u.gym], gym_membership_plans: (u) => u.plans, member_payments: (u) => u.payments, member_subscriptions: (u) => u.subs,
   members: (u) => u.members.map((m) => ({ ...m, gym_profile_id: u.gym.id })), message_logs: () => [] };
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
@@ -513,6 +524,7 @@ async function handle(req, url, raw) {
   const seen = path.startsWith("/storage/v1/object/public/gym_websites/") && files.get(decodeURIComponent(path.slice(26)));
   if (seen) return seen;
   if (path === "/rest/v1/rpc/get_gym_website") return publicWebsite(body().p_slug);
+  if (path === "/rest/v1/rpc/send_website_enquiry") return sendEnquiry(body()) ?? null;
   // Only for tests: how many days the gym's plan has left.
   if (path === "/fake/days-left") return void (users.get(body().email).gym.subscription_expiry_date = addDays(today(), body().days));
 
@@ -538,9 +550,13 @@ async function handle(req, url, raw) {
         user.members = user.members.filter((m) => m.id !== id);
         for (const list of ["subs", "payments", "training"]) user[list] = user[list].filter((r) => r.member_id !== id);
       }
+      if (path.endsWith("/website_enquiries")) user.enquiries = user.enquiries.filter((e) => !rows.includes(e));
       return rows;
     }
-    if (req.method === "PATCH") return rows.forEach((row) => Object.assign(row, body())) ?? null;
+    if (req.method === "PATCH") {
+      rows.forEach((row) => Object.assign(row, body()));
+      return req.headers.prefer?.includes("return=representation") ? rows : null;
+    }
     if (req.method === "POST") {
       const plan = body();
       if (user.plans.some((p) => p.plan_name === plan.plan_name)) throw Object.assign(fail("duplicate key", 409), { code: "23505" });

@@ -1,5 +1,5 @@
 import { videoId } from "./content";
-import { directions, h, paragraphs, week, type Html, type Site } from "./html";
+import { directions, h, hasForm, paragraphs, trainerTopic, week, type Html, type Site } from "./html";
 
 /** What every template shows the same way: the headings, and the details that differ from gym to gym. Styled in details.css. */
 
@@ -11,7 +11,11 @@ export const WORDS = {
   first: "Your first day", know: "Good to know", video: "See the gym",
 };
 /** The small button at the top, the big one, and the heading above the form. */
-export const ask = (s: Site) => (s.trial ? { top: "Free trial", main: "Book a free trial", form: "Book a free trial" } : { top: "Contact", main: "Message us", form: "Visit our gym" });
+export const ask = (s: Site) => {
+  if (s.trial) return { top: "Free trial", main: "Book a free trial", form: "Book a free trial" };
+  const main = hasForm(s) ? "Message us" : "Call us";
+  return { top: "Contact", main, form: main };
+};
 
 /** The offer for now, whether the gym is open and well rated, and one big button. */
 export const buttons = (s: Site) => h`${quick(s)}${s.deal && h`
@@ -90,7 +94,9 @@ export const awards = (s: Site) => cards("awards", s.awards);
 export const store = (s: Site): Html | false => !!s.store && h`
       <section class="store" id="store">
         <h2>${WORDS.store}</h2>
-        <div>${paragraphs(s.store)}${s.phone && h`<a class="btn" ${s.mode === "sample" ? h`href="#visit"` : h`href="https://wa.me/91${s.phone}?text=${encodeURIComponent("Hi! Which supplements do you have?")}" target="_blank" rel="noopener"`}>Ask on WhatsApp</a>`}</div>
+        <div>${paragraphs(s.store)}${s.phone && s.contact.includes("whatsapp") && h`<a class="btn" ${s.mode === "sample" ? h`href="#visit"` : h`href="https://wa.me/91${s.phone}?text=${encodeURIComponent("Hi! Which supplements do you have?")}" target="_blank" rel="noopener"`}>Ask on WhatsApp</a>`}</div>
       </section>`;
 
 export const face = (c: Site["coaches"][number]) => c.photo && h`<img class="face" src="${c.photo}" width="600" height="600" loading="lazy" alt="${c.title}">`;
+/** Opens the form with this trainer already chosen in it. */
+export const askTrainer = (s: Site, c: Site["coaches"][number]) => hasForm(s) && h`<a class="ask" href="#visit" data-topic="${trainerTopic(c.title)}">Talk to ${c.title}</a>`;

@@ -105,6 +105,25 @@ describe("a gym's website", () => {
     for (const words of ["on Google", "Your first day", "Good to know", "You can pay by", "See the gym"]) expect(live({ template })).not.toContain(words);
   });
 
+  it.each(all)("%s: shows only the ways to contact the gym that the owner chose", (template) => {
+    const coaches = [{ title: "Ravi", text: "Strength" }], has = (contact?: string[]) => {
+      const page = live({ template, content: { contact, coaches, store: "Whey" } });
+      return { form: page.includes('name="phone"'), whatsapp: page.includes("wa.me") || page.includes("WhatsApp"), call: page.includes("tel:"), trainer: page.includes('data-topic="Trainer Ravi"') };
+    };
+    expect(has()).toEqual({ form: true, whatsapp: true, call: true, trainer: true }); // websites made before there was a choice
+    expect(has(["form"])).toEqual({ form: true, whatsapp: false, call: false, trainer: true });
+    expect(has(["whatsapp"])).toEqual({ form: false, whatsapp: true, call: false, trainer: true });
+    expect(has(["call"])).toEqual({ form: false, whatsapp: false, call: true, trainer: false });
+    expect(live({ template, phone: null, content: { contact: ["call"] } })).toContain('name="phone"'); // no number to call
+  });
+
+  it("keeps a main photo and 20 more, and shows eight of them first", () => {
+    const photos = Array.from({ length: 30 }, (_, i) => `photo_${i}.jpg`);
+    expect(cleanContent({ photos }).photos).toHaveLength(21);
+    expect(live({ content: { photos } })).toContain("See 12 more photos");
+    expect(live({ content: { photos: photos.slice(0, 10) } })).not.toContain("more photos");
+  });
+
   it("only takes a real rating, and a link to one video", () => {
     expect(["4.8", "5", "5.1", "0", "9", "48", "4.85", "x"].map((rating) => cleanContent({ rating }).rating)).toEqual(["4.8", "5", "", "", "", "", "4.8", ""]);
     expect(["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5", "youtube.com/shorts/dQw4w9WgXcQ", "https://www.youtube.com/@irongym", "https://evil.com/watch?v=dQw4w9WgXcQ", ""].map(videoId)).toEqual(["dQw4w9WgXcQ", "dQw4w9WgXcQ", "", "", ""]);

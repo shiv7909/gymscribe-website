@@ -1,2 +1,2 @@
 /* Pulse: daylight, one strong colour, round friendly letters. */
-:root { --bg: #f3f6fb; --box: #fff; --ink: #1b2333; --soft: #4d5a73; --line: #c8d2e3; --field: #fff; --field-line: #75829a; --round: 1rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 600; --wide: .64; --tight: -.035em; --bubble: #d8f5e3; --bubble-ink: #15382a; color-scheme: light; }
+:root { --bg: #f3f6fb; --box: #fff; --ink: #1b2333; --soft: #4d5a73; --line: #c8d2e3; --field: #fff; --field-line: #75829a; --round: 1rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 600; --wide: .64; --tight: -.035em; color-scheme: light; }

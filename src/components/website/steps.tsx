@@ -4,7 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 /** The questions a new website starts with, one at a time. */
-export const QUESTIONS = ["name", "kind", "hours", "shots", "has", "trial"] as const;
+export const QUESTIONS = ["name", "logo", "kind", "hours", "place", "main", "shots", "has", "trial", "contact"] as const;
 export type Question = (typeof QUESTIONS)[number];
 /** The full editor. A live website has only these. */
 export const EDIT = [["look", "Look"], ["photos", "Photos"], ["details", "Gym details"]] as const;

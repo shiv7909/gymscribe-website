@@ -76,6 +76,10 @@ export type PendingSubscription = {
   expiry_date: string;
 };
 
+export const ENQUIRY_STATUS = { new: "New", called: "Called", joined: "Joined", closed: "Not joining" } as const;
+export type EnquiryStatus = keyof typeof ENQUIRY_STATUS;
+export type Enquiry = Omit<Tables<"website_enquiries">, "gym_profile_id" | "status"> & { status: EnquiryStatus };
+
 /** What every form action returns to its form. */
 export type ActionResult = {
   error?: string;

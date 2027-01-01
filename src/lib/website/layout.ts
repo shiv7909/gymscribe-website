@@ -1,5 +1,5 @@
-import { ask, awards, buttons, classes, face, facilities, facts, fees, goodToKnow, hasAbout, hasFacilities, owner, results, store, video, WORDS } from "./details";
-import { form, find, h, page, paragraphs, top, type Site } from "./html";
+import { ask, askTrainer, awards, buttons, classes, face, facilities, facts, fees, goodToKnow, hasAbout, hasFacilities, owner, results, store, video, WORDS } from "./details";
+import { direct, form, find, h, page, paragraphs, top, type Site } from "./html";
 
 /** How long the name is, so the big heading can shrink to fit. page.js keeps it right while a visitor types a name into a sample. */
 const nameSize = (name: string) => `--word:${Math.max(...name.split(/\s+/).map((w) => w.length))}`;
@@ -29,12 +29,17 @@ const plans = (s: Site) => s.plans.length > 0 && h`
       </ul>${fees(s)}
     </section>`;
 
+/** With 20 photos the rest wait behind a button, so that a phone neither loads them nor scrolls past them. */
+const FIRST_PHOTOS = 8;
 const photos = (s: Site) => {
   const rest = mainPhoto(s) ? s.photos.slice(1) : s.photos;
+  const grid = (some: Site["photos"]) => h`<div class="shots n${some.length}">${some.map((p) => h`<img src="${p.src}" width="1200" height="900" loading="lazy" alt="${p.alt}">`)}</div>`;
+  const first = rest.length > FIRST_PHOTOS + 1 ? FIRST_PHOTOS : rest.length;
   return rest.length > 0 && h`
     <section class="inside" id="photos">
       <h2>${WORDS.photos}</h2>
-      <div class="shots n${rest.length}">${rest.map((p) => h`<img src="${p.src}" width="1200" height="900" loading="lazy" alt="${p.alt}">`)}</div>
+      ${grid(rest.slice(0, first))}${first < rest.length && h`
+      <details class="rest"><summary>See ${rest.length - first} more photos</summary>${grid(rest.slice(first))}</details>`}
     </section>`;
 };
 
@@ -62,7 +67,7 @@ ${plans(s)}${photos(s)}${video(s)}${facilities(s)}${s.offers.length > 0 && h`
     </section>`}${classes(s)}${s.coaches.length > 0 && h`
     <section class="team">
       <h2>${WORDS.coaches}</h2>
-      <ul class="cards people">${s.coaches.map((c) => h`<li>${face(c)}<h3>${c.title}</h3><p>${c.text}</p></li>`)}</ul>
+      <ul class="cards people">${s.coaches.map((c) => h`<li>${face(c)}<h3>${c.title}</h3><p>${c.text}</p>${askTrainer(s, c)}</li>`)}</ul>
     </section>`}${results(s)}${s.reviews.length > 0 && h`
     <section class="said">
       <h2>${WORDS.reviews}</h2>
@@ -75,7 +80,7 @@ ${plans(s)}${photos(s)}${video(s)}${facilities(s)}${s.offers.length > 0 && h`
     <section class="visit" id="visit">
       <div>
         <h2>${ask(s).form}</h2>
-        <p id="picked" role="status"></p>${form(s, "I want", s.offers.map((o) => o.title.toLowerCase()))}
+        <p id="picked" role="status"></p>${form(s)}${direct(s)}
       </div>${find(s)}
     </section>
   </main>`);

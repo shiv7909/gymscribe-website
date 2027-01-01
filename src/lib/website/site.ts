@@ -48,12 +48,15 @@ export function gymSite(row: WebsiteRow, supabaseUrl: string, mode: "live" | "pr
   const file = (name: string) => `${supabaseUrl}/storage/v1/object/public/gym_websites/${row.folder}/${name}`;
   const withPhoto = <T extends { photo: string }>(p: T) => ({ ...p, photo: p.photo && file(p.photo) });
   const over = !!content.deal_until && content.deal_until < todayInIndia();
+  const phone = content.phone || tenDigits(row.phone ?? "");
   const city = content.city || (row.city ?? "").trim();
   return {
     ...content,
     template: isTemplate(row.template) ? row.template : "iron",
     color: isColor(row.color) ? row.color : 0,
     gym: row.gym_name.trim(),
+    // Without a number there is nothing to call, so the form is what is left
+    contact: phone ? content.contact : ["form"],
     mode, city,
     deal: over ? "" : content.deal,
     deal_until: content.deal_until && formatDate(content.deal_until),
@@ -62,9 +65,9 @@ export function gymSite(row: WebsiteRow, supabaseUrl: string, mode: "live" | "pr
     awards: content.awards.map(withPhoto),
     owner: withPhoto(content.owner),
     url: siteUrl(row.slug),
-    intro: content.intro || `Your gym in ${city || "the neighbourhood"}. See our plans, or message us on WhatsApp.`,
+    intro: content.intro || `Your gym in ${city || "the neighbourhood"}. See our plans, or contact us.`,
     address: content.address || (row.address ?? "").trim(),
-    phone: content.phone || tenDigits(row.phone ?? ""),
+    phone,
     plans: sitePlans(row.plans),
     photos: content.photos.map((name, i) => ({ src: file(name), alt: `${row.gym_name.trim()}, photo ${i + 1}` })),
     logo: content.logo && file(content.logo),

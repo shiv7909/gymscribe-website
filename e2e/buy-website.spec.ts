@@ -22,7 +22,7 @@ async function signIn(page: Page, email: string, to: string) {
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: "Sign in" }).click();
 }
-type Place = "name" | "kind" | "hours" | "shots" | "has" | "trial" | "ready" | "look" | "photos" | "details" | "pay";
+type Place = "name" | "logo" | "kind" | "hours" | "place" | "main" | "shots" | "has" | "trial" | "contact" | "ready" | "look" | "photos" | "details" | "pay";
 /** Goes straight to one place in the maker, the way its own buttons do. */
 async function step(page: Page, place: Place) {
   await page.waitForURL(/\/website(?!\/preview)/);
@@ -71,21 +71,25 @@ test("choose, pay, and the website is live at once with the gym's own plans", as
   for (const words of ["12 Months", "₹9,600", "₹800 a month. Our lowest price."]) await expect(seen.getByText(words, { exact: true }).first()).toBeAttached();
   await expect(seen.locator(".try")).toHaveCount(0);
   expect(await seen.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  // The trial form opens the gym's own WhatsApp
+  // The form comes to the owner, and can go to the gym's own WhatsApp too
   await seen.getByRole("link", { name: /^3 Months/ }).click();
   await expect(seen.getByText("You chose 3 Months.")).toBeVisible();
   await seen.getByLabel("Your name").fill("Rahul");
+  await seen.getByLabel("Your mobile number").fill("+91 98765 43210");
+  await seen.getByLabel("Message, if you want").fill("Can I come tomorrow?");
+  await seen.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(seen.getByText("Iron Temple Fitness will contact you on 98765 43210.")).toBeVisible();
   await seen.context().route("https://wa.me/**", (route) => route.fulfill({ body: "ok" }));
-  const [chat] = await Promise.all([seen.context().waitForEvent("page"), seen.getByRole("button", { name: "Send on WhatsApp" }).click()]);
+  const [chat] = await Promise.all([seen.context().waitForEvent("page"), seen.getByRole("link", { name: "Also send on WhatsApp" }).click()]);
   await chat.waitForURL(/wa\.me/);
-  expect(decodeURIComponent(chat.url())).toBe("https://wa.me/919000000000?text=Hi! I’m Rahul. I’d like to visit tomorrow morning. I’m looking at the 3 Months plan.");
+  expect(decodeURIComponent(chat.url())).toBe("https://wa.me/919000000000?text=Hi! I’m Rahul. I want to ask about fees and joining. I’m looking at the 3 Months plan. Can I come tomorrow?");
   expect(errors).toEqual([]);
   // No other page of GymScribe can be opened under a gym's name
   await seen.goto(`${siteAt(slug)}login`);
   await expect(seen.locator(".where")).toHaveText("Bengaluru");
 });
 
-test("six easy questions make the website, which changes while they answer", async ({ page, browser }) => {
+test("easy questions, one at a time, make the website, which changes while they answer", async ({ page, browser }) => {
   test.slow();
   const slug = `gym-${id()}`, problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -94,10 +98,14 @@ test("six easy questions make the website, which changes while they answer", asy
   await signIn(page, `year-ask-${id()}@example.com`, "/website");
   await page.getByRole("button", { name: "Make my website" }).click();
   const small = page.frameLocator('iframe[title="Your website, on a phone"]');
-  await expect(page.getByText("Step 1 of 7")).toBeVisible();
+  await expect(page.getByText("Step 1 of 11")).toBeVisible();
   await expect(page.getByLabel("Gym name")).toHaveValue("Iron Temple Fitness");
   await expect(small.getByRole("heading", { level: 1 })).toHaveText("Iron Temple Fitness"); // known already, with the prices
   await expect(small.locator("#plans")).toContainText("₹9,600");
+  await next(page);
+  await expect(page.getByRole("button", { name: "You said: Iron Temple Fitness" })).toBeVisible(); // their answer is said back
+  await page.getByLabel("Add your logo").first().setInputFiles(webp("iron-2"));
+  await expect(small.locator(".logo")).toBeAttached();
   await next(page);
   await page.getByRole("button", { name: /^Fitness gym/ }).click();
   await page.getByRole("radio", { name: "Pulse" }).check();
@@ -111,13 +119,24 @@ test("six easy questions make the website, which changes while they answer", asy
   for (const words of ["5 am to 11 am, 4 pm to 10 pm", "Closed", "11 am to 1 pm"]) await expect(small.locator(".times")).toContainText(words);
   await next(page);
 
-  // Two photos at the same time, the second place first
-  await page.getByLabel("Add photo: The front of the gym").setInputFiles(webp("iron-2"));
-  await page.getByLabel("Add photo: The gym floor").setInputFiles(webp("iron-1"));
-  await expect(page.getByRole("img", { name: "The front of the gym" })).toBeVisible();
-  const main = await page.getByRole("img", { name: "The gym floor" }).getAttribute("src");
-  await expect(small.locator(".pic img")).toHaveAttribute("src", main!);
-  await expect(small.locator("#photos img")).toHaveCount(1);
+  await expect(page.getByRole("textbox", { name: /^Address/ })).toHaveValue("42 Example Street"); // known already
+  await page.getByLabel(/What is near it/).fill("Opposite SBI bank");
+  await expect(small.locator(".landmark")).toHaveText("Opposite SBI bank");
+  await next(page);
+
+  await page.getByLabel("Add photo: Main photo").setInputFiles(webp("iron-1"));
+  const main = (await page.getByRole("img", { name: "Main photo" }).getAttribute("src"))!;
+  await expect(small.locator(".pic img")).toHaveAttribute("src", main);
+  await next(page);
+
+  // Twenty more at once. One that is broken doesn't stop the others, and a 21st doesn't fit.
+  await page.getByLabel("Choose photos").setInputFiles([...Array.from({ length: 4 }, () => webp("iron-2")), { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") }]);
+  await expect(page.getByText("1 of 5 photos didn't upload.")).toBeVisible();
+  await expect(page.getByText("4 of 20 gym photos added").first()).toBeVisible();
+  await page.getByLabel("Choose photos").setInputFiles(Array.from({ length: 17 }, () => webp("iron-3")));
+  await expect(page.getByText("20 of 20 gym photos added").first()).toBeVisible();
+  await expect(page.getByLabel("Choose photos")).toHaveCount(0);
+  await expect(small.locator("#photos img")).toHaveCount(20);
   await next(page);
 
   for (const one of ["Parking", "AC", "Wi-Fi"]) await page.getByRole("button", { name: one, exact: true }).click();
@@ -128,6 +147,17 @@ test("six easy questions make the website, which changes while they answer", asy
   for (const answer of [/^Yes, one free day/, /^No/]) await expect(page.getByRole("button", { name: answer })).toHaveAttribute("aria-pressed", "false"); // nothing is answered for them
   await page.getByRole("button", { name: /^Yes, one free day/ }).click();
   await expect(small.locator(".hello .btn")).toHaveText("Book a free trial");
+  await next(page);
+
+  await page.screenshot({ path: "test-results/screens/maker-contact-375.png", fullPage: true });
+  const way = (name: RegExp) => page.getByRole("group", { name: "How people contact you" }).getByRole("button", { name });
+  for (const one of [/^WhatsApp/, /^Phone call/, /^A form/]) await expect(way(one)).toHaveAttribute("aria-pressed", "true");
+  for (const one of [/^WhatsApp/, /^Phone call/, /^A form/]) await way(one).click();
+  await expect(page.getByText("Keep at least one")).toBeVisible();
+  await expect(way(/^A form/)).toHaveAttribute("aria-pressed", "true");
+  await expect(small.locator(".reach a")).toHaveText(["Message"]);
+  await way(/^Phone call/).click();
+  await expect(small.locator(".reach a")).toHaveText(["Call", "Message"]);
   await next(page);
 
   await expect(page.getByRole("heading", { name: "Your website is ready" })).toBeVisible();
@@ -149,9 +179,15 @@ test("six easy questions make the website, which changes while they answer", asy
   seen.on("pageerror", (e) => problems.push(e.message));
   await noMap(seen);
   await seen.goto(siteAt(slug));
-  await expect(seen.locator(".pic img")).toHaveAttribute("src", main!);
+  await expect(seen.locator(".pic img")).toHaveAttribute("src", main);
   await expect(seen.locator(".quick [data-hours]")).toHaveText(/^(Open|Closed)/);
-  await expect(seen.getByRole("navigation", { name: "Contact" }).getByRole("link")).toHaveText(["Call", "WhatsApp"]);
+  await expect(seen.getByRole("navigation", { name: "Contact" }).getByRole("link")).toHaveText(["Call", "Message"]);
+  await expect(seen.locator('a[href*="wa.me"]')).toHaveCount(0); // not chosen, so nowhere on the page
+  // Eight photos first, and the other twelve when asked for
+  await expect(seen.locator("#photos img:visible")).toHaveCount(8);
+  await seen.screenshot({ path: "test-results/screens/website-20-photos.png", fullPage: true });
+  await seen.getByText("See 12 more photos").click();
+  await expect(seen.locator("#photos img:visible")).toHaveCount(20);
   expect(scripts.some((one) => one.endsWith("/photo.js"))).toBe(true);
   expect(scripts.some((one) => one.endsWith("/pulse.js"))).toBe(false);
   expect(problems).toEqual([]);
@@ -346,7 +382,7 @@ test("the first question is the gym's name, and it can be changed later too", as
   await name.fill("Shakti <b> Gym");
   await expect(small.getByRole("heading", { level: 1 })).toHaveText("Shakti <b> Gym"); // while they type
   await name.press("Enter");
-  await expect(page.getByRole("heading", { name: "What kind of gym is it?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Do you have a logo?" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A website for Shakti <b> Gym"); // saved
   await step(page, "pay");
   await expect(page.getByLabel("Pick a name people can remember")).toHaveValue("shaktibgym");
@@ -441,6 +477,7 @@ test("Website in the menu opens on why a gym needs one, and then the maker", asy
   await page.getByRole("button", { name: "Make my website" }).last().click();
   await expect(why).toHaveCount(0);
   await next(page); // the name is right already
+  await page.getByRole("button", { name: "Skip for now" }).click(); // no logo
   await page.getByRole("button", { name: /^Women’s gym/ }).click();
   await next(page);
   await page.getByRole("button", { name: "Open 24 hours" }).click();
@@ -448,11 +485,13 @@ test("Website in the menu opens on why a gym needs one, and then the maker", asy
   await page.goBack();
   await expect(page.getByRole("heading", { name: "What kind of gym is it?" })).toBeVisible();
   await page.goBack();
+  await expect(page.getByRole("heading", { name: "Do you have a logo?" })).toBeVisible();
+  await page.goBack();
   await expect(page.getByRole("heading", { name: "What is your gym’s name?" })).toBeVisible();
   await page.goBack();
   await expect(why).toBeVisible();
   await page.getByRole("button", { name: "Continue my website" }).first().click();
-  await expect(page.getByRole("heading", { name: "Add 3 photos" })).toBeVisible(); // goes on where they stopped
+  await expect(page.getByRole("heading", { name: "Choose your main photo" })).toBeVisible(); // goes on where they stopped
   await step(page, "kind");
   await expect(page.getByRole("button", { name: /^Women’s gym/ })).toHaveAttribute("aria-pressed", "true"); // what was chosen is still there
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Members" }).click();
@@ -484,7 +523,7 @@ test("the website pages of the app fit every screen", async ({ page }) => {
       await page.screenshot({ path: `test-results/screens/${name}-${width}.png`, fullPage: true });
     }
   };
-  for (const [place, shows] of [["name", "What is your gym’s name?"], ["kind", "What kind of gym is it?"], ["hours", "When are you open?"], ["shots", "Add 3 photos"], ["has", "What does your gym have?"], ["trial", "Can new people try one day free?"], ["ready", "Your website is ready"], ["look", "Look"], ["photos", "Where your photos go"], ["details", "Gym details"], ["pay", ""]] as [Place, string][]) {
+  for (const [place, shows] of [["name", "What is your gym’s name?"], ["kind", "What kind of gym is it?"], ["hours", "When are you open?"], ["logo", "Do you have a logo?"], ["place", "Where is your gym?"], ["main", "Choose your main photo"], ["shots", "Now add more gym photos"], ["contact", "How can people contact you?"], ["has", "What does your gym have?"], ["trial", "Can new people try one day free?"], ["ready", "Your website is ready"], ["look", "Look"], ["photos", "Where your photos go"], ["details", "Gym details"], ["pay", ""]] as [Place, string][]) {
     await step(page, place);
     if (shows) await expect(page.getByText(shows, { exact: true }).first()).toBeVisible();
     await fits(`website-${place}`);

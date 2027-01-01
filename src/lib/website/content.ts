@@ -35,18 +35,24 @@ export const COLORS: Record<Template, [name: string, main: string, on: string][]
 };
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const LIMITS = { photos: 15, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3, questions: 8 };
+/** `photos`: the main photo and 20 more. */
+export const LIMITS = { photos: 21, offers: 6, reviews: 8, coaches: 8, results: 12, awards: 8, facts: 3, questions: 8 };
 /** What a gym can tick. Shown on the website in this order, with these words. */
 export const FACILITIES = ["AC", "Parking", "Changing room", "Lockers", "Shower", "Steam bath", "Cardio machines", "Free weights", "Women trainer", "Diet plan", "Drinking water", "Supplement shop", "Power backup", "CCTV", "Music", "Wi-Fi"];
 /** How a member can pay. */
 export const PAY = ["UPI", "Cash", "Card", "Bank transfer", "EMI"];
 export const WHO = { all: "Men and women", women: "Only women", men: "Only men" };
 
+/** How a visitor can reach the gym. The owner picks at least one. "form" comes to Enquiries in GymScribe. */
+export const CONTACT = ["form", "whatsapp", "call"] as const;
+export type ContactWay = (typeof CONTACT)[number];
+
 export type Pair = { title: string; text: string };
 /** With a file name inside the gym's own photo folder, or empty. */
 export type Person = Pair & { photo: string };
 export type Content = {
   trial: boolean;
+  contact: ContactWay[];
   headline: string;
   intro: string;
   /** An offer for now, like "Join for 3 months, get 1 month free". It goes away by itself after `deal_until` (2027-01-31). */
@@ -144,8 +150,10 @@ export function cleanContent(raw: unknown): Content {
   const people = (key: "results" | "awards" | "coaches", title: number, text: number) =>
     list(from[key]).map((item) => ({ title: words(item?.title, title), text: words(item?.text, text), photo: file(item?.photo) })).filter((item) => item.title || (key !== "coaches" && item.photo)).slice(0, LIMITS[key]);
   const owner = (from.owner ?? {}) as Record<string, unknown>;
+  const ways = CONTACT.filter((one) => list(from.contact).includes(one));
   return {
     trial: from.trial === true,
+    contact: ways.length ? ways : [...CONTACT],
     headline: words(from.headline, 60),
     intro: words(from.intro, 200),
     deal: words(from.deal, 100),

@@ -49,19 +49,26 @@ for (const sample of SAMPLES)
       const before = await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"));
       await page.locator(".dot input").nth(2).check();
       expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"))).not.toBe(before);
+      // Every look has the form, WhatsApp and a call
+      await expect(page.locator(".direct a")).toHaveText(["Call", "WhatsApp"]);
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(page.locator("#trial [role=status]")).toBeEmpty(); // the name and number are needed
       await page.getByLabel("Your name").fill("Rahul");
-      await expect(page.locator("#trial output")).toContainText("I’m Rahul.");
-      await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+      await page.getByLabel("Your mobile number").fill("98765 43210");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
       await expect(page.locator("#trial [role=status]")).toContainText("This is a sample");
       expect(errors).toEqual([]);
     });
 
-test("tapping a price puts that plan in the message", async ({ page }) => {
+test("tapping a price or a trainer puts that in the form", async ({ page }) => {
   await page.goto("/build-your-website/iron");
   await expect(page.locator("#scene")).toHaveClass("on");
   await page.getByRole("link", { name: /12 months/ }).click();
   await expect(page.getByText("You chose 12 months.")).toBeInViewport();
-  await expect(page.locator("#trial output")).toContainText("I’m looking at the 12 months plan.");
+  await expect(page.locator("#trial [name=plan]")).toHaveValue("12 months");
+  await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Fees and joining");
+  await page.getByRole("link", { name: "Talk to Meena Joshi" }).click();
+  await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Trainer Meena Joshi");
 });
 
 test("the ropes shake while the picture is pressed", async ({ page }) => {

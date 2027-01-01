@@ -3,14 +3,16 @@
 import { Check, ChevronRight, ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { Button, Card, Field, FormError } from "@/components/ui";
+import { Button, Card, Field, FormError, TextArea } from "@/components/ui";
+import { Logo as Mark } from "@/components/logo";
 import { GymName } from "@/components/website/gym-name";
 import { LiveWebsite, type Known } from "@/components/website/live";
 import { ColorPicker, LookPicker, type Look } from "@/components/website/look";
-import { PhotoSlot } from "@/components/website/photos";
+import { Gallery, LogoPicker, photoCount, PhotoSlot } from "@/components/website/photos";
 import { QUESTIONS, type Question, type Step } from "@/components/website/steps";
 import { renameGym } from "@/lib/actions/gym";
-import { FACILITIES, KINDS, kindOf, LIMITS, type Content } from "@/lib/website/content";
+import { plural } from "@/lib/format";
+import { CONTACT, FACILITIES, KINDS, kindOf, type ContactWay, type Content } from "@/lib/website/content";
 
 type Props = {
   step: Question; look: Look; content: Content; gymId: string; known: Known; saved: ReactNode;
@@ -19,11 +21,15 @@ type Props = {
 
 const TITLES: Record<Question, [title: string, about: string]> = {
   name: ["What is your gym’s name?", "Type it the way it is on your board."],
+  logo: ["Do you have a logo?", "It goes beside your gym’s name. No logo? Skip this one."],
   kind: ["What kind of gym is it?", "We pick a look that suits it. You can change it any day."],
   hours: ["When are you open?", "Tap the closest one, or type your own."],
-  shots: ["Add 3 photos", "Take them now with your phone, or choose old ones. You can also do this later."],
+  place: ["Where is your gym?", "People get a map and directions from this."],
+  main: ["Choose your main photo", "It is the first thing people see, so use your best one. The gym floor looks good here."],
+  shots: ["Now add more gym photos", "Up to 20. You can choose many together: machines, weights, the front of the gym."],
   has: ["What does your gym have?", "Tap everything you have."],
-  trial: ["Can new people try one day free?", "Their message comes to your WhatsApp."],
+  trial: ["Can new people try one day free?", "Many people join after one free day."],
+  contact: ["How can people contact you?", "Choose one or more. You can change it any day."],
 };
 
 /** One answer to tap. */
@@ -86,27 +92,25 @@ const Hours = ({ content, set }: Props) => (
   </div>
 );
 
-const WANTED = ["The gym floor", "Your best machines", "The front of the gym"];
-/** Three places that say what to take. The first one is the big photo at the top of the website. */
-function Shots({ gymId, content, setPhotos }: Props) {
-  const [slots, setSlots] = useState(() => WANTED.map((_, i) => content.photos[i] ?? ""));
-  const latest = useRef(slots); // two photos can be on their way at the same time
-  function put(i: number, name: string) {
-    const before = latest.current, next = before.with(i, name);
-    latest.current = next;
-    setSlots(next);
-    setPhotos((now) => [...next.filter(Boolean), ...now.filter((one) => !before.includes(one) && !next.includes(one))].slice(0, LIMITS.photos));
-  }
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-sm:[&>:first-child]:col-span-2">
-      {WANTED.map((what, i) => (
-        <PhotoSlot key={what} gymId={gymId} photo={slots[i]} what={what} onChange={(name) => put(i, name)}>
-          <ImagePlus size={24} aria-hidden="true" />{i ? "Tap to add" : "Tap to add your main photo"}
-        </PhotoSlot>
-      ))}
-    </div>
-  );
-}
+const Logo = ({ gymId, known, content, set }: Props) => <LogoPicker gymId={gymId} gym={known.gym_name.trim()} logo={content.logo} onChange={(logo) => set({ logo })} />;
+
+const Where = ({ content, set }: Props) => (
+  <div className="space-y-5">
+    <TextArea label="Address" name="own-address" optional maxLength={200} rows={2} placeholder="2nd floor, Metro Plaza, Kondapur main road" value={content.address} onChange={(e) => set({ address: e.target.value })} />
+    <Field label="City" name="own-city" optional maxLength={40} value={content.city} onChange={(e) => set({ city: e.target.value })} />
+    <Field label="What is near it?" name="own-landmark" optional maxLength={200} placeholder="Opposite SBI bank" value={content.landmark} onChange={(e) => set({ landmark: e.target.value })} />
+  </div>
+);
+
+const Main = ({ gymId, content, setPhotos }: Props) => (
+  <div className="max-w-md">
+    <PhotoSlot gymId={gymId} photo={content.photos[0] ?? ""} what="Main photo" onChange={(name) => setPhotos((now) => [...(name ? [name] : []), ...now.slice(1)])}>
+      <ImagePlus size={24} aria-hidden="true" />Tap to add your main photo
+    </PhotoSlot>
+  </div>
+);
+
+const Shots = ({ gymId, content, setPhotos }: Props) => <Gallery gymId={gymId} photos={content.photos} onChange={setPhotos} />;
 
 const Has = ({ content, set }: Props) => (
   <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Facilities">
@@ -128,7 +132,57 @@ function Trial({ content, set }: Props) {
   );
 }
 
-const PARTS = { kind: Kind, hours: Hours, shots: Shots, has: Has, trial: Trial };
+const WAYS: Record<ContactWay, [name: string, about: string]> = {
+  form: ["A form", "They write their name, number and question. You see it under Enquiries in GymScribe."],
+  whatsapp: ["WhatsApp", "One tap opens a chat with you."],
+  call: ["Phone call", "One tap calls you."],
+};
+/** The ways a visitor can reach the gym. One always stays on. */
+export function ContactWays({ content, set }: Pick<Props, "content" | "set">) {
+  const [last, setLast] = useState(false);
+  function tap(way: ContactWay) {
+    const next = CONTACT.filter((one) => (one === way ? !content.contact.includes(one) : content.contact.includes(one)));
+    setLast(!next.length);
+    if (next.length) set({ contact: next });
+  }
+  return (
+    <>
+      <div className="grid gap-2.5" role="group" aria-label="How people contact you">
+        {CONTACT.map((way) => (
+          <Answer key={way} wide on={content.contact.includes(way)} onClick={() => tap(way)}>
+            <span><span className="block">{WAYS[way][0]}</span><span className="block text-sm font-normal text-muted">{WAYS[way][1]}</span></span>
+          </Answer>
+        ))}
+      </div>
+      <p role="status" className="mt-2 text-sm text-ink">{last && "Keep at least one, so that people can reach you."}</p>
+    </>
+  );
+}
+
+const Contact = ({ content, set }: Props) => (
+  <>
+    <ContactWays content={content} set={set} />
+    {content.contact.some((way) => way !== "form") && (
+      <div className="mt-4"><Field label="Your number for calls and WhatsApp" name="own-phone" type="tel" optional={false} required={false} maxLength={20} value={content.phone} onChange={(e) => set({ phone: e.target.value })} /></div>
+    )}
+  </>
+);
+
+/** What the owner answered, said back to them in a few words. */
+function answered(step: Question, { look, content: c }: Props, name: string) {
+  const more = c.photos.length - 1;
+  return {
+    name, logo: c.logo ? "Logo added" : "No logo", kind: `${kindOf(look.template).name}, ${look.template[0].toUpperCase()}${look.template.slice(1)} look`,
+    hours: c.hours.trim() || "I’ll add timings later", place: [c.address.trim().split("\n")[0], c.city.trim()].filter(Boolean).join(", ") || "I’ll add the address later",
+    main: c.photos.length ? "Main photo added" : "I’ll add photos later", shots: more > 0 ? plural(more, "more photo") : "No more photos for now",
+    has: c.has.length ? c.has.slice(0, 3).join(", ") + (c.has.length > 3 ? ` and ${c.has.length - 3} more` : "") : "I’ll add facilities later",
+    trial: c.trial ? "Yes, one free day" : "No free trial", contact: c.contact.map((way) => WAYS[way][0]).join(", "),
+  }[step];
+}
+
+const PARTS = { logo: Logo, kind: Kind, hours: Hours, place: Where, main: Main, shots: Shots, has: Has, trial: Trial, contact: Contact };
+/** The part of the small website that each question is about. */
+const SHOWS: Partial<Record<Question, string>> = { hours: "visit", place: "visit", shots: "photos", has: "gym", contact: "visit" };
 
 /** One easy question at a time, with the website changing beside it. */
 export function Guide(props: Props) {
@@ -141,25 +195,38 @@ export function Guide(props: Props) {
   function keepName() {
     if (pending) return;
     if (!name.trim()) return setError("Enter the gym name.");
-    if (name.trim() === known.gym_name.trim()) return go("kind");
+    if (name.trim() === known.gym_name.trim()) return go("logo");
     start(async () => {
       const result = await renameGym(name).catch(() => ({ error: "Couldn't reach the server. Check your connection and try again." }));
       if (result.error) return setError(result.error);
-      go("kind");
+      go("logo");
     });
   }
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
   // Someone using a screen reader or the keyboard is taken to the new question
   useEffect(() => { if (first.current) first.current = false; else heading.current?.focus({ preventScroll: true }); }, [step]);
-  const empty = (step === "hours" && !content.hours.trim()) || (step === "shots" && !content.photos.length) || (step === "has" && !content.has.length);
+  const empty = (step === "hours" && !content.hours.trim()) || (step === "logo" && !content.logo) || (step === "place" && !content.address.trim()) || (step === "main" && !content.photos.length) || (step === "shots" && content.photos.length < 2) || (step === "has" && !content.has.length);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
       <section className="min-w-0 rounded-card border border-line bg-panel p-5 lg:p-7">
         <p className="text-sm text-muted">Step {at + 1} of {QUESTIONS.length + 1}</p>
         <div aria-hidden="true" className="mt-2.5 mb-6 flex gap-1.5">{[...QUESTIONS, "ready"].map((one, i) => <span key={one} className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-link" : "bg-surface"}`} />)}</div>
-        <h2 ref={heading} tabIndex={-1} className="text-xl leading-snug font-normal outline-none lg:text-2xl">{title}</h2>
-        <p className="mt-1 mb-5">{about}</p>
+        {/* Like a chat: what they said last, then what GymScribe asks next */}
+        <div key={step} className="animate-enter">
+          {at > 0 && (
+            <button type="button" onClick={() => go(QUESTIONS[at - 1])} className="mb-4 ml-auto block min-h-11 max-w-[85%] rounded-[1.125rem] rounded-br-[0.25rem] bg-primary-tint px-4 py-2.5 text-left text-sm break-words text-ink">
+              <span className="sr-only">You said: </span>{answered(QUESTIONS[at - 1], props, name)}<span className="sr-only">. Change it</span>
+            </button>
+          )}
+          <div className="mb-5 flex items-start gap-3">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-[50%] bg-surface"><Mark size={18} name={false} /></span>
+            <div className="min-w-0 flex-1 rounded-[1.125rem] rounded-tl-[0.25rem] bg-surface px-4 py-3">
+              <h2 ref={heading} tabIndex={-1} className="text-xl leading-snug font-normal outline-none">{title}</h2>
+              <p className="mt-1 text-sm">{about}</p>
+            </div>
+          </div>
+        </div>
         {step === "name" ? (
           <>
             <Field
@@ -179,12 +246,12 @@ export function Guide(props: Props) {
           {step === "name" ? <Button key="name" busy={pending} onClick={keepName}>{pending ? "Saving…" : "Next"}</Button> : <Button key="next" type="submit">{empty ? "Skip for now" : "Next"}</Button>}
         </div>
       </section>
-      <Beside {...{ gymId, look, content }} known={shown} />
+      <Beside {...{ gymId, look, content }} known={shown} show={SHOWS[step]} />
     </div>
   );
 }
 
-const Beside = (props: { gymId: string; known: Known; look: Look; content: Content }) => (
+const Beside = (props: { gymId: string; known: Known; look: Look; content: Content; show?: string }) => (
   <aside aria-label="Your website" className="lg:sticky lg:top-24">
     <p className="mb-2.5 text-center text-sm text-muted">Your website, while you answer</p>
     <LiveWebsite {...props} />
@@ -202,12 +269,13 @@ export function Ready({ content, gymId, known, look, open, see, busy, pay }: {
       ["Look and colour", "", true, "look", ""],
       ["Prices", known.plans.length ? "From your GymScribe plans" : "You have no plans on sale yet", known.plans.length > 0, "details", "prices"],
       ["Address and timings", "", !!(content.address && content.hours), "details", "place"],
-      ["Gym photos", content.photos.length ? `${content.photos.length} of ${LIMITS.photos}` : "", content.photos.length > 0, "photos", "gym-photos"],
+      ["Gym photos", content.photos.length ? photoCount(content.photos) : "", content.photos.length > 0, "photos", "gym-photos"],
+      ["Logo", "", !!content.logo, "photos", "logo"],
+      ["How people contact you", content.contact.map((way) => WAYS[way][0]).join(", "), true, "details", "contact"],
       ["Facilities", "", content.has.length > 0, "details", "facilities"],
       ["Free trial and offer", content.trial ? "You give a free trial" : "No free trial", !!(content.trial || content.deal), "details", "words"],
     ],
     [
-      ["Logo", "", !!content.logo, "photos", "logo"],
       ["Google rating and reviews", "New people look at this first", !!(content.rating || content.reviews.length), "details", "reviews"],
       ["Trainers", "", content.coaches.length > 0, "photos", "trainers"],
       ["Member results", "Before and after photos", content.results.length > 0, "photos", "results"],

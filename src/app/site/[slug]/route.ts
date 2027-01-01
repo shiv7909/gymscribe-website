@@ -32,5 +32,6 @@ export async function GET(_: Request, { params }: RouteContext<"/site/[slug]">) 
   const site = (await res.json()) as WebsiteRow | { off: true; gym_name: string } | null;
   if (!site) return html(notice("No gym here", "Check the address and try again."), 404);
   if ("off" in site) return html(notice(site.gym_name, "This website is switched off for now. Please call the gym or visit it."), 404);
-  return html(render(gymSite(site, SUPABASE_URL, "live")));
+  const send = { url: `${SUPABASE_URL}/rest/v1/rpc/send_website_enquiry`, key: SUPABASE_KEY, slug };
+  return html(render({ ...gymSite(site, SUPABASE_URL, "live"), send }));
 }

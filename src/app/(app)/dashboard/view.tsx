@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Dumbbell } from "lucide-react";
+import { ChevronRight, Dumbbell, Inbox } from "lucide-react";
 import Link from "next/link";
 import { useData } from "@/components/app-data";
 import { ChatLink } from "@/components/chat-link";
@@ -27,6 +27,23 @@ function TrainingToday() {
         <span className="num block text-sm text-muted">
           {!now ? "Weekly workouts for each member" : !plans?.length ? "Make a weekly workout for a member" : now.length ? `${plural(now.length, "session")} today, ${done} done` : "No training today"}
         </span>
+      </span>
+      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+    </Link>
+  );
+}
+
+/** Only for a gym with a website. On a phone this is the way to them. */
+function NewEnquiries() {
+  const { data } = useData("enquiries");
+  if (!data?.live && !data?.rows.length) return null;
+  const fresh = data.rows.filter((row) => row.status === "new");
+  return (
+    <Link href="/enquiries" className={`group mt-3 flex min-h-18 items-center gap-4 rounded-card border bg-panel px-5 py-3 transition-colors hover:bg-raised lg:px-7 ${fresh.length ? "border-link" : "border-line hover:border-line-strong"}`}>
+      <Inbox size={20} aria-hidden="true" className="shrink-0 text-link" />
+      <span className="min-w-0 grow">
+        <span className="block font-bold text-ink">{fresh.length ? `${plural(fresh.length, "new enquiry", "new enquiries")} from your website` : "Website enquiries"}</span>
+        <span className="block truncate text-sm text-muted">{fresh.length ? fresh.slice(0, 3).map((row) => row.name).join(", ") : "No one is waiting for a call"}</span>
       </span>
       <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
     </Link>
@@ -71,6 +88,8 @@ export function DashboardView() {
           ))}
         </div>
       </section>
+
+      <NewEnquiries />
 
       <section aria-label="Plans ending" className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {due.map(({ label, value, note, href, tone }) => (

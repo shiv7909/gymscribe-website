@@ -13,7 +13,12 @@ export type Known = Pick<WebsiteRow, "gym_name" | "phone" | "address" | "city" |
  * The owner's website as a phone shows it, changing while they answer. It is made here in the browser by the same code
  * as the real one, so nothing has to be saved first. It runs no scripts and can't be tapped.
  */
-export function LiveWebsite({ gymId, known, look, content }: { gymId: string; known: Known; look: Look; content: Content }) {
+export function LiveWebsite({ gymId, known, look, content, show = "main" }: {
+  gymId: string; known: Known; look: Look; content: Content;
+  /** The id of the part to scroll to, so that the owner sees what their answer changes. */
+  show?: string;
+}) {
+  const shown = useRef("main");
   const frame = useRef<HTMLIFrameElement>(null);
   const html = useMemo(() => render(gymSite({ ...known, folder: gymId, slug: "preview", ...look, content: { ...content, show_map: false } }, SUPABASE_URL, "embed")), [gymId, known, look, content]);
   const [first] = useState(html);
@@ -30,12 +35,19 @@ export function LiveWebsite({ gymId, known, look, content }: { gymId: string; kn
       page.documentElement.style.cssText = next.documentElement.style.cssText;
       page.body.className = next.body.className;
       page.body.innerHTML = next.body.innerHTML;
+      // Once for each question, or when its part first appears. The owner's own scrolling is left alone.
+      const part = page.getElementById(show);
+      if (!part) shown.current = "";
+      else if (shown.current !== show) {
+        shown.current = show;
+        page.defaultView!.scrollTo({ top: show === "main" ? 0 : part.offsetTop });
+      }
     };
     put();
     const element = frame.current;
     element?.addEventListener("load", put);
     return () => element?.removeEventListener("load", put);
-  }, [html]);
+  }, [html, show]);
 
   return (
     <div className="mx-auto h-[34rem] w-full max-w-[21rem] overflow-hidden rounded-[2.25rem] border-8 border-hero bg-hero">

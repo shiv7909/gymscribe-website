@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { Button, buttonClass } from "@/components/ui";
+import { QUESTIONS } from "@/components/website/steps";
 import type { Template } from "@/lib/website/content";
 
 /** What members ask, and what the website shows them. Only things every template really has. */
@@ -10,7 +11,7 @@ const ASKED = [
   ["Where is the gym?", "Your address, a map and a button for directions."],
   ["Which machines do you have?", "Your photos, machines and facilities."],
   ["Are the trainers good?", "Your trainers, member results, achievements and reviews."],
-  ["Can I try it for one day?", "They book a free trial, and the message comes to your WhatsApp."],
+  ["Can I try it for one day?", "They send a short form. You see their name and number in GymScribe and call them."],
 ];
 const REASONS = [
   ["Your posts go down. Your website stays.", "On Instagram, new people have to search old posts for your fees. On a website everything is in one place."],
@@ -18,7 +19,7 @@ const REASONS = [
   ["People trust what they can see", "Your owner’s name, real photos and trophies show that this is a serious gym."],
 ];
 const HAS = [
-  "Your logo and gym name", "Gym photos", "Plans and prices", "What all plans include", "Offers with a last day", "Free trial on WhatsApp",
+  "Your logo and gym name", "Contact form, WhatsApp and call", "Main photo and 20 gym photos", "Plans and prices", "What all plans include", "Offers with a last day", "Free trial",
   "Timings and ladies time", "Classes this week", "Facilities and machines", "Trainers", "Member results", "Achievements",
   "Reviews", "Owner’s photo and message", "Supplements", "Gym rules", "Map and directions", "Instagram and YouTube",
 ];
@@ -35,7 +36,7 @@ export function WhyWebsite({ template, address, begun, price, start }: { templat
           <h2 className="text-xl leading-snug font-normal lg:text-2xl">Why your gym needs a website</h2>
           <p className="mt-3 max-w-prose">Before joining, people look at a gym on their phone. Show them your photos, fees and timings in one link.</p>
           <ol className="mt-5 space-y-2.5 text-ink">
-            {["Answer 6 easy questions", "See your website", "Pay only if you like it"].map((one, i) => (
+            {[`Answer ${QUESTIONS.length} easy questions`, "See your website", "Pay only if you like it"].map((one, i) => (
               <li key={one} className="flex items-center gap-3"><span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-tint text-sm font-bold text-link">{i + 1}</span>{one}</li>
             ))}
           </ol>

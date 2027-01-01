@@ -14,19 +14,24 @@ const removeButton = "min-h-11 text-sm font-bold text-bad-active";
 const PLACES = ["col-span-2 aspect-16/11", "aspect-square", "aspect-square"];
 const placeName = (i: number) => (i ? `Photo ${i + 1}` : "Main photo");
 
+/** The main photo is not one of the 20. */
+export const photoCount = (photos: string[]) => `${Math.max(0, photos.length - 1)} of ${LIMITS.photos - 1} gym photos added`;
+
 /** Sends one picture at a time and says how it is going. */
 function useUpload(gymId: string, kind: "photo" | "logo", what: string) {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
   async function send(files: File[], added: (name: string) => void) {
-    try {
-      for (const [i, file] of files.entries()) {
-        setBusy(files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : "Uploading…");
+    const failed: string[] = []; // one bad photo out of twenty doesn't stop the others
+    for (const [i, file] of files.entries()) {
+      setBusy(files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : "Uploading…");
+      try {
         added(await uploadWebsitePhoto(gymId, file, kind));
+      } catch (e) {
+        failed.push(e instanceof Error ? e.message : `The ${what} didn't upload. Try again.`);
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : `The ${what} didn't upload. Try again.`);
     }
+    if (failed.length) setError(files.length > 1 ? `${failed.length} of ${files.length} photos didn't upload. Try those again. ${failed[0]}` : failed[0]);
     setBusy(undefined);
   }
   return { busy, error, setError, send };
@@ -88,6 +93,31 @@ export function ManyPhotos({ gymId, room, label, onAdd }: { gymId: string; room:
         <input type="file" accept="image/*" multiple className="sr-only" disabled={!!busy} onChange={(e) => { pick([...(e.target.files ?? [])]); e.target.value = ""; }} />
       </label>
       {error && <div className="w-full"><FormError>{error}</FormError></div>}
+    </>
+  );
+}
+
+/** The gym's photos as small squares, for adding many at once. Their order can be changed in the full editor. */
+export function Gallery({ gymId, photos, onChange }: { gymId: string; photos: string[]; onChange: (next: (photos: string[]) => string[]) => void }) {
+  return (
+    <>
+      {photos.length > 0 && (
+        <ul className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {photos.map((name, i) => (
+            <li key={name} className="relative aspect-square overflow-hidden rounded-control bg-surface">
+              {/* eslint-disable-next-line @next/next/no-img-element -- already small */}
+              <img src={websitePhotoUrl(gymId, name)} alt={placeName(i)} className="absolute inset-0 size-full object-cover" />
+              {!i && <span className="absolute top-1.5 left-1.5 rounded-full bg-page/85 px-2 py-0.5 text-xs font-bold text-ink">Main photo</span>}
+              <button type="button" aria-label={`Remove ${placeName(i).toLowerCase()}`} className={`${iconButton} absolute right-1 bottom-1`} onClick={() => onChange((now) => now.filter((n) => n !== name))}><Trash2 size={18} aria-hidden="true" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        {photos.length < LIMITS.photos && <ManyPhotos gymId={gymId} room={LIMITS.photos - photos.length} label="Choose photos" onAdd={(name) => onChange((now) => [...now, name].slice(0, LIMITS.photos))} />}
+        <span className="text-sm text-muted">{photoCount(photos)}</span>
+      </div>
+      {!photos.length && <p className="mt-3 text-sm text-muted">You have no main photo yet, so the first one becomes your main photo.</p>}
     </>
   );
 }
@@ -171,7 +201,7 @@ export function PhotoPicker({ gymId, photos, onChange }: { gymId: string; photos
   const room = LIMITS.photos - photos.length;
 
   function add(files: File[]) {
-    setError(files.length > room ? `A website has ${LIMITS.photos} photos at most, so only the first ${room} were added.` : undefined);
+    setError(files.length > room ? `A website has a main photo and ${LIMITS.photos - 1} more at most, so only the first ${room} were added.` : undefined);
     void send(files.slice(0, room), (name) => onChange((now) => [...now, name].slice(0, LIMITS.photos)));
   }
 
@@ -215,7 +245,7 @@ export function PhotoPicker({ gymId, photos, onChange }: { gymId: string; photos
             <input id="add-photos" type="file" accept="image/*" multiple className="sr-only" disabled={!!busy} onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />
           </label>
         )}
-        <span className="text-sm text-muted">{photos.length} of {LIMITS.photos} added</span>
+        <span className="text-sm text-muted">{photoCount(photos)}</span>
       </div>
       <div className="mt-3"><FormError>{error}</FormError></div>
     </div>

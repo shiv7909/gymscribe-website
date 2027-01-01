@@ -7,17 +7,21 @@ import { MemberFields, usePhotoUpload } from "@/components/member-form";
 import { PlanFields } from "@/components/plan-fields";
 import { useToast } from "@/components/toast";
 import { Avatar, Button, ButtonLink, Card, DataList, FormError } from "@/components/ui";
+import { markEnquiry } from "@/lib/actions/enquiries";
 import { addMember } from "@/lib/actions/members";
 import { addMonths, formatDate, formatMoney, todayInIndia } from "@/lib/format";
-import type { Plan } from "@/lib/types";
-
-const REVIEW = "/members/new?step=review";
+import { withParams } from "@/lib/params";
+import type { Enquiry, Plan } from "@/lib/types";
 
 /**
  * Fill in, look it over, then save. Nothing is saved before "Confirm and save". The form stays on the page
  * behind the review, so going back finds everything as it was, the photo too.
  */
-export function AddMemberForm({ gymId, plans }: { gymId: string; plans: Plan[] }) {
+export function AddMemberForm({ gymId, plans, enquiry }: {
+  gymId: string; plans: Plan[];
+  /** From the gym's website. Saving marks it as joined. */
+  enquiry?: Enquiry;
+}) {
   const router = useRouter();
   const toast = useToast();
   const refresh = useRefresh();
@@ -34,7 +38,7 @@ export function AddMemberForm({ gymId, plans }: { gymId: string; plans: Plan[] }
     event.preventDefault();
     setError(undefined);
     setEntered(new FormData(event.currentTarget));
-    window.history.pushState(null, "", REVIEW);
+    window.history.pushState(null, "", withParams("/members/new", { step: "review", enquiry: enquiry?.id }));
   }
 
   async function save() {
@@ -62,6 +66,8 @@ export function AddMemberForm({ gymId, plans }: { gymId: string; plans: Plan[] }
       return stop("Couldn't reach the server. Check your connection, then see if the member is in your list before trying again.");
     }
     if (result.error) return stop(result.error);
+    // The member is saved whatever happens here. The owner can still mark the enquiry by hand.
+    if (enquiry) await markEnquiry(enquiry.id, "joined").catch(() => {});
     await refresh(result.href);
     toast(result.notice!);
     router.replace(result.href!); // still "Saving…" until the member's page is there
@@ -70,7 +76,7 @@ export function AddMemberForm({ gymId, plans }: { gymId: string; plans: Plan[] }
   return (
     <>
       <form onSubmit={review} onKeyDown={nextField} hidden={reviewing} className="space-y-5">
-        <MemberFields>
+        <MemberFields person={enquiry}>
           <PlanFields plans={plans} startHint="Leave empty to start today." />
         </MemberFields>
         <div className="flex flex-wrap gap-3 pt-1">

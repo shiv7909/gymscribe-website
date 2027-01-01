@@ -30,6 +30,8 @@ export type Site = Omit<Content, "photos" | "logo"> & {
   url?: string;
   /** What the website costs, while this owner hasn't bought it yet. */
   price?: string;
+  /** Where a live website's form is sent: the database's own address and its public key. */
+  send?: { url: string; key: string; slug: string };
   plans: SitePlan[];
   photos: Photo[];
   logo: string;
@@ -55,14 +57,14 @@ export function page(s: Site, body: Html): string {
   const title = live ? [s.gym, s.city].filter(Boolean).join(", ") : s.mode === "sample" ? `${s.gym}: sample gym website` : `${s.gym}: how your website will look`;
   const about = live ? s.intro : s.mode === "sample" ? "A sample gym website by GymScribe." : "";
   // Read by the page's own script. Colours are listed once, in content.ts.
-  const data = JSON.stringify({ mode: s.mode, template: s.template, name: s.gym, color: s.color, colors: COLORS[s.template], trial: s.trial, phone: s.phone });
+  const data = JSON.stringify({ mode: s.mode, template: s.template, name: s.gym, color: s.color, colors: COLORS[s.template], phone: s.contact.includes("whatsapp") ? s.phone : "", saves: s.contact.includes("form"), send: s.send });
   const facts = JSON.stringify({
-    "@context": "https://schema.org", "@type": "ExerciseGym", name: s.gym, url: s.url, telephone: s.phone && `+91${s.phone}`,
+    "@context": "https://schema.org", "@type": "ExerciseGym", name: s.gym, url: s.url, telephone: s.phone && s.contact.includes("call") && `+91${s.phone}`,
     address: s.address && { "@type": "PostalAddress", streetAddress: s.address, addressLocality: s.city || undefined, addressCountry: "IN" },
     image: s.photos[0]?.src,
   }).replace(/</g, "\\u003c");
   // The maker shows the bar too, because it is a big part of how the website looks on a phone
-  const reach = (live || s.mode === "embed") && s.phone;
+  const reach = (live || s.mode === "embed") && [...ways(s), ...(s.contact.includes("form") ? [h`<a href="#visit">Message</a>`] : [])];
   const [, main, on] = COLORS[s.template][s.color];
   const [font, bar] = LOOK[s.template];
   return h`<!DOCTYPE html>
@@ -91,7 +93,7 @@ export function page(s: Site, body: Html): string {
   <a class="skip" href="#main">Skip to the content</a>
 ${body}
   <footer>${name(s)}<p>${live ? h`Website by <a href="https://gymscribe.in/build-your-website">GymScribe</a>` : s.mode === "sample" ? "Sample website by GymScribe. The gym, people and prices are examples." : "This is how your website will look. Only you can see this page."}</p></footer>${reach && h`
-  <nav class="reach" aria-label="Contact"><a href="tel:+91${s.phone}">Call</a><a href="https://wa.me/91${s.phone}?text=${encodeURIComponent(`Hi! I saw the ${s.gym} website.`)}" target="_blank" rel="noopener">WhatsApp</a></nav>`}${s.price && h`
+  <nav class="reach" aria-label="Contact">${reach}</nav>`}${s.price && h`
   <nav class="try mine" aria-label="Your website"><a href="/website#ready">← Change it</a><a class="buy" href="/website#pay">Get it live, ${s.price}</a></nav>`}
 </body>
 </html>
@@ -106,17 +108,37 @@ export const top = (s: Site, links: [id: string, label: string, shown: unknown][
     <a class="btn" href="#visit">${button}</a>
   </header>`;
 
-/** Writes a WhatsApp message to the gym. `goal` names the list of things to choose from. */
-export const form = (s: Site, goal: string, choices: string[]) => h`
+export const hasForm = (s: Site) => s.contact.includes("form") || s.contact.includes("whatsapp");
+export const trainerTopic = (name: string) => `Trainer ${name}`;
+/** What someone can ask about: joining, what this gym offers, or one of its trainers. page.js knows the first two by these words. */
+const topics = (s: Site) => [...new Set([
+  ...(s.trial ? ["Free trial"] : []), "Fees and joining", ...s.offers.map((o) => o.title),
+  ...(s.coaches.length ? s.coaches.map((c) => trainerTopic(c.title)) : ["Talk to a trainer"]), "Something else",
+])];
+
+/** Comes to Enquiries in the owner's GymScribe. With WhatsApp only, it writes the message there instead and needs no number. */
+export const form = (s: Site) => hasForm(s) && h`
         <form id="trial">
           <input type="hidden" name="plan">
-          <label>Your name<input name="name" autocomplete="given-name" maxlength="40"></label>
-          ${choices.length > 0 && h`<label>${goal}<select name="goal">${choices.map((c) => h`<option>${c}</option>`)}</select></label>`}
-          <label>When will you come?<select name="when"><option>tomorrow morning</option><option>tomorrow evening</option><option>this weekend</option></select></label>
-          <output></output>
-          <button class="btn big">Send on WhatsApp</button>
+          <label>Your name<input name="name" autocomplete="name" maxlength="60"${s.contact.includes("form") && " required"}></label>${s.contact.includes("form") && h`
+          <label>Your mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required pattern="(\\+?91|0)?[\\s\\-]*[6-9]([\\s\\-]*[0-9]){9}" title="A 10-digit mobile number"></label>`}
+          <label>What do you want to ask?<select name="topic">${topics(s).map((one) => h`<option>${one}</option>`)}</select></label>
+          <label>Message, if you want<textarea name="message" rows="2" maxlength="500"></textarea></label>
+          <button class="btn big">${s.contact.includes("form") ? "Send" : "Send on WhatsApp"}</button>${s.contact.includes("form") && h`
+          <p class="small">${name(s)} gets your name and number, to contact you.</p>`}
           <p role="status"></p>
         </form>`;
+
+const whatsapp = (s: Site) => `https://wa.me/91${s.phone}?text=${encodeURIComponent(`Hi! I saw the ${s.gym} website.`)}`;
+/** Each way the owner chose, as [address, words, kind]. A sample's number isn't real, so its buttons stay on the page. */
+const ways = (s: Site) => ([
+  ["call", `tel:+91${s.phone}`, "Call"], ["whatsapp", whatsapp(s), "WhatsApp"],
+] as const).filter(([way]) => s.phone && s.contact.includes(way)).map(([way, href, label]) =>
+  h`<a class="${way}" ${s.mode === "sample" ? h`href="#visit"` : way === "call" ? h`href="${href}"` : h`href="${href}" target="_blank" rel="noopener"`}>${label}</a>`);
+
+/** For someone who doesn't want to fill in a form. */
+export const direct = (s: Site) => ways(s).length > 0 && h`
+        <div class="direct"><p>${hasForm(s) ? "Or talk to us now" : "Talk to us now"}</p><div>${ways(s)}</div></div>`;
 
 const timings = (s: Site) => {
   const rows = [["Monday to Saturday", s.hours], ["Sunday", s.sunday], ["Ladies only", s.ladies], ["Who can join", s.who && WHO[s.who]], ["You can pay by", s.pay.join(", ")]].filter(([, text]) => text);
@@ -131,7 +153,7 @@ export const find = (s: Site) => {
           <p class="landmark">${lines(s.landmark)}</p>`}
           ${timings(s)}${s.show_map && s.address && h`
           <iframe class="map" src="https://www.google.com/maps?q=${place(s)}&output=embed" title="Map" loading="lazy" referrerpolicy="no-referrer"></iframe>`}
-          <p>${way && h`<a href="${way}" target="_blank" rel="noopener">Get directions</a> `}${s.phone && h`<a href="${s.mode === "sample" ? "#visit" : `tel:+91${s.phone}`}">${s.phone.slice(0, 5)} ${s.phone.slice(5)}</a> `}${s.instagram && h`<a href="https://www.instagram.com/${s.instagram}/" target="_blank" rel="noopener">Instagram</a> `}${s.youtube && h`<a href="${s.youtube}" target="_blank" rel="noopener">YouTube</a>`}</p>
+          <p>${way && h`<a href="${way}" target="_blank" rel="noopener">Get directions</a> `}${s.phone && s.contact.includes("call") && h`<a href="${s.mode === "sample" ? "#visit" : `tel:+91${s.phone}`}">${s.phone.slice(0, 5)} ${s.phone.slice(5)}</a> `}${s.instagram && h`<a href="https://www.instagram.com/${s.instagram}/" target="_blank" rel="noopener">Instagram</a> `}${s.youtube && h`<a href="${s.youtube}" target="_blank" rel="noopener">YouTube</a>`}</p>
         </div>`;
 };
 

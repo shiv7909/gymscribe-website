@@ -25,13 +25,17 @@ export function usePhotoUpload(gymId: string) {
   };
 }
 
-export const MemberFields = ({ member, photo, children }: { member?: Member; photo?: string | null; children?: ReactNode }) => (
+export const MemberFields = ({ member, person, photo, children }: {
+  member?: Member; photo?: string | null; children?: ReactNode;
+  /** Someone new whose name and number are known already. */
+  person?: { name: string; phone: string };
+}) => (
   <>
     <PhotoField name={member?.name ?? ""} src={photo} />
     <div className="grid gap-5 sm:grid-cols-2">
-      <Field label="Name" name="name" autoComplete="off" defaultValue={member?.name} />
+      <Field label="Name" name="name" autoComplete="off" defaultValue={(member ?? person)?.name} />
       <Field
-        label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="off" defaultValue={member?.phone}
+        label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="off" defaultValue={(member ?? person)?.phone}
         pattern="(\+?91|0)?[\s\-]*(\d[\s\-]*){10}" title="A 10-digit mobile number"
       />
     </div>

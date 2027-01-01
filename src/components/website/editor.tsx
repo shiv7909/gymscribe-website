@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { useToast } from "@/components/toast";
 import { Button, Card, Field, FormError, Select, TextArea, textLinkClass } from "@/components/ui";
 import { BuyWebsite, type Offer } from "@/components/website/buy";
-import { Guide, Ready } from "@/components/website/guide";
+import { ContactWays, Guide, Ready } from "@/components/website/guide";
 import { GymName } from "@/components/website/gym-name";
 import type { Known } from "@/components/website/live";
 import { ColorPicker, LookPicker, TrialChoice, TryLook, type Look } from "@/components/website/look";
@@ -104,7 +104,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallb
 
   /** Someone who comes back goes on from the first question they left empty. */
   function begin() {
-    const empty = { name: false, kind: false, hours: !content.hours, shots: !content.photos.length, has: !content.has.length, trial: false };
+    const empty = { name: false, logo: false, kind: false, hours: !content.hours, place: false, main: !content.photos.length, shots: false, has: !content.has.length, trial: false, contact: false };
     setStep(why?.begun ? (QUESTIONS.find((q) => empty[q]) ?? "ready") : QUESTIONS[0]);
   }
 
@@ -202,7 +202,7 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallb
             <TextArea label="Address" {...text("address", 200)} rows={2} />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="City" {...text("city", 40)} />
-              <Field label="WhatsApp and phone number" {...text("phone", 20)} type="tel" hint="Everyone can see this number. Trial messages come here." />
+              <Field label="WhatsApp and phone number" {...text("phone", 20)} type="tel" hint="People call and message this number." />
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Monday to Saturday timings" {...text("hours", 120)} placeholder="5 am to 10 pm" />
@@ -229,6 +229,9 @@ export function WebsiteEditor({ template, color, saved, gymId, gym, known, fallb
               <Field label="YouTube link" {...text("youtube", 200)} inputMode="url" hint="Paste the link of one video and it plays on your website." />
             </div>
           </div>
+        </Part>
+        <Part id="part-contact" title="How people contact you" about="A form, WhatsApp or a call" added>
+          <ContactWays content={content} set={set} />
         </Part>
         <Part id="part-words" title="First words and offer" about="What people read first, free trial, offer now" added={!!(content.headline || content.intro || content.deal || content.trial)}>
           <div className="space-y-5">

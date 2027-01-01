@@ -1,4 +1,4 @@
-// What every gym website does by itself, without any 3D: the strip on a sample, the timings, the video and the WhatsApp message.
+// What every gym website does by itself, without any 3D: the strip on a sample, the timings, the video and the contact form.
 import { openNow } from "./open.js";
 
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -43,21 +43,50 @@ function details() {
   for (const el of $$("[data-count]")) count.observe(el);
 }
 
-/** The free trial form writes the WhatsApp message as it is filled in. */
-function trial() {
-  const form = document.getElementById("trial"), out = form.querySelector("output"), get = (n) => form.elements[n]?.value.trim();
-  const write = () => { const name = get("name"); out.textContent = `Hi! ${name ? `I’m ${name}. ` : ""}I’d like ${site.trial ? "a free trial" : "to visit"}${get("goal") ? ` for ${get("goal")}` : ""}${site.trial || get("goal") ? "," : ""} ${get("when")}.${get("plan") ? ` I’m looking at the ${get("plan")} plan.` : ""}`; };
-  form.addEventListener("input", write); form.addEventListener("submit", (e) => {
-    e.preventDefault(); if (site.mode === "live" && site.phone) { const to = `https://wa.me/91${site.phone}?text=${encodeURIComponent(out.textContent)}`; open(to, "_blank", "noopener"); form.querySelector("[role=status]").textContent = "WhatsApp opens with your message. Press send there."; return; }
-    form.querySelector("[role=status]").textContent = "This is a sample. On your website, this opens your own WhatsApp with the message ready.";
-  }); write();
-  // Tapping a price names that plan in the message. The link itself goes to the form.
-  for (const link of $$("[data-plan]")) link.addEventListener("click", () => { form.elements.plan.value = link.dataset.plan; write(); document.getElementById("picked").textContent = `You chose ${link.dataset.plan}.`; });
+/** The visitor's own words, ready for WhatsApp. */
+function written(get) {
+  const topic = get("topic"), small = /^[A-Z][a-z]/.test(topic) ? topic[0].toLowerCase() + topic.slice(1) : topic;
+  return ["Hi!", get("name") && `I’m ${get("name")}.`, topic === "Free trial" ? "I’d like a free trial." : topic !== "Something else" && `I want to ask about ${small}.`,
+    get("plan") && `I’m looking at the ${get("plan")} plan.`, get("message")].filter(Boolean).join(" ");
+}
+const chat = (text) => `https://wa.me/91${site.phone}?text=${encodeURIComponent(text)}`;
+const make = (tag, more, ...inside) => { const el = Object.assign(document.createElement(tag), more); el.append(...inside); return el; };
+
+/** The form goes to Enquiries in the owner's GymScribe. When the owner chose only WhatsApp, it opens that with the message ready. */
+function contact() {
+  const form = document.getElementById("trial"); if (!form) return;
+  const get = (n) => form.elements[n]?.value.trim() ?? "", status = form.querySelector("[role=status]"), button = form.querySelector("button");
+  const choose = (topic) => { if ([...form.elements.topic.options].some((o) => o.value === topic)) form.elements.topic.value = topic; };
+  /** What went wrong, and WhatsApp as the other way when the gym has it. What was typed stays. */
+  const stop = (why) => { button.disabled = false; button.textContent = "Send"; status.replaceChildren(why, ...(site.phone ? [" ", make("a", { href: chat(written(get)), target: "_blank", rel: "noopener" }, "Send it on WhatsApp instead")] : [])); };
+  const sent = () => {
+    const digits = get("phone").replace(/\D/g, "").slice(-10);
+    const done = make("div", { className: "sent", tabIndex: -1 }, make("h3", {}, `Sent. Thank you, ${get("name")}.`), make("p", {}, `${site.name} will contact you on ${digits.slice(0, 5)} ${digits.slice(5)}.`));
+    if (site.phone) done.append(make("a", { className: "btn", href: chat(written(get)), target: "_blank", rel: "noopener" }, "Also send on WhatsApp"));
+    document.getElementById("picked").textContent = ""; form.replaceWith(done); done.focus();
+  };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); if (button.disabled) return;
+    if (site.mode !== "live") { status.textContent = `${site.mode === "sample" ? "This is a sample." : "Nothing was sent."} On your ${site.mode === "sample" ? "" : "live "}website, this ${site.saves ? "comes to Enquiries in your GymScribe, with their name and number" : "opens your own WhatsApp with the message ready"}.`; return; }
+    if (!site.saves) { open(chat(written(get)), "_blank", "noopener"); status.textContent = "WhatsApp opens with your message. Press send there."; return; }
+    button.disabled = true; button.textContent = "Sending…"; status.textContent = "";
+    try {
+      const { url, key, slug } = site.send;
+      const answer = await fetch(url, { method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ p_slug: slug, p_name: get("name"), p_phone: get("phone"), p_topic: get("topic"), p_plan: get("plan"), p_message: get("message") }) });
+      if (answer.ok) return sent();
+      const why = (await answer.text()).match(/ENQUIRY_\w+/)?.[0];
+      stop({ ENQUIRY_INVALID: "Check your name and your 10-digit mobile number.", ENQUIRY_TOO_MANY: "The gym already has your message. Please wait for them to contact you." }[why] ?? "It wasn’t sent. Please try again.");
+    } catch { stop("It wasn’t sent. Check your internet and try again."); }
+  });
+  // Tapping a price or a trainer puts that in the form. The link itself goes to the form.
+  for (const link of $$("[data-plan]")) link.addEventListener("click", () => { form.elements.plan.value = link.dataset.plan; choose("Fees and joining"); document.getElementById("picked").textContent = `You chose ${link.dataset.plan}.`; });
+  for (const link of $$("[data-topic]")) link.addEventListener("click", () => choose(link.dataset.topic));
 }
 
 let now, hear = () => {};
 /** Starts the page. It never waits for the 3D, which is a much bigger file. */
-export function page() { dress((next) => { now = next; hear(next); }); trial(); details(); }
+export function page() { dress((next) => { now = next; hear(next); }); contact(); details(); }
 /** Tells the 3D picture the gym's name and colour, now and whenever someone tries another. */
 export function listen(change) { hear = change; change(now); }
 /** Without 3D, the still picture stays. */
