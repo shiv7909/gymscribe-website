@@ -1,3 +1,6 @@
 /* Titan: plaster, marble and museum letters. */
-:root { --bg: #e6e9e6; --box: #f8f9f6; --ink: #1d2422; --soft: #46514d; --line: #b3bbb6; --field: #fff; --field-line: #6d7873; --round: .125rem; --display: "GS Engraved", Inter, sans-serif; --heavy: 400; --wide: .64; --big: 1.12; --tight: .02em; color-scheme: light; }
+:root { --bg: #e6e9e6; --box: #f8f9f6; --ink: #1d2422; --soft: #46514d; --line: #b3bbb6; --field: #fff; --field-line: #6d7873; --round: .125rem; --display: "GS Engraved", Inter, sans-serif; --heavy: 400; --wide: .64; --big: 1.12; --tight: .02em; color-scheme: light; --deal: var(--box); }
 .shots img, .people img { border: .375rem solid #fff; }
+/* The arches of the room, again around people and the small photos on a phone */
+.people img, .owner img { border-radius: 99rem 99rem var(--round) var(--round); }
+@media (max-width: 39.99rem) { .shots:not(.n2) img:not(:first-child, :last-child:nth-child(even)) { border-radius: 99rem 99rem var(--round) var(--round); } }

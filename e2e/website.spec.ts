@@ -35,10 +35,10 @@ for (const sample of SAMPLES)
       await expect(page.locator("#scene")).toHaveClass("on");
       const name = page.getByRole("heading", { level: 1 });
       await expect(name).toHaveText("Sri Venkateshwara Fitness Zo");
-      // The picture is first and no words are on it. The one main button can be seen at once, and prices come straight after.
+      // The picture is first. Words end where its solid side ends, and on a phone they only touch its faded edge. The one main button can be seen at once, and prices come straight after.
       const [picture, words] = [(await page.locator(".pic").boundingBox())!, (await page.locator(".hello").boundingBox())!];
-      if (width < 800) expect(words.y).toBeGreaterThanOrEqual(picture.y + picture.height);
-      else expect(words.x + words.width).toBeLessThanOrEqual(picture.x);
+      if (width < 800) expect(words.y).toBeGreaterThanOrEqual(picture.y + picture.height * 0.9);
+      else expect(words.x + words.width).toBeLessThanOrEqual(picture.x + picture.width * 0.21);
       await expect(page.locator(".hello .btn")).toHaveCount(1);
       expect(await page.locator(".hero + section").getAttribute("id")).toBe("plans");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -67,7 +67,7 @@ test("tapping a price or a trainer puts that in the form", async ({ page }) => {
   await expect(page.getByText("You chose 12 months.")).toBeInViewport();
   await expect(page.locator("#trial [name=plan]")).toHaveValue("12 months");
   await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Fees and joining");
-  await page.getByRole("link", { name: "Talk to Meena Joshi" }).click();
+  await page.getByRole("link", { name: "Ask a question to Meena Joshi" }).click();
   await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Trainer Meena Joshi");
 });
 

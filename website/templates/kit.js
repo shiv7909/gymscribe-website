@@ -63,7 +63,8 @@ export function stage(canvas, gl, camera, { draw, resize, scene, finish }) {
   let began = performance.now(), sharp = Math.min(devicePixelRatio, 1.75), last = 0, slow = 0, going = false, shown = true, tired = false, held = false, rest = 0;
   const fit = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    gl.setPixelRatio(sharp); gl.setSize(w, h, false); camera.aspect = w / h; resize?.(w, h, gl.domElement.height); camera.updateProjectionMatrix(); if (!going) draw(performance.now() / 1000, 0);
+    gl.setPixelRatio(Math.min(sharp, Math.max(1, Math.sqrt(1.6e6 / (w * h))))); // a big screen gets no more dots than a small laptop can draw
+    gl.setSize(w, h, false); camera.aspect = w / h; resize?.(w, h, gl.domElement.height); camera.updateProjectionMatrix(); if (!going) draw(performance.now() / 1000, 0);
   };
   const frame = (now) => {
     if (!going) return; if (tired && !held && now > rest) { finish?.(); draw(now / 1000, 0); return void (going = false); }

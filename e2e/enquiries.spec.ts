@@ -39,6 +39,7 @@ test("a visitor's form reaches the owner, who calls them and adds them as a memb
     await ask(visitor, slug, name, phone);
     await expect(visitor.getByText(`Sent. Thank you, ${name}.`)).toBeVisible();
   }
+  await visitor.close(); // or its 3D picture keeps the computer busy for the rest of this test
 
   await page.goto("/dashboard");
   await page.getByRole("link", { name: /2 new enquiries from your website/ }).click();

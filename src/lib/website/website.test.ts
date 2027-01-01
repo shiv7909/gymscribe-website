@@ -95,10 +95,10 @@ describe("a gym's website", () => {
   it.each(all)("%s: answers what visitors ask first", (template) => {
     const content = {
       rating: "4.8", rated_by: "1,210", first_day: "Bring a towel\nMeet the trainer", questions: [{ title: "Can I pause?", text: "Yes, once." }, { title: "No answer yet", text: "" }], pay: ["Cash", "UPI", "Bitcoin"], landmark: "Opposite SBI bank",
-      hours: "5 am to 10 pm", sunday: "Closed", youtube: "https://youtu.be/dQw4w9WgXcQ",
+      hours: "5 am to 10 pm", sunday: "Closed", youtube: "https://youtu.be/dQw4w9WgXcQ", machines: "6,000 kg of plates, 6 racks",
     };
     const page = live({ template, content });
-    for (const words of ["<b>4.8</b> on Google, 1,210 ratings", "<li>Bring a towel</li><li>Meet the trainer</li>", "Can I pause?", "Yes, once.", "UPI, Cash", "Opposite SBI bank", 'data-hours="5 am to 10 pm" data-sunday="Closed"', 'data-video="dQw4w9WgXcQ"', 'aria-label="Contact"']) expect(page).toContain(words);
+    for (const words of ['<b class="star">4.8</b> on Google, 1,210 ratings', "<li>6,000 kg of plates</li><li>6 racks</li>", "<li>Bring a towel</li><li>Meet the trainer</li>", "Can I pause?", "Yes, once.", "UPI, Cash", "Opposite SBI bank", 'data-hours="5 am to 10 pm" data-sunday="Closed"', 'data-video="dQw4w9WgXcQ"', 'aria-label="Contact"']) expect(page).toContain(words);
     for (const words of ["No answer yet", "Bitcoin", "ytimg"]) expect(page).not.toContain(words);
     for (const words of ["on Google", "Your first day", "Good to know", "You can pay by", "See the gym"]) expect(live({ template })).not.toContain(words);
   });

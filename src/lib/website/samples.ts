@@ -40,7 +40,7 @@ export const samples: Record<Template, Site> = {
       address: "2nd floor, Metro Plaza\nKondapur main road\nHyderabad 500084", city: "Hyderabad", who: "all", hours: "5 am to 10 pm", sunday: "6 am to 12 pm", ladies: "11 am to 3 pm",
     }),
     template: "iron", gym: "Iron House Gym",
-    plans: [plan(1, "1 month", "₹1,500"), plan(3, "3 months", "₹4,000", "", "₹1,333 a month"), plan(6, "6 months", "₹7,000", "With a diet plan", "₹1,167 a month"), plan(12, "12 months", "₹12,000", "₹1,000 a month")],
+    plans: [plan(1, "1 month", "₹1,500"), plan(3, "3 months", "₹4,000", "", "₹1,333 a month"), plan(6, "6 months", "₹7,000", "With a diet plan", "₹1,167 a month"), plan(12, "12 months", "₹12,000", "With a diet plan", "₹1,000 a month", true)],
     photos: shots("iron", ["A loaded barbell on the floor.", "Close view of a weight plate.", "Kettlebells in a row.", "Dumbbells on the floor."]),
   },
   titan: {
@@ -50,7 +50,7 @@ export const samples: Record<Template, Site> = {
       questions: [{ title: "Do I need to compete to train here?", text: "No. Most members train to look and feel better." }, { title: "Is there a diet plan for vegetarians?", text: "Yes, with dal, paneer, curd and soya." }],
       intro: "A bodybuilding gym in Jubilee Hills, Hyderabad. Train with people who have competed.",
       about: "Vikram Rao competed in bodybuilding for eleven years and opened this gym in 2014. He makes a new workout plan for every member every six weeks.",
-      facts: [{ title: "Members", text: "310" }, { title: "Trainers", text: "5" }, { title: "Dumbbells up to", text: "60 kg" }],
+      facts: [{ title: "Members", text: "310" }, { title: "Trainers", text: "5" }, { title: "Heaviest dumbbell", text: "60 kg" }],
       offers: [
         { title: "Bodybuilding", text: "Train one or two body parts a day, with a trainer checking your form." },
         { title: "Competition training", text: "16 weeks of training, diet and posing for your first show." },

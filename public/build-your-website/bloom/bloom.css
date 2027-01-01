@@ -1,3 +1,8 @@
 /* Bloom: soft morning colours and an old-style serif. */
 :root { --come: open; --bg: #fff7f5; --box: #fbe6e6; --ink: #35122f; --soft: #6b4866; --line: #ecccd6; --field: #fff; --field-line: #9a7393; --round: .875rem; --display: Fraunces, Georgia, serif; --heavy: 600; --wide: .6; --tight: -.02em; color-scheme: light; }
+
 .btn { border-radius: 99rem; }
+/* It opens and ends at the lotus pond in the evening, with the soft colours between. */
+.top, .hero, .visit, footer { --hero: #692a5d; --bg: #561f4b; --box: #692a5d; --foot: #692a5d; --ink: #fff3f1; --soft: #ecccd9; --line: rgb(255 255 255 / .24); --field: #4b1a41; --field-line: #b98bab; --focus: var(--ink); --tick: #ffbcd3; color-scheme: dark; }
+@media (max-width: 51.99rem) { .hero { padding-bottom: 2.5rem; } }
+.top .btn, .hero .btn { box-shadow: 0 0 0 1.5px rgb(255 255 255 / .4); }

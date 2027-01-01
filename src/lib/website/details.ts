@@ -24,7 +24,7 @@ export const buttons = (s: Site) => h`${quick(s)}${s.deal && h`
 
 /** Two things people look for first: is it open now, and is it good. The page's script turns the timings into "Open now, till 10 pm". */
 const quick = (s: Site) => {
-  const stars = s.rating && h`<b>${s.rating}</b> on Google${s.rated_by && `, ${Number(s.rated_by).toLocaleString("en-IN")} ratings`}`, way = s.mode !== "sample" && directions(s);
+  const stars = s.rating && h`<b class="star">${s.rating}</b> on Google${s.rated_by && `, ${Number(s.rated_by).toLocaleString("en-IN")} ratings`}`, way = s.mode !== "sample" && directions(s);
   return (stars || s.hours) && h`
         <p class="quick">${s.hours && h`<span data-hours="${s.hours}" data-sunday="${s.sunday}">${s.hours}</span>`}${stars && (way ? h`<a href="${way}" target="_blank" rel="noopener">${stars}</a>` : h`<span>${stars}</span>`)}</p>`;
 };
@@ -32,10 +32,10 @@ const quick = (s: Site) => {
 export const facts = (s: Site) => s.facts.length > 0 && h`
         <dl>${s.facts.map((f) => h`<div><dt>${f.title}</dt><dd${/^\d[\d,]*$/.test(f.text) && !/^(19|20)\d\d$/.test(f.text) && h` data-count="${f.text.replace(/,/g, "")}"`}>${f.text}</dd></div>`)}</dl>`;
 
-/** Things typed one a line, or with commas between them. */
-const items = (text: string, split = /[\n,]+/) => text.split(split).map((one) => one.trim()).filter(Boolean);
+/** Things typed one a line, or with commas between them. The comma in 6,000 kg is not one of those. */
+const items = (text: string, split = /\n+|,(?!\d)/) => text.split(split).map((one) => one.trim()).filter(Boolean);
 
-export const hasAbout = (s: Site) => !!s.about || s.facts.length > 0 || !!s.owner.title;
+export const hasAbout = (s: Site) => !!s.about || !!s.owner.title;
 export const owner = (s: Site) => s.owner.title && h`
         <figure class="owner">${s.owner.photo && h`<img src="${s.owner.photo}" width="600" height="600" loading="lazy" alt="${s.owner.title}">`}<div>${s.owner.text && h`<p>${s.owner.text}</p>`}<figcaption>${s.owner.title}</figcaption></div></figure>`;
 
@@ -77,7 +77,7 @@ export const fees = (s: Site) => [(s.joining || s.training) && h`
 const cards = (id: "results" | "awards", list: Site["results"]): Html | false => list.length > 0 && h`
       <section class="results" id="${id}">
         <h2>${WORDS[id]}</h2>
-        <ul class="cards people">${list.map((r, i) => h`
+        <ul class="cards people${!list.some((one) => one.photo) && " plain"}">${list.map((r, i) => h`
           <li>${r.photo && h`<img src="${r.photo}" width="900" height="900" loading="lazy" alt="${r.title || `${WORDS[id]}, photo ${i + 1}`}">`}${r.title && h`<h3>${r.title}</h3>`}${r.text && h`<p>${r.text}</p>`}</li>`)}
         </ul>
       </section>`;
@@ -92,4 +92,4 @@ export const store = (s: Site): Html | false => !!s.store && h`
 
 export const face = (c: Site["coaches"][number]) => c.photo && h`<img class="face" src="${c.photo}" width="600" height="600" loading="lazy" alt="${c.title}">`;
 /** Opens the form with this trainer already chosen in it. */
-export const askTrainer = (s: Site, c: Site["coaches"][number]) => hasForm(s) && h`<a class="ask" href="#visit" data-topic="${trainerTopic(c.title)}">Talk to ${c.title}</a>`;
+export const askTrainer = (s: Site, c: Site["coaches"][number]) => hasForm(s) && h`<a class="ask" href="#visit" data-topic="${trainerTopic(c.title)}">Ask a question<span class="sr"> to ${c.title}</span></a>`;

@@ -50,7 +50,7 @@ export const directions = (s: Site) => s.map || (s.address ? `https://www.google
 const LOOK: Record<Template, [font: string, bar: string]> = {
   iron: ["archivo.woff2", "#17191c"], titan: ["engraved.woff", "#e6e9e6"],
   steel: ["league-gothic.woff2", "#11151b"], plate: ["archivo.woff2", "#1b1a19"], bell: ["kanit.woff2", "#131415"],
-  pulse: ["/assets/fonts/lexend.woff2", "#f3f6fb"], rope: ["/assets/fonts/lexend.woff2", "#d8f0e4"], bloom: ["fraunces.woff2", "#fff7f5"],
+  pulse: ["/assets/fonts/lexend.woff2", "#f3f6fb"], rope: ["/assets/fonts/lexend.woff2", "#d8f0e4"], bloom: ["fraunces.woff2", "#692a5d"],
 };
 export function page(s: Site, body: Html): string {
   const live = s.mode === "live";
@@ -149,6 +149,7 @@ export const find = (s: Site) => {
   const way = directions(s);
   return h`
         <div class="find" id="find">
+          <h3>Find us</h3>
           ${s.address && h`<address>${lines(s.address)}${s.city && !s.address.toLowerCase().includes(s.city.toLowerCase()) && h`<br>${s.city}`}</address>`}${s.landmark && h`
           <p class="landmark">${lines(s.landmark)}</p>`}
           ${timings(s)}${s.show_map && s.address && h`

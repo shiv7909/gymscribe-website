@@ -96,7 +96,7 @@ on while the gym's GymScribe plan is active and for 7 days after.
 
 - `src/lib/website` makes the pages: `content.ts` has the rules for what owners type and lists the 8 templates by the kind of gym, `layout.ts`
   is the one page they all share, `details.ts` its parts, and `samples.ts` the made-up gyms on `/build-your-website`.
-- `public/build-your-website/site.css` is the style of that page. Each `<template>/<template>.css` only sets colours, letters and corners.
+- `public/build-your-website/site.css` is the style of that page. Each `<template>/<template>.css` sets colours, letters and corners, and one touch of its own, such as Titan's arches or Bloom's evening purple.
 - The template's 3D picture is always at the top, and the gym's photos are under "Gym photos". Each scene's `enter`, `tap` and
   `finish` say how it starts, what a tap does, and how it ends on a slow phone; `--come` in the template's CSS is how the parts of the page come in. `website/templates` has the 3D and the page's own script
   (`npm run build:templates`).

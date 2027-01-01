@@ -13,9 +13,9 @@ const plans = (s: Site) => s.plans.length > 0 && h`
     <section class="plans" id="plans">
       <h2>${WORDS.plans}</h2>
       <ul class="prices">${s.plans.map((p) => {
-        const small = [p.perMonth && `${p.perMonth}${p.best ? ". Our lowest price." : ""}`, p.note].filter(Boolean);
+        const small = [p.perMonth, p.note].filter(Boolean);
         return h`
-        <li><a href="#visit" data-plan="${p.name}"${p.best && h` class="best"`}><span><b>${p.name}</b>${small.map((one) => h`<small>${one}</small>`)}</span><strong>${p.price}</strong></a></li>`;
+        <li><a href="#visit" data-plan="${p.name}"${p.best && h` class="best"`}><span><b>${p.name}</b>${small.map((one) => h`<small>${one}</small>`)}</span><strong>${p.price}</strong>${p.best && h`<em>Our lowest price a month</em>`}</a></li>`;
       })}
       </ul>${fees(s)}
     </section>`;
@@ -23,7 +23,7 @@ const plans = (s: Site) => s.plans.length > 0 && h`
 /** With 20 photos the rest wait behind a button, so that a phone neither loads them nor scrolls past them. */
 const FIRST_PHOTOS = 8;
 const photos = (s: Site) => {
-  const grid = (some: Site["photos"]) => h`<div class="shots n${some.length}">${some.map((p) => h`<img src="${p.src}" width="1200" height="900" loading="lazy" alt="${p.alt}">`)}</div>`;
+  const grid = (some: Site["photos"]) => h`<div class="shots n${some.length} m${some.length % 4}">${some.map((p) => h`<img src="${p.src}" width="1200" height="900" loading="lazy" alt="${p.alt}">`)}</div>`;
   const all = s.photos, first = all.length > FIRST_PHOTOS + 1 ? FIRST_PHOTOS : all.length;
   return all.length > 0 && h`
     <section class="inside" id="photos">
@@ -48,16 +48,16 @@ ${top(s, [["plans", "Prices", s.plans.length], ["photos", "Photos", s.photos.len
         <p class="where">${s.city}</p>`}${buttons(s)}${s.headline && h`
         <p class="line">${s.headline}</p>`}
         <p class="lead">${s.intro}</p>
-      </div>
+      </div>${facts(s)}
     </section>
 ${plans(s)}${photos(s)}${video(s)}${facilities(s)}${s.offers.length > 0 && h`
     <section class="offers" id="offers">
       <h2>${WORDS.offers}</h2>
-      <ul class="cards">${s.offers.map((o) => h`<li><h3>${o.title}</h3><p>${o.text}</p></li>`)}</ul>
+      <ul class="rows">${s.offers.map((o) => h`<li><h3>${o.title}</h3><p>${o.text}</p></li>`)}</ul>
     </section>`}${s.coaches.length > 0 && h`
     <section class="team">
       <h2>${WORDS.coaches}</h2>
-      <ul class="cards people">${s.coaches.map((c) => h`<li>${face(c)}<h3>${c.title}</h3><p>${c.text}</p>${askTrainer(s, c)}</li>`)}</ul>
+      <ul class="cards people${!s.coaches.some((c) => c.photo) && " plain"}">${s.coaches.map((c) => h`<li>${face(c)}<h3>${c.title}</h3><p>${c.text}</p>${askTrainer(s, c)}</li>`)}</ul>
     </section>`}${results(s)}${s.reviews.length > 0 && h`
     <section class="said">
       <h2>${WORDS.reviews}</h2>
@@ -65,7 +65,7 @@ ${plans(s)}${photos(s)}${video(s)}${facilities(s)}${s.offers.length > 0 && h`
     </section>`}${awards(s)}${hasAbout(s) && h`
     <section class="about" id="about">
       <h2>${s.about_title || "About us"}</h2>
-      <div class="text">${paragraphs(s.about)}</div>${owner(s)}${facts(s)}
+      <div><div class="text">${paragraphs(s.about)}</div>${owner(s)}</div>
     </section>`}${store(s)}${goodToKnow(s)}
     <section class="visit" id="visit">
       <div>

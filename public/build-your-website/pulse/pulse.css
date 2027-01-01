@@ -1,2 +1,4 @@
 /* Pulse: daylight, one strong colour, round friendly letters. */
 :root { --come: bounce; --bg: #f3f6fb; --box: #fff; --ink: #1b2333; --soft: #4d5a73; --line: #c8d2e3; --field: #fff; --field-line: #75829a; --round: 1rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 600; --wide: .64; --tight: -.035em; color-scheme: light; }
+/* The page ends in night blue. */
+.visit, footer { --bg: #101728; --box: #1b2438; --foot: #1b2438; --ink: #f3f6fb; --soft: #bcc7dc; --line: rgb(255 255 255 / .2); --field: #101728; --field-line: #7f8ca6; --focus: var(--ink); color-scheme: dark; }

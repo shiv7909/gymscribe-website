@@ -15,10 +15,12 @@
 * { margin: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-body { padding-bottom: var(--badge); -webkit-font-smoothing: antialiased; }
+/* --room is what floats over the end of the page. The footer grows by it, so its colour runs to the end. */
+body { --room: var(--badge); } body:not(:has(> footer)) { padding-bottom: var(--room); }
+body { -webkit-font-smoothing: antialiased; }
 /* On both: on the body alone it passes to the window, and cards still moving in widen the page. */
 html, body { overflow-x: clip; }
-.sample { padding-bottom: calc(5.5rem + var(--badge)); } /* room for the strip */
+.sample { --room: calc(5.5rem + var(--badge)); } /* for the strip */
 img, svg { display: block; max-width: 100%; height: auto; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select { font: inherit; color: inherit; }

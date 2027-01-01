@@ -68,7 +68,7 @@ test("choose, pay, and the website is live at once with the gym's own plans", as
   expect(status).toBe(200);
   await expect(seen.locator(".where")).toHaveText("Bengaluru");
   await expect(seen.locator("html")).toHaveAttribute("style", /#0a7a55/);
-  for (const words of ["12 Months", "₹9,600", "₹800 a month. Our lowest price."]) await expect(seen.getByText(words, { exact: true }).first()).toBeAttached();
+  for (const words of ["12 Months", "₹9,600", "₹800 a month", "Our lowest price a month"]) await expect(seen.getByText(words, { exact: true }).first()).toBeAttached();
   await expect(seen.locator(".try")).toHaveCount(0);
   expect(await seen.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // The form comes to the owner, and can go to the gym's own WhatsApp too
