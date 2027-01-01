@@ -33,12 +33,12 @@ export function ropeScene(canvas, { color = "#f2601f", gl: options } = {}) {
   let style = 0, power = 0.5, shake = false, strong = 0, beat = 0, owed = 0, before = [0, 0]; const now = [0, 0, 0, 0];
   const tick = (dt, near, mouse) => {
     const moved = mouse?.on ? Math.min(1, Math.hypot(mouse.x - before[0], mouse.y - before[1]) / dt / 5) : 0; if (mouse) before = [mouse.x, mouse.y];
-    strong = mix(strong, Math.max(shake ? 1.25 : 0, moved, near.plan * power, near.goal * 0.62, 0.2), 1 - Math.exp(-dt * (shake || moved ? 7 : 1.6))); beat += dt * (5.2 + strong * 5.5); const s = Math.sin(beat), mode = near.goal > 0.3 ? style % 3 : 0;
+    strong = mix(strong, Math.max(shake ? 1.25 : 0, moved, near.plan * power, near.goal * 0.62, 0.42), 1 - Math.exp(-dt * (shake || moved ? 7 : 1.6))); beat += dt * (5.2 + strong * 5.5); const s = Math.sin(beat), mode = near.goal > 0.3 ? style % 3 : 0;
     const aim = mode === 1 ? [Math.abs(s) * 1.5 - 0.3, Math.abs(s) * 1.5 - 0.3, 0, 0] : mode === 2 ? [0.1, 0.1, s * 1.05, -s * 1.05] : [s, -s, 0, 0]; for (let i = 0; i < 4; i++) now[i] = mix(now[i], aim[i] * strong * 1.15, 1 - Math.exp(-dt * 16)); past.copyWithin(0, 4); past.set(now, (PAST - 1) * 4);
   };
   const run = (dt, near, mouse) => { owed += dt * RATE; let any = false; while (owed >= 1) { owed -= 1; tick(1 / RATE, near, any ? null : mouse); any = true; } if (any) hands.needsUpdate = true; };
   return {
-    gl, scene, camera, dress(_, tint) { shared.tint.value.set(tint); main.color.set(tint); }, offer: (i) => (style = i), plan: ({ months }) => (power = 0.4 + 0.75 * Math.min(1, months / 12)), shake: (on) => (shake = on), resize(w, h) { walk.size(w, h); },
+    gl, scene, camera, dress(_, tint) { shared.tint.value.set(tint); main.color.set(tint); }, offer: (i) => (style = i), plan: ({ months }) => (power = 0.4 + 0.75 * Math.min(1, months / 12)), enter() { shake = true; setTimeout(() => (shake = false), 2600); }, shake: (on) => (shake = on), resize(w, h) { walk.size(w, h); },
     draw(t, dt, at = 0, mouse) { const near = { goal: smooth(1 - Math.abs(at - 1)), plan: smooth(1 - Math.abs(at - 2)) }; if (dt >= 1) { owed = 0; for (let i = 0; i < PAST; i++) run(1 / RATE + 1e-6, near); } else run(dt, near, mouse); walk.go(at, dt, t, mouse); gl.render(scene, camera); },
   };
 }

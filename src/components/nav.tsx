@@ -1,9 +1,10 @@
 "use client";
 
-import { BarChart3, CalendarClock, Dumbbell, Globe, Home, Plus, Settings, Tags, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarClock, Dumbbell, Globe, Home, Inbox, Plus, Settings, Tags, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useData } from "@/components/app-data";
 
 type Item = { href: string; label: string; icon: LucideIcon };
 
@@ -13,6 +14,8 @@ const main: Item[] = [
   { href: "/renewals", label: "Renewals", icon: CalendarClock },
   { href: "/insights", label: "Reports", icon: BarChart3 },
 ];
+/** Only for a gym that has a website, or had one. */
+const enquiries: Item = { href: "/enquiries", label: "Enquiries", icon: Inbox };
 const more: Item[] = [
   { href: "/training", label: "Training", icon: Dumbbell },
   { href: "/website", label: "Website", icon: Globe },
@@ -33,9 +36,12 @@ function useCurrent() {
 
 export function SideNav() {
   const { isCurrent, onNavigate } = useCurrent();
+  const { data } = useData("enquiries");
+  const fresh = data?.rows.filter((row) => row.status === "new").length;
+  const shown = data?.live || data?.rows.length ? [...main, enquiries, ...more] : [...main, ...more];
   return (
     <ul className="space-y-1 px-2 lg:px-3">
-      {[...main, ...more].map(({ href, label, icon: Icon }) => (
+      {shown.map(({ href, label, icon: Icon }) => (
         <li key={href}>
           <Link
             href={href}
@@ -45,6 +51,7 @@ export function SideNav() {
           >
             <Icon size={20} aria-hidden="true" />
             {label}
+            {href === enquiries.href && !!fresh && <span className="num rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-white lg:ml-auto">{fresh}<span className="sr-only"> new</span></span>}
           </Link>
         </li>
       ))}

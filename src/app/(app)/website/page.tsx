@@ -72,6 +72,7 @@ export default async function WebsitePage({ searchParams }: PageProps<"/website"
             <div className="flex flex-wrap gap-3">
               <a href={url} target="_blank" rel="noopener" className={buttonClass()}>Open website<span className="sr-only"> (in a new tab)</span></a>
               <ShareLink url={url} gym={gym.gym_name.trim()} />
+              <Link href="/enquiries" className={buttonClass("secondary")}>Enquiries</Link>
             </div>
           )}
         </div>

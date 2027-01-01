@@ -2,7 +2,7 @@ import { countBy, lastMonths, sumByMonth } from "@/lib/insights";
 import { addDays, todayInIndia } from "@/lib/format";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import type { TrainingPlan } from "@/lib/training";
-import type { DashboardSummary, ExpiringRow, GymProfile, GymStatus, MemberDetails, MemberRow, PendingRow, Plan } from "@/lib/types";
+import type { DashboardSummary, Enquiry, ExpiringRow, GymProfile, GymStatus, MemberDetails, MemberRow, PendingRow, Plan } from "@/lib/types";
 
 /**
  * What the signed-in pages show, read by the browser straight from the database. The website's server is
@@ -71,6 +71,17 @@ async function training() {
   }
 }
 
+/** What visitors sent from the gym's website, newest first. `live`: the gym has bought a website, so they can come. */
+async function enquiries() {
+  const supabase = await database();
+  const [site, rows] = await Promise.all([
+    supabase.from("gym_websites").select("paid_at").maybeSingle(),
+    supabase.from("website_enquiries").select("id, name, phone, topic, plan, message, status, created_at").order("created_at", { ascending: false }).limit(500),
+  ]);
+  if (site.error) throw new Error(site.error.message);
+  return { live: !!site.data?.paid_at, rows: answer(rows) as Enquiry[] };
+}
+
 export const loaders = {
   status: async (): Promise<GymStatus> => answer(await (await database()).rpc("get_my_gym_status"))[0],
   profile: async (): Promise<GymProfile> => answer(await (await database()).from("gym_profiles").select("*").single()),
@@ -85,6 +96,7 @@ export const loaders = {
   plans: async (): Promise<Plan[]> => answer(await (await database()).from("gym_membership_plans").select("*").order("price")),
   revenue,
   training,
+  enquiries,
 };
 export type DataKey = keyof typeof loaders;
 export type DataFor<K extends DataKey> = Awaited<ReturnType<(typeof loaders)[K]>>;

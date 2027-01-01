@@ -14,6 +14,7 @@ export function steelScene(canvas, { color = "#3f8cff", gl: options } = {}) {
   let want = 1, size = 1, drop = 1, speed = 0, height = 0; paint();
   return {
     gl, scene, camera, resize(w, h, px) { height = px ?? h; return walk.size(w, h); }, dress(_, next) { tint = next; world.tint(next); paint(); },
+    enter() { drop = 3.4; speed = 0; }, finish() { drop = 0; speed = 0; }, tap() { if (!drop) { drop = 0.01; speed = -5.5; } },
     plan({ i }) { kilos = WEIGHTS[Math.min(i, WEIGHTS.length - 1)]; want = 0.82 + Math.min(i, 4) * 0.07; paint(); drop = 0.35; speed = 0; },
     draw(t, dt, at = 0, mouse) {
       const step = Math.min(dt, 0.05); speed += 14 * step; drop -= speed * step; if (drop < 0) { drop = 0; speed = speed > 1.2 ? -speed * 0.28 : 0; } if (dt >= 1) drop = 0;

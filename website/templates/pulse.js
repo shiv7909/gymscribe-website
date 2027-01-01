@@ -1,7 +1,7 @@
 // Pulse: bright, weightless equipment that drifts about, bumps, and moves out of the way of a finger.
 import { Color, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShadowMaterial, Vector3 } from "three";
 import { kettlebell, plate } from "../gym.js";
-import { ball, calm, dumbbell, gloss, launch, lens, renderer, surroundings } from "./kit.js";
+import { ball, dumbbell, gloss, launch, lens, renderer, surroundings } from "./kit.js";
 
 const DEEP = 0x1b2333;
 export function pulseScene(canvas, { color = "#3a45ff", gl: options } = {}) {
@@ -34,7 +34,8 @@ export function pulseScene(canvas, { color = "#3a45ff", gl: options } = {}) {
   return {
     gl, scene, camera, dress: (_, tint) => main.color.set(tint),
     resize(w, h) { camera.fov = lens(28, w, h); const y = Math.tan((camera.fov * Math.PI) / 360) * 26; half = [y * (w / h), y]; },
+    tap() { things.forEach((o, i) => { o.v.x += Math.sin(i * 2.1) * 9; o.v.y += 7 + (i % 4) * 2; o.spin.x += 2; }); },
     settle() { for (let i = 0; i < 400; i++) step(0.03, 1); }, draw(t, dt, at, mouse) { if (dt >= 1) this.settle(); else if (dt) step(dt, t, mouse); gl.render(scene, camera); },
   };
 }
-export const start = () => launch(pulseScene, { extra: { before: (world) => calm && world.settle() } });
+export const start = () => launch(pulseScene, { extra: { calm: (world) => world.settle() } });

@@ -127,6 +127,22 @@ export type Database = {
           },
         ]
       }
+      website_enquiries: {
+        Row: {
+          created_at: string
+          gym_profile_id: string
+          id: string
+          message: string
+          name: string
+          phone: string
+          plan: string
+          status: string
+          topic: string
+        }
+        Insert: never
+        Update: { status?: string }
+        Relationships: []
+      }
       training_marks: {
         Row: {
           day: string
@@ -743,6 +759,10 @@ export type Database = {
       }
       save_training_week: { Args: { p_number: number; p_plan_id: string; p_week?: Json }; Returns: undefined }
       stop_training: { Args: { p_plan_id: string }; Returns: undefined }
+      send_website_enquiry: {
+        Args: { p_message?: string; p_name: string; p_phone: string; p_plan?: string; p_slug: string; p_topic?: string }
+        Returns: undefined
+      }
       get_my_website_offer: { Args: Record<PropertyKey, never>; Returns: Json }
       save_my_website: {
         Args: { p_color: number; p_content?: Json; p_slug: string | null; p_template: string }

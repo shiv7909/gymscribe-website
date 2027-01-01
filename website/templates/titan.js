@@ -45,6 +45,7 @@ export function titanScene(canvas, { color = "#b8862b", gl: options } = {}) {
   let gold = 0.12, was = 0;
   return {
     gl, scene, camera, dress: (_, tint) => uniforms.metal.value.set(tint), plan: ({ months }) => (gold = 0.05 + 0.27 * Math.min(1, months / 12) ** 0.8), resize: (w, h) => walk.size(w, h),
+    enter() { uniforms.gold.value = 0; for (const s of statues) s.spin = 5; }, tap() { for (const s of statues) s.spin = 5; },
     draw(t, dt, at = 0, mouse) {
       const ease = 1 - Math.exp(-dt * 2.2), near = Math.max(0, 1 - Math.abs(at - 2)); uniforms.gold.value = mix(uniforms.gold.value, mix(0.05, gold, Math.min(1, near * 1.6)), ease);
       const push = mouse?.on ? Math.max(-0.2, Math.min(0.2, mouse.x - was)) : 0; was = mouse?.x ?? 0; // a finger across the page turns the stone

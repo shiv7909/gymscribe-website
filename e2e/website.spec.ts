@@ -35,10 +35,10 @@ for (const sample of SAMPLES)
       await expect(page.locator("#scene")).toHaveClass("on");
       const name = page.getByRole("heading", { level: 1 });
       await expect(name).toHaveText("Sri Venkateshwara Fitness Zo");
-      // The picture is first and no words are on it. The one main button can be seen at once, and prices come straight after.
+      // The picture is first. Words end where its solid side ends, and on a phone they only touch its faded edge. The one main button can be seen at once, and prices come straight after.
       const [picture, words] = [(await page.locator(".pic").boundingBox())!, (await page.locator(".hello").boundingBox())!];
-      if (width < 800) expect(words.y).toBeGreaterThanOrEqual(picture.y + picture.height);
-      else expect(words.x + words.width).toBeLessThanOrEqual(picture.x);
+      if (width < 800) expect(words.y).toBeGreaterThanOrEqual(picture.y + picture.height * 0.9);
+      else expect(words.x + words.width).toBeLessThanOrEqual(picture.x + picture.width * 0.21);
       await expect(page.locator(".hello .btn")).toHaveCount(1);
       expect(await page.locator(".hero + section").getAttribute("id")).toBe("plans");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -49,19 +49,26 @@ for (const sample of SAMPLES)
       const before = await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"));
       await page.locator(".dot input").nth(2).check();
       expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--accent"))).not.toBe(before);
+      // Every look has the form, WhatsApp and a call
+      await expect(page.locator(".direct a")).toHaveText(["Call", "WhatsApp"]);
+      await page.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(page.locator("#trial [role=status]")).toBeEmpty(); // the name and number are needed
       await page.getByLabel("Your name").fill("Rahul");
-      await expect(page.locator("#trial output")).toContainText("I’m Rahul.");
-      await page.getByRole("button", { name: "Send on WhatsApp" }).click();
+      await page.getByLabel("Your mobile number").fill("98765 43210");
+      await page.getByRole("button", { name: "Send", exact: true }).click();
       await expect(page.locator("#trial [role=status]")).toContainText("This is a sample");
       expect(errors).toEqual([]);
     });
 
-test("tapping a price puts that plan in the message", async ({ page }) => {
+test("tapping a price or a trainer puts that in the form", async ({ page }) => {
   await page.goto("/build-your-website/iron");
   await expect(page.locator("#scene")).toHaveClass("on");
   await page.getByRole("link", { name: /12 months/ }).click();
   await expect(page.getByText("You chose 12 months.")).toBeInViewport();
-  await expect(page.locator("#trial output")).toContainText("I’m looking at the 12 months plan.");
+  await expect(page.locator("#trial [name=plan]")).toHaveValue("12 months");
+  await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Fees and joining");
+  await page.getByRole("link", { name: "Ask a question to Meena Joshi" }).click();
+  await expect(page.getByLabel("What do you want to ask?")).toHaveValue("Trainer Meena Joshi");
 });
 
 test("the ropes shake while the picture is pressed", async ({ page }) => {
@@ -109,4 +116,34 @@ test("the page works before the big 3D file has arrived", async ({ page }) => {
   await page.getByRole("link", { name: /12 months/ }).click();
   await expect(page.getByText("You chose 12 months.")).toBeVisible();
   await expect(page.locator("#scene")).not.toHaveClass("on");
+});
+
+test("each part comes in as it is reached, and nothing is hidden from someone who wants less motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/build-your-website/pulse");
+  const visit = page.locator("#visit form");
+  await expect(visit).toHaveClass(/wait/);
+  await visit.scrollIntoViewIfNeeded();
+  await expect(visit).toHaveClass(/come/);
+  await expect(visit).toHaveCSS("opacity", "1");
+  for (let y = 0; y < 12_000; y += 500) { await page.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y); await page.waitForTimeout(40); }
+  await expect(page.locator(".wait")).toHaveCount(0); // all of it has come in by the end
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator("#scene")).toHaveClass("on");
+  await expect(page.locator(".wait, .come")).toHaveCount(0);
+});
+
+for (const template of ["iron", "plate", "bell", "steel", "titan", "bloom", "pulse", "rope"]) test(`the picture of ${template} opens without a problem and moves when it is tapped`, async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`/build-your-website/${template}`);
+  const picture = page.locator("#scene");
+  await expect(picture).toHaveClass("on");
+  await page.waitForTimeout(3000); // the opening is over, and a slow computer has let the picture rest
+  const before = await picture.screenshot();
+  await picture.click({ delay: 300 });
+  await expect.poll(async () => (await picture.screenshot()).equals(before)).toBe(false);
+  expect(problems).toEqual([]);
 });

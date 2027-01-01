@@ -59,17 +59,18 @@ export function specks(count, color, { size = 60, wide = 34, tall = 15, deep = 2
 }
 
 /** Runs the picture: sizes it, stops it when it cannot be seen, and slows down on weak phones. */
-export function stage(canvas, gl, camera, { draw, resize, scene }) {
+export function stage(canvas, gl, camera, { draw, resize, scene, finish }) {
   let began = performance.now(), sharp = Math.min(devicePixelRatio, 1.75), last = 0, slow = 0, going = false, shown = true, tired = false, held = false, rest = 0;
   const fit = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
-    gl.setPixelRatio(sharp); gl.setSize(w, h, false); camera.aspect = w / h; resize?.(w, h, gl.domElement.height); camera.updateProjectionMatrix(); if (!going) draw(performance.now() / 1000, 0);
+    gl.setPixelRatio(Math.min(sharp, Math.max(1, Math.sqrt(1.6e6 / (w * h))))); // a big screen gets no more dots than a small laptop can draw
+    gl.setSize(w, h, false); camera.aspect = w / h; resize?.(w, h, gl.domElement.height); camera.updateProjectionMatrix(); if (!going) draw(performance.now() / 1000, 0);
   };
   const frame = (now) => {
-    if (!going) return; if (tired && !held && now > rest) return void (going = false);
+    if (!going) return; if (tired && !held && now > rest) { finish?.(); draw(now / 1000, 0); return void (going = false); }
     requestAnimationFrame(frame); const real = clamp((now - last) / 1000, 0, 0.25) /* the first frame can be dated before the start */, dt = Math.min(tired ? 0.1 : 0.05, real); last = now;
     // Too slow: fewer dots, then no shadows, and at last a still picture
-    slow = mix(slow, real, 0.06); if (!tired && now - began > 2500 && slow > 0.034) { slow = 0; began = now - 1500; if (sharp > 1) { sharp = Math.max(1, sharp - 0.375); fit(); } else if (gl.shadowMap.enabled) { gl.shadowMap.enabled = false; scene?.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } else if (sharp > 0.7) { sharp = 0.7; fit(); } else { tired = true; going = held; } }
+    slow = mix(slow, real, 0.06); if (!tired && now - began > 2500 && slow > 0.034) { slow = 0; began = now - 1500; if (sharp > 1) { sharp = Math.max(1, sharp - 0.375); fit(); } else if (gl.shadowMap.enabled) { gl.shadowMap.enabled = false; scene?.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } else if (sharp > 0.7) { sharp = 0.7; fit(); } else { tired = true; going = held; finish?.(); } }
     draw(now / 1000, dt);
   };
   const go = () => { const on = shown && !document.hidden && !calm && (!tired || held); if (on && !going) { going = true; last = performance.now(); requestAnimationFrame(frame); } else if (!on) going = false; };
@@ -108,8 +109,12 @@ export async function launch(make, { font, extra } = {}) {
   listen((now) => { Object.assign(look, now); world?.dress(look.gym, look.color, redraw); redraw(); });
   if (font) await Promise.race([document.fonts.load(font, "AZaz"), new Promise((done) => setTimeout(done, 2500))]).catch(() => {});
   try { world = make(canvas, look); } catch { return no3d(); }
-  extra?.before?.(world);
-  const mouse = pointer(); show = stage(canvas, world.gl, world.camera, { scene: world.scene, resize: world.resize, draw: (t, dt) => world.draw(t, dt, 0, mouse) });
+  // enter: how the picture starts, such as plates sliding onto the bar. finish: the same picture when that is over, for a phone too slow for it
+  if (calm) extra?.calm?.(world); else world.enter?.();
+  let at = 0; const mouse = pointer(), gone = () => { const box = canvas.getBoundingClientRect(); return clamp(-box.top / (box.height || 1)) * 0.35; }; // the camera moves on as the page is scrolled
+  show = stage(canvas, world.gl, world.camera, { scene: world.scene, resize: world.resize, finish: world.finish, draw: (t, dt) => { at = calm ? 0 : mix(at, gone(), 1 - Math.exp(-dt * 6)); world.draw(t, dt, at, mouse); } });
+  // A tap makes it move again
+  let still = 0; if (!calm && world.tap) canvas.addEventListener("click", () => { clearTimeout(still); world.tap(); show.wake(true); still = setTimeout(() => show.wake(false), 2500); });
   extra?.after?.(world, canvas, show.wake);
 }
 /** Something that works while it is pressed. */

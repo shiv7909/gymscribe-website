@@ -1,3 +1,5 @@
 /* Rope: a mint room, heavy round letters and thick shapes. */
-:root { --bg: #d8f0e4; --box: #f7fcf9; --ink: #12302a; --soft: #2f5147; --line: #a0cfb9; --field: #fff; --field-line: #4c7567; --round: 1.25rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 700; --wide: .66; --tight: -.045em; --tick: var(--ink); --bubble: #12302a; --bubble-ink: #fff; color-scheme: light; }
+:root { --come: bounce; --bg: #d8f0e4; --box: #f7fcf9; --ink: #12302a; --soft: #2f5147; --line: #a0cfb9; --field: #fff; --field-line: #4c7567; --round: 1.25rem; --display: Lexend, system-ui, sans-serif; --body: Lexend, system-ui, sans-serif; --heavy: 700; --wide: .66; --tight: -.045em; --tick: var(--ink); color-scheme: light; --deal: var(--box); }
 .btn { border-radius: 99rem; }
+/* The page ends in the green of the posts. */
+.visit, footer { --bg: #0b211c; --box: #12302a; --foot: #12302a; --ink: #ecf8f2; --soft: #b0d0c2; --line: rgb(255 255 255 / .2); --field: #0b211c; --field-line: #7ba394; --focus: var(--ink); color-scheme: dark; }

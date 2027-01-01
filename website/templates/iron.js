@@ -28,12 +28,14 @@ export function ironScene(canvas, { gym = "", color = "#ff6a2b", gl: options } =
 
   // Where the camera stands: from, towards. The website uses the first
   const views = [[[17.5, 3.1, 10.5], [5.7, 2.75, 0]], [[14.6, 2.3, 7.6], [4.6, 2.3, -1.2]], [[18.4, 4.4, 11.8], [6, 2.3, 0]], [[17, 3.4, 17], [2.4, 6.1, 0]]];
-  let want = 4, bounce = 0, hop = 0; const eye = new Vector3(), look = new Vector3(), a = new Vector3(), b = new Vector3(), lean = { x: 0, y: 0 };
+  let back = 0, want = 4, bounce = 0, hop = 0; const eye = new Vector3(), look = new Vector3(), a = new Vector3(), b = new Vector3(), lean = { x: 0, y: 0 };
   const api = {
     gl, scene, camera, set: (n) => (want = n), dress(name, tint, done) {
       // A new name is moulded once the typing stops; a new colour is only paint
       clearTimeout(waiting); if (name !== worn) waiting = setTimeout(() => { load(name, tint); done?.(); }, 350); for (const p of plates) if (!p.i) p.group.children[0].material.color.set(tint); edge.color.set(tint); side.color.set(tint); dust.material.uniforms.color.value.set(tint); },
     resize(w, h, px) { camera.fov = lens(32, w, h); dust.material.uniforms.scale.value = smoke.material.uniforms.scale.value = px / 900; },
+    enter() { for (const p of plates) p.at = 0; }, finish() { want = 4; for (const p of plates) p.at = 1; },
+    tap() { want = 0; clearTimeout(back); back = setTimeout(() => (want = 4), 1100); },
     settle() { for (const p of plates) p.at = p.i < want ? 1 : 0; },
     draw(t, dt, at = 0, mouse = { x: 0, y: 0 }) {
       // Plates slide on one after another, from the inside out, and come off the other way
@@ -52,4 +54,4 @@ export function ironScene(canvas, { gym = "", color = "#ff6a2b", gl: options } =
   return api;
 }
 
-export const start = () => launch(ironScene, { font: "700 40px Archivo", extra: { before: (world) => world.settle() } });
+export const start = () => launch(ironScene, { font: "700 40px Archivo" });

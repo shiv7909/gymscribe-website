@@ -18,6 +18,13 @@ export const formatMoney = (value: number | null | undefined) => rupees.format(v
 export const formatDate = (value: string | null | undefined) =>
   value ? day.format(new Date(value.slice(0, 10))) : "Not set";
 
+const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+/** When something happened, by the clock in India: "Today, 4:30 pm" or "28 Dec 2026, 4:30 pm". */
+export function formatTime(value: string) {
+  const date = new Date(Date.parse(value) + 5.5 * 3_600_000).toISOString().slice(0, 10), today = todayInIndia();
+  return `${date === today ? "Today" : date === addDays(today, -1) ? "Yesterday" : formatDate(date)}, ${clock.format(new Date(value))}`;
+}
+
 /** "2026-12" to "Dec". */
 export const formatMonth = (value: string) => month.format(new Date(`${value}-01`));
 

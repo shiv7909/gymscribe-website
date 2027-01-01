@@ -89,20 +89,25 @@ Owners pay for GymScribe under Settings > GymScribe plan, through Razorpay.
 
 ## Gym websites
 
-From Website in the menu, or Settings > Your website, an owner answers six questions (`guide.tsx`; the website changes beside them), can add more in the full editor, sees it at `/website/preview`, and then
+From Website in the menu, or Settings > Your website, an owner answers ten short questions, asked like a chat (`guide.tsx`; the website changes beside them), can add more in the full editor, sees it at `/website/preview`, and then
 pays ₹4,999 once. Any gym on a paid GymScribe plan can buy it (`yearly_members` in the database, which kept its old name; `website_offer()` for the price). Gyms on the free trial
 can make one and see it, then pay for 12 months and the website together. Once bought, any active plan keeps it on. It goes live by itself, as they made it. The draft saves by itself and only they can see it. The website stays
 on while the gym's GymScribe plan is active and for 7 days after.
 
 - `src/lib/website` makes the pages: `content.ts` has the rules for what owners type and lists the 8 templates by the kind of gym, `layout.ts`
   is the one page they all share, `details.ts` its parts, and `samples.ts` the made-up gyms on `/build-your-website`.
-- `public/build-your-website/site.css` is the style of that page. Each `<template>/<template>.css` only sets colours, letters and corners.
-- The gym's main photo is at the top. Without one, the template's 3D picture is there. `website/templates` has the 3D and the page's own script
-  (`npm run build:templates`); a gym with a photo loads only the small `photo.js`.
+- `public/build-your-website/site.css` is the style of that page. Each `<template>/<template>.css` sets colours, letters and corners, and one touch of its own, such as Titan's arches or Bloom's evening purple.
+- The template's 3D picture is always at the top, and the gym's photos are under "Gym photos". Each scene's `enter`, `tap` and
+  `finish` say how it starts, what a tap does, and how it ends on a slow phone; `--come` in the template's CSS is how the parts of the page come in. `website/templates` has the 3D and the page's own script
+  (`npm run build:templates`).
   `CHROME=/usr/bin/google-chrome node website/templates/stills.mjs titan-hero` draws a template's pictures again.
+- The owner chooses how visitors reach them: a form, WhatsApp, a call, or all three (`contact` in `content.ts`). The form goes straight from the
+  visitor's browser to `send_website_enquiry()` in the database, which checks it and limits how many can be sent. The owner sees the name and
+  number at `/enquiries`, which is in the menu once the gym has a website.
+  **Apply `supabase/migrations/20270101000000_website_enquiries.sql` before putting this version online**, or the form can't send.
 - `src/app/site/[slug]` serves a gym's website, kept for five minutes. `irontemple.gymscribe.in` is sent there by `next.config.ts`.
 - `supabase/migrations/20261223040000_gym_websites.sql` has the table, the rules, the price and the photo folder.
-- Tests: `supabase/tests/razorpay_payments.test.mjs`, `src/lib/website/website.test.ts`, `e2e/website.spec.ts` and `e2e/buy-website.spec.ts`.
+- Tests: `supabase/tests/razorpay_payments.test.mjs`, `supabase/tests/website_enquiries.test.mjs`, `e2e/enquiries.spec.ts`, `src/lib/website/website.test.ts`, `e2e/website.spec.ts` and `e2e/buy-website.spec.ts`.
 
 Going live, in this order:
 
